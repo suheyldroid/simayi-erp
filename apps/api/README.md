@@ -56,6 +56,8 @@ Client and TypeBox generation do not require an application secret or a running 
 The TypeBox generator imports `t` from `elysia` and emits `DateTime` columns as `t.String({ format: "date-time" })`, matching the JSON dates the API returns.
 Both output directories are generated and gitignored. Never edit or copy them by hand, and rerun `db:generate` after a schema change.
 Only the Users module consumes generated types today: its user and member DTOs use `UserPlain` and `MemberPlain` directly; the other generated models stay unreferenced.
+Local snapshot (2026-11-17): from `apps/api`, `./node_modules/.bin/prisma migrate status` targeted the local `simayi-erp`/`public` database at `localhost:5432`, found 53 migrations, and reported `Database schema is up to date!`; `bun run db:deploy` then printed `No pending migrations to apply.` and applied nothing. This records only that local environment; Docker `5433`, production, and other environments are not verified. The individual per-migration notes elsewhere in this repository are historical documentation, not a current pending list; read `prisma migrate status` per environment for the actual state.
+
 Do not use `db:migrate` against production.
 
 ## Resource identity
