@@ -19,6 +19,7 @@ const RECEIPTS_PAGE_SIZE = 20
 export const purchasingApi = {
   async orders(input: {
     page?: number
+    pageSize?: number
     search?: string
     open?: boolean
     supplierUuid?: string
@@ -26,12 +27,13 @@ export const purchasingApi = {
     company?: boolean
   }) {
     const page = input.page ?? 0
+    const pageSize = input.pageSize ?? 20
     return PurchasingModel.orders.parse(
       (
         await api.get<unknown>('/order/purchase-orders/', {
           params: {
-            limit: 20,
-            offset: page * 20,
+            limit: pageSize,
+            offset: page * pageSize,
             search: input.search || undefined,
             ...(input.open === undefined ? {} : { open: input.open }),
             ...(input.supplierUuid === undefined
@@ -158,17 +160,23 @@ export const purchasingApi = {
   },
   async receipts(
     orderUuid: string,
-    input: { lineUuid?: string; branchUuid?: string; page?: number } = {}
+    input: {
+      lineUuid?: string
+      branchUuid?: string
+      page?: number
+      pageSize?: number
+    } = {}
   ) {
     const page = input.page ?? 0
+    const pageSize = input.pageSize ?? RECEIPTS_PAGE_SIZE
     return PurchasingModel.receipts.parse(
       (
         await api.get<unknown>(
           `/order/purchase-orders/${orderUuid}/receipts/`,
           {
             params: {
-              limit: RECEIPTS_PAGE_SIZE,
-              offset: page * RECEIPTS_PAGE_SIZE,
+              limit: pageSize,
+              offset: page * pageSize,
               ...(input.lineUuid === undefined
                 ? {}
                 : { lineUuid: input.lineUuid }),

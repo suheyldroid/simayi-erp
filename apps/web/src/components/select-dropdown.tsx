@@ -1,4 +1,4 @@
-import { Loader } from 'lucide-react'
+import { LoaderIcon } from '@animateicons/react/lucide/loader-icon'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { FormControl } from '@/components/ui/form'
@@ -47,7 +47,7 @@ export function SelectDropdown({
         {isPending ? (
           <SelectItem disabled value='loading' className='h-14'>
             <div className='flex items-center justify-center gap-2'>
-              <Loader className='h-5 w-5 animate-spin' />
+              <LoaderIcon size={20} className='animate-spin' />
               {t('common:states.loading')}
             </div>
           </SelectItem>

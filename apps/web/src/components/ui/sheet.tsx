@@ -1,6 +1,6 @@
 import * as React from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
-import { XIcon } from 'lucide-react'
+import { XIcon } from '@animateicons/react/lucide/x-icon'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -71,7 +71,7 @@ function SheetContent({
       >
         {children}
         <SheetPrimitive.Close className='absolute inset-e-4 top-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary'>
-          <XIcon className='size-4' />
+          <XIcon size={16} />
           <span className='sr-only'>{t('common:a11y.close')}</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>

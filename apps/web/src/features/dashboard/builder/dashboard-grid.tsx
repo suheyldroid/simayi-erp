@@ -1,4 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, type ReactNode } from 'react'
+import { PencilIcon } from '@animateicons/react/lucide/pencil-icon'
+import { Trash2Icon } from '@animateicons/react/lucide/trash-2-icon'
 import { DragDropProvider, useDragDropManager } from '@dnd-kit/react'
 import { verticalCompactor } from '@snapgridjs/core'
 import {
@@ -8,7 +10,6 @@ import {
   useGridContainer,
   type Layout,
 } from '@snapgridjs/react'
-import { Pencil, Trash2 } from 'lucide-react'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -370,7 +371,7 @@ const DashboardTile = memo(function DashboardTile({
         disabled={busy || !canEdit}
         onClick={() => onEdit(widget)}
       >
-        <Pencil aria-hidden='true' />
+        <PencilIcon aria-hidden='true' />
       </TooltipIconButton>
       <TooltipIconButton
         label={t('dashboard:grid.removeLabel', { title: widget.title })}
@@ -378,7 +379,7 @@ const DashboardTile = memo(function DashboardTile({
         disabled={busy}
         onClick={() => onRemove(widget)}
       >
-        <Trash2 aria-hidden='true' />
+        <Trash2Icon aria-hidden='true' />
       </TooltipIconButton>
     </>
   )

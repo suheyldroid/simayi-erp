@@ -20,7 +20,14 @@ export function branchStockBalanceKey(branchUuid: string, itemUuid: string) {
 export function branchStockTrackingKey(
   branchUuid: string,
   itemUuid: string,
-  page: number
+  page: number,
+  pageSize: number
 ) {
-  return [...branchStockKey(branchUuid), 'tracking', itemUuid, page] as const
+  return [
+    ...branchStockKey(branchUuid),
+    'tracking',
+    itemUuid,
+    page,
+    pageSize,
+  ] as const
 }

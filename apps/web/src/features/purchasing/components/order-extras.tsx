@@ -11,13 +11,13 @@ import { t } from '@/lib/i18n'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Table,
   TableBody,
@@ -53,23 +53,31 @@ function PurchaseExtraForm({
 }) {
   const [validationError, setValidationError] = useState<string | null>(null)
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
-        <SheetHeader>
-          <SheetTitle>
+      <DialogContent
+        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-md'
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
+      >
+        <DialogHeader className='border-b p-4'>
+          <DialogTitle>
             {t('operations:purchasing.extras.createTitle')}
-          </SheetTitle>
-          <SheetDescription>
+          </DialogTitle>
+          <DialogDescription>
             {t('operations:purchasing.extras.createDescription', {
               currency: systemCurrency ?? t('operations:common.notConfigured'),
             })}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
         <form
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => {
@@ -91,7 +99,7 @@ function PurchaseExtraForm({
             }
           }}
         >
-          <div className='flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='space-y-4'>
               <FieldInput
                 field={{
@@ -124,7 +132,7 @@ function PurchaseExtraForm({
               </p>
             )}
           </div>
-          <SheetFooter className='border-t'>
+          <DialogFooter className='border-t p-4'>
             <Button
               type='button'
               variant='outline'
@@ -136,10 +144,10 @@ function PurchaseExtraForm({
             <Button type='submit' disabled={pending}>
               {t('operations:purchasing.extras.submit')}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }
 

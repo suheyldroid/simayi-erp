@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Menu } from 'lucide-react'
+import { MenuIcon } from '@animateicons/react/lucide/menu-icon'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -29,7 +29,7 @@ export function TopNav({ className, links, ...props }: TopNavProps) {
             variant='outline'
             className={cn('md:size-7 lg:hidden', className)}
           >
-            <Menu />
+            <MenuIcon />
             <span className='sr-only'>{t('common:a11y.toggleNavigation')}</span>
           </Button>
         </DropdownMenuTrigger>

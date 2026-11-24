@@ -61,10 +61,15 @@ async function listAdminUsers(query: {
 }
 
 export const usersApi = {
-  async list(page: number, search = '', searchField: UserSearchField = 'name') {
+  async list(
+    page: number,
+    search = '',
+    searchField: UserSearchField = 'name',
+    pageSize = limit
+  ) {
     const base = {
-      limit,
-      offset: page * limit,
+      limit: pageSize,
+      offset: page * pageSize,
       sortBy: 'createdAt',
       sortDirection: 'desc',
     } as const

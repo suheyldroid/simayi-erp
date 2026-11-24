@@ -254,6 +254,11 @@ const templates: readonly ServerTemplate[] = [
     key: 'systemCurrencyFixed',
     args: ['currency'],
   },
+  {
+    pattern: /^The value is longer than (\d+) characters$/,
+    key: 'valueTooLong',
+    args: ['maximum'],
+  },
 ]
 
 /**

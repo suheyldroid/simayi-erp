@@ -4,14 +4,18 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { FieldInput } from '@/components/field-input'
+import {
+  BranchSelect,
+  type BranchOption,
+} from '@/features/branches/components/branch-select'
 import {
   SupplierSelect,
   type SupplierOption,
@@ -37,35 +41,56 @@ export function PurchaseOrderForm({
   /** When set, the order is bound to this supplier and no picker is shown. */
   fixedSupplier?: PurchaseOrderSupplier
   /** Selected workspace branch; null means Company context. */
-  branch?: { uuid: string; name: string } | null
+  branch?: BranchOption | null
   onClose: () => void
   onSubmit: (body: OrderInput) => void
 }) {
   const targetDateId = useId()
   const [supplier, setSupplier] = useState<PurchaseOrderSupplier | null>(null)
+  // The route branch is only the default origin. Picking here never navigates:
+  // it decides the `branchUuid` written with this one order.
+  const [origin, setOrigin] = useState<BranchOption | null>(branch ?? null)
   const [validationError, setValidationError] = useState<string | null>(null)
   const chosenSupplier = fixedSupplier ?? supplier
+  const inactiveOrigin = origin !== null && !origin.active
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
-        <SheetHeader>
-          <SheetTitle>{t('operations:purchasing.create.title')}</SheetTitle>
-          <SheetDescription>
+      <DialogContent
+        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-3xl'
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
+      >
+        <DialogHeader className='border-b p-4'>
+          <DialogTitle>{t('operations:purchasing.create.title')}</DialogTitle>
+          <DialogDescription>
             {t('operations:purchasing.create.description')}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
         <form
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => {
             event.preventDefault()
+            // A pending submission owns the form: no second write can start
+            // while the first one is unanswered.
+            if (pending) return
             if (!chosenSupplier) {
               setValidationError(
                 t('operations:purchasing.create.chooseSupplier')
+              )
+              return
+            }
+            if (inactiveOrigin) {
+              setValidationError(
+                t('operations:purchasing.create.inactiveOrigin')
               )
               return
             }
@@ -74,11 +99,10 @@ export function PurchaseOrderForm({
             const description = text(form, 'description').trim()
             const supplierReference = text(form, 'supplierReference').trim()
             const targetDate = text(form, 'targetDate').trim()
-            const origin = String(form.get('origin') ?? 'company')
             try {
               const body = PurchasingModel.orderInput.parse({
                 supplierUuid: chosenSupplier.uuid,
-                branchUuid: origin === 'company' ? null : origin,
+                branchUuid: origin?.uuid ?? null,
                 ...(reference === '' ? {} : { reference }),
                 ...(description === '' ? {} : { description }),
                 ...(supplierReference === '' ? {} : { supplierReference }),
@@ -91,7 +115,7 @@ export function PurchaseOrderForm({
             }
           }}
         >
-          <div className='flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='space-y-4'>
               {fixedSupplier ? (
                 <div className='space-y-2'>
@@ -114,31 +138,21 @@ export function PurchaseOrderForm({
                   onChange={setSupplier}
                 />
               )}
-              <FieldInput
-                field={{
-                  name: 'origin',
-                  label: t('operations:purchasing.create.origin'),
-                  type: 'select',
-                  required: true,
-                  defaultValue: branch?.uuid ?? 'company',
-                  options: [
-                    {
-                      value: 'company',
-                      label: t('operations:purchasing.companyOrigin'),
-                    },
-                    ...(branch == null
-                      ? []
-                      : [
-                          {
-                            value: branch.uuid,
-                            label: t('operations:purchasing.branchOption', {
-                              branch: branch.name,
-                            }),
-                          },
-                        ]),
-                  ],
+              <BranchSelect
+                label={t('operations:purchasing.create.origin')}
+                value={origin}
+                disabled={pending}
+                companyLabel={t('operations:purchasing.companyOrigin')}
+                onChange={(next) => {
+                  setOrigin(next)
+                  setValidationError(null)
                 }}
               />
+              {inactiveOrigin && (
+                <p role='alert' className='text-sm text-destructive'>
+                  {t('operations:purchasing.create.inactiveOrigin')}
+                </p>
+              )}
               <p className='text-xs text-muted-foreground'>
                 {t('operations:purchasing.create.originHint')}
               </p>
@@ -180,7 +194,7 @@ export function PurchaseOrderForm({
               </p>
             )}
           </div>
-          <SheetFooter className='border-t'>
+          <DialogFooter className='border-t p-4'>
             <Button
               type='button'
               variant='outline'
@@ -189,12 +203,12 @@ export function PurchaseOrderForm({
             >
               {t('operations:common.cancel')}
             </Button>
-            <Button type='submit' disabled={pending}>
+            <Button type='submit' disabled={pending || inactiveOrigin}>
               {t('operations:purchasing.create.submit')}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

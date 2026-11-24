@@ -7,6 +7,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
@@ -261,7 +262,6 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
@@ -511,25 +511,27 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
                           <TableCell>{sale.quantity}</TableCell>
                           <TableCell>{sale.sourceRow ?? '—'}</TableCell>
                           <TableCell>
-                            <Link
-                              {...organizationLocation(
-                                organizationSlug,
-                                record.branch.uuid,
-                                '/sales/$saleId',
-                                { saleId: sale.uuid }
-                              )}
-                              aria-label={t(
-                                'operations:batches.detail.saleDetails',
-                                {
-                                  reference: sale.reference,
-                                }
-                              )}
-                              className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                            >
-                              {t(
-                                'operations:batches.detail.saleColumns.details'
-                              )}
-                            </Link>
+                            <Button asChild size='icon' variant='ghost'>
+                              <Link
+                                {...organizationLocation(
+                                  organizationSlug,
+                                  record.branch.uuid,
+                                  '/sales/$saleId',
+                                  { saleId: sale.uuid }
+                                )}
+                                aria-label={t(
+                                  'operations:batches.detail.saleDetails',
+                                  {
+                                    reference: sale.reference,
+                                  }
+                                )}
+                                title={t(
+                                  'operations:batches.detail.saleColumns.details'
+                                )}
+                              >
+                                <ArrowRightIcon size={16} aria-hidden='true' />
+                              </Link>
+                            </Button>
                           </TableCell>
                         </TableRow>
                       ))}

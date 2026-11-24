@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
-import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { useQuery } from '@tanstack/react-query'
+import { CheckIcon } from '@animateicons/react/lucide/check-icon'
+import { ChevronsUpDownIcon } from '@animateicons/react/lucide/chevrons-up-down-icon'
 import { locale, t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -125,7 +126,7 @@ export function UnitSelect({
                 aria-hidden='true'
                 className='pointer-events-none absolute end-3 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center opacity-50'
               >
-                <CaretSortIcon className='size-4' />
+                <ChevronsUpDownIcon size={16} />
               </span>
             </Button>
           </PopoverTrigger>
@@ -191,8 +192,8 @@ export function UnitSelect({
                           }}
                         >
                           <CheckIcon
+                            size={16}
                             className={cn(
-                              'size-4',
                               selected?.uuid === unit.uuid
                                 ? 'opacity-100'
                                 : 'opacity-0'

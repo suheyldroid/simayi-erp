@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
+import { LoaderCircleIcon } from '@animateicons/react/lucide/loader-circle-icon'
 import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
 import { sleep, cn } from '@/lib/utils'
@@ -77,7 +78,11 @@ export function ForgotPasswordForm({
         />
         <Button className='mt-2' disabled={isLoading}>
           {t('global:auth.forgotPassword.continue')}
-          {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
+          {isLoading ? (
+            <LoaderCircleIcon className='animate-spin' />
+          ) : (
+            <ArrowRightIcon />
+          )}
         </Button>
       </form>
     </Form>

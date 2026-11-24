@@ -1,4 +1,4 @@
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon } from '@animateicons/react/lucide/search-icon'
 import { useSearch } from '@/stores/search-store'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'

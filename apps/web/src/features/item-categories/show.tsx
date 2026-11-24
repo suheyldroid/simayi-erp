@@ -1,6 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import axios from 'axios'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
@@ -24,7 +29,6 @@ import {
 } from '@/components/data-table/sortable-data-table'
 import { itemApi } from '@/features/items/api'
 import type { Item } from '@/features/items/model'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, itemCategoryApi } from './api'
 import { CategoryForm } from './components/category-form'
 import type { Category } from './model'
@@ -40,6 +44,7 @@ const itemLabel = (item: Item) =>
 function CategoryItems({ uuid }: { uuid: string }) {
   const { organizationSlug, branchUuid } = useOrganizationScope()
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const categoryItems = useQuery({
     queryKey: [
       'item',
@@ -49,9 +54,10 @@ function CategoryItems({ uuid }: { uuid: string }) {
       'category',
       uuid,
       page,
+      pageSize,
     ],
-    queryFn: () =>
-      itemApi.items({ categoryUuid: uuid, page, limit: PAGE_SIZE }),
+    queryFn: () => itemApi.items({ categoryUuid: uuid, page, limit: pageSize }),
+    placeholderData: keepPreviousData,
   })
   const columns = useMemo<SortableColumn<Item>[]>(
     () => [
@@ -120,31 +126,21 @@ function CategoryItems({ uuid }: { uuid: string }) {
           </Button>
         </p>
       )}
-      {categoryItems.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:itemCategories.itemsSummary', {
-              total: categoryItems.data.total.toLocaleString(locale),
-              sortingNote: t('catalog:common.sortingNote'),
-            })}
-          </p>
-          <SortableDataTable
-            data={categoryItems.data.items}
-            columns={columns}
-            getRowId={(item) => item.uuid}
-            caption={t('catalog:itemCategories.itemsCaption')}
-            emptyMessage={t('catalog:itemCategories.itemsEmpty')}
-          />
-          <PageControls
-            page={page}
-            loading={categoryItems.isFetching}
-            hasNext={
-              (page + 1) * categoryItems.data.limit < categoryItems.data.total
-            }
-            onChange={setPage}
-          />
-        </>
-      )}
+      <SortableDataTable
+        data={categoryItems.data?.items ?? []}
+        columns={columns}
+        getRowId={(item) => item.uuid}
+        caption={t('catalog:itemCategories.itemsCaption')}
+        emptyMessage={t('catalog:itemCategories.itemsEmpty')}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: categoryItems.data?.total ?? 0,
+          loading: categoryItems.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
+      />
     </section>
   )
 }

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, UserPlus } from 'lucide-react'
+import { LoaderCircleIcon } from '@animateicons/react/lucide/loader-circle-icon'
+import { UserPlusIcon } from '@animateicons/react/lucide/user-plus-icon'
 import { toast } from 'sonner'
 import { IconFacebook, IconGithub } from '@/assets/brand-icons'
 import { t } from '@/lib/i18n'
@@ -120,7 +121,11 @@ export function SignUpForm({
           )}
         />
         <Button className='mt-2' disabled={isLoading}>
-          {isLoading ? <Loader2 className='animate-spin' /> : <UserPlus />}
+          {isLoading ? (
+            <LoaderCircleIcon className='animate-spin' />
+          ) : (
+            <UserPlusIcon />
+          )}
           {t('global:auth.signUp.submit')}
         </Button>
 

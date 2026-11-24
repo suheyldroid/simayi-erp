@@ -1,6 +1,6 @@
 modelRoleStorage: project
 modelRoles:
-  default: openai-codex-2/gpt-6.1-sol
+  default: null
   worker: commandcode/deepseek/deepseek-v4.1-flash:high
   advisor: openai-codex-3/gpt-6.1-sol
   smol: commandcode/deepseek/deepseek-v4.1-flash

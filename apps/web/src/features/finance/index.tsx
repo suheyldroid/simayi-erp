@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { t } from '@/lib/i18n'
 import {
   organizationLocation,
@@ -9,7 +15,6 @@ import {
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
@@ -17,7 +22,6 @@ import {
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, financeApi } from './api'
 import { MoneyForm } from './components/money-form'
 import {
@@ -94,20 +98,22 @@ function movementColumns(
       header: t('operations:finance.list.columns.actions'),
       enableSorting: false,
       cell: ({ row }) => (
-        <Link
-          {...organizationLocation(
-            organizationSlug,
-            branchUuid,
-            '/finance/$movementId',
-            { movementId: row.original.uuid }
-          )}
-          aria-label={t('operations:finance.list.detailsLabel', {
-            uuid: row.original.uuid,
-          })}
-          className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-        >
-          {t('operations:finance.list.details')}
-        </Link>
+        <Button asChild size='icon' variant='ghost'>
+          <Link
+            {...organizationLocation(
+              organizationSlug,
+              branchUuid,
+              '/finance/$movementId',
+              { movementId: row.original.uuid }
+            )}
+            aria-label={t('operations:finance.list.detailsLabel', {
+              uuid: row.original.uuid,
+            })}
+            title={t('operations:finance.list.details')}
+          >
+            <ArrowRightIcon size={16} aria-hidden='true' />
+          </Link>
+        </Button>
       ),
     },
   ]
@@ -117,7 +123,6 @@ export function FinancePage() {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
@@ -125,9 +130,6 @@ export function FinancePage() {
           <h1 className='text-2xl font-bold'>
             {t('operations:finance.index.title')}
           </h1>
-          <p className='text-muted-foreground'>
-            {t('operations:finance.index.description')}
-          </p>
         </div>
         <FinanceDirectory />
       </Main>
@@ -140,7 +142,7 @@ function FinanceDirectory() {
   const client = useQueryClient()
   const scope = organizationCacheScope()
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [form, setForm] = useState<EntryForm | null>(null)
   const columns = useMemo(
@@ -152,8 +154,9 @@ function FinanceDirectory() {
     queryFn: () => financeApi.summary(),
   })
   const movements = useQuery({
-    queryKey: ['finance', scope, 'list', page, search],
-    queryFn: () => financeApi.movements({ page, search }),
+    queryKey: ['finance', scope, 'list', page, pageSize, search],
+    queryFn: () => financeApi.movements({ page, search, pageSize }),
+    placeholderData: keepPreviousData,
   })
   const invalidateFinance = async () => {
     await client.invalidateQueries({ queryKey: ['finance', scope] })
@@ -265,24 +268,6 @@ function FinanceDirectory() {
           {t('operations:finance.list.addExpense')}
         </Button>
       </div>
-      <form
-        className='flex flex-wrap gap-2'
-        onSubmit={(event) => {
-          event.preventDefault()
-          setPage(0)
-          setSearch(draft)
-        }}
-      >
-        <Input
-          aria-label={t('operations:finance.list.searchLabel')}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t('operations:finance.list.searchPlaceholder')}
-          maxLength={100}
-          className='max-w-sm'
-        />
-        <Button variant='outline'>{t('operations:common.find')}</Button>
-      </form>
       {movements.isPending && (
         <p role='status'>{t('operations:finance.list.loading')}</p>
       )}
@@ -294,29 +279,33 @@ function FinanceDirectory() {
           </Button>
         </p>
       )}
-      {data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:finance.list.total', { count: data.total })}
-          </p>
-          <SortableDataTable
-            data={data.items}
-            columns={columns}
-            getRowId={(movement) => movement.uuid}
-            caption={t('operations:finance.list.caption')}
-            emptyMessage={
-              search
-                ? t('operations:finance.list.emptySearch')
-                : t('operations:finance.list.empty')
-            }
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={movements.isFetching}
-        hasNext={!!data && (page + 1) * data.limit < data.total}
-        onChange={setPage}
+      <SortableDataTable
+        data={data?.items ?? []}
+        columns={columns}
+        getRowId={(movement) => movement.uuid}
+        caption={t('operations:finance.list.caption')}
+        emptyMessage={
+          search
+            ? t('operations:finance.list.emptySearch')
+            : t('operations:finance.list.empty')
+        }
+        search={{
+          label: t('operations:finance.list.searchLabel'),
+          placeholder: t('operations:finance.list.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: data?.total ?? 0,
+          loading: movements.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
       {form !== null && (
         <MoneyForm

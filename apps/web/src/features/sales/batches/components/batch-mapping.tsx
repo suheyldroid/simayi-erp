@@ -14,13 +14,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   RecipeSelect,
   type RecipeOption,
@@ -218,23 +218,31 @@ export function BatchMapping({
   }
 
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-2xl'>
-        <SheetHeader>
-          <SheetTitle>
+      <DialogContent
+        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-3xl'
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
+      >
+        <DialogHeader className='border-b p-4'>
+          <DialogTitle>
             {t('operations:batches.mapping.title', {
               branch: detail.branch.name,
             })}
-          </SheetTitle>
-          <SheetDescription>
+          </DialogTitle>
+          <DialogDescription>
             {t('operations:batches.mapping.description')}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
         <form
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => {
@@ -242,7 +250,7 @@ export function BatchMapping({
             submit()
           }}
         >
-          <div className='flex-1 space-y-6 overflow-y-auto px-4 pb-4'>
+          <div className='min-h-0 flex-1 space-y-6 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='grid gap-4 sm:grid-cols-2'>
               <div className='space-y-2'>
                 <Label htmlFor={dateId}>
@@ -565,7 +573,7 @@ export function BatchMapping({
               </p>
             )}
           </div>
-          <SheetFooter className='border-t'>
+          <DialogFooter className='border-t p-4'>
             <Button
               type='button'
               variant='outline'
@@ -580,10 +588,10 @@ export function BatchMapping({
             >
               {t('operations:batches.mapping.save')}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }
 

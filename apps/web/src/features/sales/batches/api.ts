@@ -71,10 +71,12 @@ export const salesBatchesApi = {
     branchUuid: string | null
     page: number
     search: string
+    pageSize?: number
   }) {
+    const pageSize = input.pageSize ?? 20
     const params = {
-      limit: 20,
-      offset: input.page * 20,
+      limit: pageSize,
+      offset: input.page * pageSize,
       search: input.search || undefined,
     }
     return SalesBatchesPageModel.list.parse(

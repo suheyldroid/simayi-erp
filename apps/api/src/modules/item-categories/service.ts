@@ -175,37 +175,49 @@ export abstract class ItemCategoriesService {
     }
   }
 
-  static async store(actor: TenantActor, body: ItemCategoriesModel["body"]) {
-    return CatalogService.write("category", async (db) => {
-      const name = CatalogService.required(body.name);
-      const parentId = await parentIdByUuid(
+  /**
+   * Creates one category inside the caller transaction. The caller owns locks
+   * and the surrounding serializable transaction.
+   */
+  static async create(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    body: ItemCategoriesModel["body"],
+  ) {
+    const name = CatalogService.required(body.name);
+    const parentId = await parentIdByUuid(
+      db,
+      actor.organizationId,
+      body.parentUuid ?? null,
+    );
+    const pathstring = CatalogService.joinPath(
+      await ItemCategoriesService.parentPath(
         db,
         actor.organizationId,
-        body.parentUuid ?? null,
-      );
-      const pathstring = CatalogService.joinPath(
-        await ItemCategoriesService.parentPath(
-          db,
-          actor.organizationId,
-          parentId,
-        ),
+        parentId,
+      ),
+      name,
+    );
+    const created = await db.partCategory.create({
+      data: {
+        organizationId: actor.organizationId,
         name,
-      );
-      const created = await db.partCategory.create({
-        data: {
-          organizationId: actor.organizationId,
-          name,
-          description: body.description.trim(),
-          parentId,
-          pathstring,
-          structural: body.structural,
-          defaultKeywords: CatalogService.blankToNull(body.defaultKeywords),
-          icon: CatalogService.blankToNull(body.icon),
-        },
-        select: categorySelect(actor.organizationId),
-      });
-      return ItemCategoriesFormatter.toCategory(created);
+        description: body.description.trim(),
+        parentId,
+        pathstring,
+        structural: body.structural,
+        defaultKeywords: CatalogService.blankToNull(body.defaultKeywords),
+        icon: CatalogService.blankToNull(body.icon),
+      },
+      select: categorySelect(actor.organizationId),
     });
+    return ItemCategoriesFormatter.toCategory(created);
+  }
+
+  static async store(actor: TenantActor, body: ItemCategoriesModel["body"]) {
+    return CatalogService.write("category", (db) =>
+      ItemCategoriesService.create(db, actor, body),
+    );
   }
 
   static async update(

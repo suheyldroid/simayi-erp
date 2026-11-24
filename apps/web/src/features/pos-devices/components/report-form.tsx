@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { currencyApi } from '@/features/currency/api'
 import { errorMessage } from '../api'
@@ -127,15 +127,128 @@ export function ReportForm({
     onSubmit(parsed.data)
   }
 
+  const fields = (
+    <>
+      <div className='space-y-2'>
+        <Label htmlFor={numberId}>
+          {t('operations:zReports.form.reportNumber')}
+        </Label>
+        <Input
+          id={numberId}
+          name='reportNumber'
+          value={reportNumber}
+          onChange={(event) => setReportNumber(event.target.value)}
+          maxLength={100}
+          required
+          placeholder={t('operations:zReports.form.reportNumberPlaceholder')}
+        />
+      </div>
+      <div className='grid gap-3 sm:grid-cols-2'>
+        <div className='space-y-2'>
+          <Label htmlFor={businessDateId}>
+            {t('operations:zReports.form.businessDate')}
+          </Label>
+          <Input
+            id={businessDateId}
+            name='businessDate'
+            type='date'
+            value={businessDate}
+            onChange={(event) => setBusinessDate(event.target.value)}
+            required
+          />
+        </div>
+        <div className='space-y-2'>
+          <Label htmlFor={closedAtId}>
+            {t('operations:zReports.form.closedAt')}
+          </Label>
+          <Input
+            id={closedAtId}
+            name='closedAt'
+            type='datetime-local'
+            value={closedAt}
+            onChange={(event) => {
+              setClosedAt(event.target.value)
+              setClosedAtEdited(true)
+            }}
+            required
+          />
+        </div>
+      </div>
+      <p className='text-xs text-muted-foreground'>
+        {t('operations:zReports.form.closedAtHint')}
+      </p>
+      <div className='space-y-2'>
+        <Label htmlFor={amountId}>
+          {currencyCode
+            ? t('operations:zReports.form.totalAmountWithCurrency', {
+                currency: currencyCode,
+              })
+            : t('operations:zReports.form.totalAmount')}
+        </Label>
+        <Input
+          id={amountId}
+          name='totalAmount'
+          value={totalAmount}
+          onChange={(event) => setTotalAmount(event.target.value)}
+          inputMode='decimal'
+          maxLength={20}
+          required
+          placeholder={t('operations:zReports.form.amountPlaceholder')}
+        />
+        <p className='text-xs text-muted-foreground'>
+          {t('operations:zReports.form.amountHint')}
+        </p>
+      </div>
+      <BatchSelect
+        label={t('operations:zReports.form.batch')}
+        branchUuid={branchUuid}
+        value={batch}
+        disabled={pending}
+        onChange={setBatch}
+      />
+      <div className='space-y-2'>
+        <Label htmlFor={noteId}>{t('operations:zReports.form.note')}</Label>
+        <Textarea
+          id={noteId}
+          name='note'
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          maxLength={500}
+          rows={3}
+          placeholder={t('operations:zReports.form.notePlaceholder')}
+        />
+      </div>
+    </>
+  )
+  const actions = (
+    <>
+      <Button
+        type='button'
+        variant='outline'
+        disabled={pending}
+        onClick={onClose}
+      >
+        {t('operations:common.cancel')}
+      </Button>
+      <Button type='submit' disabled={pending}>
+        {pending
+          ? t('operations:common.saving')
+          : creating
+            ? t('operations:zReports.form.submitCreate')
+            : t('operations:zReports.form.submitSave')}
+      </Button>
+    </>
+  )
+
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <SheetContent
-        className='flex w-full flex-col gap-0 sm:max-w-lg'
+      <DialogContent
+        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-lg'
         onEscapeKeyDown={(event) => {
           if (pending) event.preventDefault()
         }}
@@ -143,13 +256,13 @@ export function ReportForm({
           if (pending) event.preventDefault()
         }}
       >
-        <SheetHeader>
-          <SheetTitle>
+        <DialogHeader className='border-b p-4'>
+          <DialogTitle>
             {creating
               ? t('operations:zReports.form.createTitle')
               : t('operations:zReports.form.editTitle')}
-          </SheetTitle>
-          <SheetDescription>
+          </DialogTitle>
+          <DialogDescription>
             {creating
               ? t('operations:zReports.form.createDescription', {
                   branch: branchName,
@@ -157,104 +270,12 @@ export function ReportForm({
               : t('operations:zReports.form.editDescription', {
                   branch: branchName,
                 })}
-          </SheetDescription>
-        </SheetHeader>
+          </DialogDescription>
+        </DialogHeader>
         <form className='flex min-h-0 flex-1 flex-col' onSubmit={submit}>
-          <div className='flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='space-y-4'>
-              <div className='space-y-2'>
-                <Label htmlFor={numberId}>
-                  {t('operations:zReports.form.reportNumber')}
-                </Label>
-                <Input
-                  id={numberId}
-                  name='reportNumber'
-                  value={reportNumber}
-                  onChange={(event) => setReportNumber(event.target.value)}
-                  maxLength={100}
-                  required
-                  placeholder={t(
-                    'operations:zReports.form.reportNumberPlaceholder'
-                  )}
-                />
-              </div>
-              <div className='grid gap-3 sm:grid-cols-2'>
-                <div className='space-y-2'>
-                  <Label htmlFor={businessDateId}>
-                    {t('operations:zReports.form.businessDate')}
-                  </Label>
-                  <Input
-                    id={businessDateId}
-                    name='businessDate'
-                    type='date'
-                    value={businessDate}
-                    onChange={(event) => setBusinessDate(event.target.value)}
-                    required
-                  />
-                </div>
-                <div className='space-y-2'>
-                  <Label htmlFor={closedAtId}>
-                    {t('operations:zReports.form.closedAt')}
-                  </Label>
-                  <Input
-                    id={closedAtId}
-                    name='closedAt'
-                    type='datetime-local'
-                    value={closedAt}
-                    onChange={(event) => {
-                      setClosedAt(event.target.value)
-                      setClosedAtEdited(true)
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-              <p className='text-xs text-muted-foreground'>
-                {t('operations:zReports.form.closedAtHint')}
-              </p>
-              <div className='space-y-2'>
-                <Label htmlFor={amountId}>
-                  {currencyCode
-                    ? t('operations:zReports.form.totalAmountWithCurrency', {
-                        currency: currencyCode,
-                      })
-                    : t('operations:zReports.form.totalAmount')}
-                </Label>
-                <Input
-                  id={amountId}
-                  name='totalAmount'
-                  value={totalAmount}
-                  onChange={(event) => setTotalAmount(event.target.value)}
-                  inputMode='decimal'
-                  maxLength={20}
-                  required
-                  placeholder={t('operations:zReports.form.amountPlaceholder')}
-                />
-                <p className='text-xs text-muted-foreground'>
-                  {t('operations:zReports.form.amountHint')}
-                </p>
-              </div>
-              <BatchSelect
-                label={t('operations:zReports.form.batch')}
-                branchUuid={branchUuid}
-                value={batch}
-                disabled={pending}
-                onChange={setBatch}
-              />
-              <div className='space-y-2'>
-                <Label htmlFor={noteId}>
-                  {t('operations:zReports.form.note')}
-                </Label>
-                <Textarea
-                  id={noteId}
-                  name='note'
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  placeholder={t('operations:zReports.form.notePlaceholder')}
-                />
-              </div>
+              {fields}
             </fieldset>
             {validationError != null || error != null ? (
               <p role='alert' className='text-sm text-destructive'>
@@ -262,25 +283,9 @@ export function ReportForm({
               </p>
             ) : null}
           </div>
-          <SheetFooter className='border-t'>
-            <Button
-              type='button'
-              variant='outline'
-              disabled={pending}
-              onClick={onClose}
-            >
-              {t('operations:common.cancel')}
-            </Button>
-            <Button type='submit' disabled={pending}>
-              {pending
-                ? t('operations:common.saving')
-                : creating
-                  ? t('operations:zReports.form.submitCreate')
-                  : t('operations:zReports.form.submitSave')}
-            </Button>
-          </SheetFooter>
+          <DialogFooter className='border-t p-4'>{actions}</DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

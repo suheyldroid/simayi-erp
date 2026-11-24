@@ -2,7 +2,6 @@
   "common": {
     "cancel": "Vazgeç",
     "delete": "Sil",
-    "find": "Ara",
     "save": "Kaydet",
     "saving": "Kaydediliyor…",
     "retry": "Yeniden dene",
@@ -21,13 +20,62 @@
     "inactiveSuffix": " (pasif)",
     "positiveAmountHint": "Sıfırdan farklı, en fazla 6 ondalık basamaklı bir tutar girin; örneğin 120 veya 120,50. Ondalık ayırıcı olarak virgül ya da nokta kullanılabilir."
   },
+  "imports": {
+    "title": "Veri içe aktarma",
+    "description": "Seçtiğiniz şirket ana verileri için tek bir Excel şablonu indirin, doldurun ve yükleyin.",
+    "companyTarget": "Hedef: şirket. Malzemeler, kategoriler, tedarikçiler ve şubeler şirket genelinde oluşturulur; reçeteler şirket şablonu olarak oluşturulur.",
+    "branchTarget": "Hedef: {{branch}} şubesi. Reçeteler bu şubeye özel oluşturulur; malzemeler, kategoriler, tedarikçiler ve şubeler şirket genelindedir.",
+    "createOnly": "Bu akış yalnızca yeni kayıt oluşturur; mevcut kayıtları güncellemez veya silmez. Aynı dosyayı kasıtlı olarak yeniden yüklemek yeni bir kayıt kümesi oluşturur; şube adı gibi mevcut tekil kısıtlar yine de reddedilebilir.",
+    "atomic": "Aktarım atomiktir: herhangi bir satır hata verirse çalışma kitabının tamamı geri alınır ve hiçbir kayıt oluşturulmaz.",
+    "resources": {
+      "legend": "Kaynaklar",
+      "itemCategories": "Malzeme kategorileri",
+      "items": "Malzemeler",
+      "recipes": "Reçeteler",
+      "suppliers": "Tedarikçiler",
+      "branches": "Şubeler"
+    },
+    "sheetHint": "Çalışma sayfası: {{sheet}}",
+    "download": "Şablonu indir",
+    "downloading": "Şablon hazırlanıyor…",
+    "downloaded": "Şablon indirildi.",
+    "downloadHint": "Şablon, seçtiğiniz kaynakların sayfalarını ve mevcut birim, kategori, malzeme ve reçete referanslarını içerir.",
+    "file": "Doldurulmuş çalışma kitabı (.xlsx)",
+    "fileHint": "En fazla 10 MB, sayfa başına 5000 satır ve tek yüklemede 5000 veri satırı. Başlıkları değiştirmeyin.",
+    "selectedFile": "Seçilen dosya: {{name}}",
+    "submit": "İçe aktar",
+    "pending": "İçe aktarılıyor…",
+    "successTitle": "İçe aktarma tamamlandı",
+    "successToast": "Kayıtlar oluşturuldu.",
+    "successDescription": "Bu dosyadan başka kayıt oluşturulmadı. Yeni bir aktarım için seçimleri sıfırlayın.",
+    "reset": "Yeni içe aktarma",
+    "close": "Kapat",
+    "issuesTitle": "Sorunlu satırlar",
+    "issuesTruncated": "İlk 100 sorun gösteriliyor (toplam {{count}}).",
+    "issue": {
+      "sheet": "Çalışma sayfası",
+      "row": "Satır",
+      "column": "Sütun",
+      "message": "Sorun"
+    },
+    "counts": {
+      "itemCategories": "Malzeme kategorisi",
+      "items": "Malzeme",
+      "recipes": "Reçete",
+      "suppliers": "Tedarikçi",
+      "branches": "Şube"
+    },
+    "validation": {
+      "selectResource": "En az bir kaynak seçin.",
+      "chooseFile": "Bir .xlsx dosyası seçin."
+    }
+  },
   "purchasing": {
     "index": {
       "title": "Satınalma",
       "description": "Şirket veya bir şube tarafından açılan satınalma siparişleri. Her mal kabul teslimatın yapılacağı şubeyi seçer ve değiştirilemez olay geçmişi tutar. Satırları, ek kalemleri, durumu, mal kabul kayıtlarını ve düzeltmeleri yönetmek için bir sipariş açın."
     },
     "companyOrigin": "Şirket kaynaklı",
-    "branchOption": "Şube: {{branch}}",
     "systemCurrency": "sistem para birimi",
     "status": {
       "10": "Bekliyor",
@@ -61,18 +109,14 @@
       "originCompany": "Şirket kaynaklı",
       "originBranch": "Şube: {{branch}}",
       "originHint": "Kaynak, siparişin nerede açıldığını gösterir. Mal kabul formu, teslim edilen her satır için hedef şubeyi seçer.",
-      "originBranchDefaultHint": "Bu şube görünümü yalnızca bu şubede açılan siparişlerle başlar. Şirket kaynaklı siparişler için Şirket kaynaklı veya Tüm siparişler filtresini seçin.",
-      "originCompanyHint": "Bu şirket görünümü tüm şubelerin ve şirket kaynaklı siparişleri listeler.",
       "loading": "Satınalma siparişleri yükleniyor…",
-      "total": "{{count}} satınalma siparişi. Sıralama yalnızca bu sayfaya uygulanır.",
-      "openHint": "Bir siparişi açmak için Detaylar bağlantısını seçin.",
-      "currencyHint": "Satır fiyatları sabit sistem para birimini taşır. Geçmiş toplamlar hiçbir zaman dönüştürülmez, yuvarlanmaz veya para birimleri arasında toplanmaz.",
       "caption": "Satınalma siparişleri"
     },
     "create": {
       "title": "Satınalma siparişi oluştur",
       "description": "Tek tedarikçi için satınalma siparişi. Malzeme satırları, ek kalemler ve mal kabul kayıtları sipariş üzerinden eklenir.",
       "chooseSupplier": "Bir tedarikçi seçin",
+      "inactiveOrigin": "Seçili kaynak şube pasif. Etkin bir şube veya şirket kaynağı seçin.",
       "supplier": "Tedarikçi",
       "fixedSupplierHint": "Sipariş, bu tedarikçi için kendi detay sayfasından oluşturulur.",
       "origin": "Sipariş kaynağı",
@@ -278,22 +322,21 @@
       "detailsLabel": "{{label}} numaralı satışın detayları",
       "batches": "Satış partileri",
       "record": "Satış kaydet",
+      "branchLabel": "Şube",
       "recorded": "Satış kaydedildi",
       "searchLabel": "Satışlarda ara",
       "searchPlaceholder": "Satışlarda ara",
       "loading": "Satışlar yükleniyor…",
-      "total": "{{branch}} şubesinde {{count}} satış. Sıralama yalnızca bu sayfaya uygulanır.",
-      "totalCompany": "{{count}} satış (tüm şubeler). Sıralama yalnızca bu sayfaya uygulanır.",
-      "openHint": "Bir satışı açmak için Detaylar bağlantısını seçin.",
       "caption": "{{branch}} şubesinde kaydedilen satışlar",
       "captionCompany": "Tüm şubelerde kaydedilen satışlar",
       "empty": "Bu aramayla eşleşen satış yok.",
-      "emptyCompany": "Bu şirkette henüz satış kaydedilmedi.",
-      "selectBranchForWrite": "Satış kaydetmek için bir şubenin yolunu açın."
+      "emptyCompany": "Bu şirkette henüz satış kaydedilmedi."
     },
     "create": {
       "title": "Satış kaydet",
       "description": "{{branch}} için etkin bir reçeteyi kaydeder ve bileşen stoğunu tüketir. İstek anahtarı, tekrarlanan bir gönderimin satışı iki kez kaydetmesini önler.",
+      "descriptionCompany": "Kayıt, seçtiğiniz aktif şubenin stoğundan düşülecek.",
+      "chooseBranch": "Satış yapılacak şubeyi seçin.",
       "chooseRecipe": "Bir reçete seçin",
       "missingPrice": "Bu reçetenin satış fiyatı yok. Satmadan önce Reçeteler bölümünde bir fiyat belirleyin.",
       "chooseChannel": "Bir satış kanalı seçin",
@@ -308,10 +351,7 @@
     "channel": {
       "label": "Satış kanalı",
       "placeholder": "Bir kanal seçin",
-      "showing": "{{total}} kanaldan {{shown}} tanesi gösteriliyor.",
-      "newLabel": "Yeni kanal",
-      "namePlaceholder": "Kanal adı",
-      "add": "Kanal ekle"
+      "showing": "{{total}} kanaldan {{shown}} tanesi gösteriliyor."
     },
     "detail": {
       "back": "Satışa dön",
@@ -402,10 +442,7 @@
       "20": "İşlendi"
     },
     "index": {
-      "title": "Satış partileri",
-      "chooseBranch": "Satış çalışma kitaplarını yüklemek ve işlemek için şube seçin.",
-      "description": "{{branch}} şubesi için çalışma kitapları. Parti, yüklemeden işlemeye kadar bu şubeye bağlı kalır ve yalnızca bu şubenin stoğunu tüketir.",
-      "companyDescription": "Tüm şubelerin satış partileri. Partiler şube sahiplerine sabitlenmiştir; yüklemek veya işlemek için şube yolunu açın."
+      "title": "Satış partileri"
     },
     "list": {
       "columns": {
@@ -427,17 +464,17 @@
       "searchLabel": "Satış partilerinde ara",
       "searchPlaceholder": "Partilerde ara",
       "loading": "Partiler yükleniyor…",
-      "total": "{{branch}} şubesinde {{count}} parti. Sıralama yalnızca bu sayfaya uygulanır.",
-      "totalCompany": "{{count}} parti (tüm şubeler). Sıralama yalnızca bu sayfaya uygulanır.",
       "caption": "{{branch}} şubesi için satış partileri",
       "captionCompany": "Tüm şubelerin satış partileri",
       "empty": "Bu aramayla eşleşen parti yok.",
-      "emptyCompany": "Bu şirkette henüz satış partisi yok.",
-      "selectBranchForUpload": "Satış çalışma kitabı yüklemek için bir şubenin yolunu açın."
+      "emptyCompany": "Bu şirkette henüz satış partisi yok."
     },
     "upload": {
       "title": "Satış çalışma kitabı yükle",
       "description": "{{branch}} için asıl .xlsx dışa aktarımını yükleyin. Yükleme, bu şubeye sabitlenmiş bir taslak parti oluşturur ve stoğu hiç değiştirmez. Yüklemeden sonra taslak üzerinde çalışma sayfasını, sütunları ve eşlemeleri seçin.",
+      "descriptionCompany": "Asıl .xlsx dışa aktarımını yükleyin. Yükleme, seçtiğiniz aktif şubeye sabitlenmiş bir taslak parti oluşturur ve stoğu hiç değiştirmez. Yüklemeden sonra taslak üzerinde çalışma sayfasını, sütunları ve eşlemeleri seçin.",
+      "branchLabel": "Şube",
+      "chooseBranch": "Çalışma kitabının yükleneceği etkin şubeyi seçin.",
       "chooseFile": "Bir .xlsx çalışma kitabı seçin",
       "workbook": "Çalışma kitabı",
       "hint": "Yalnızca 10 MB'a kadar .xlsx dosyaları desteklenir. Her çalışma sayfası en fazla 5000 satır ve 64 sütun içerebilir; daha büyük çalışma kitapları sessizce kısaltılmak yerine reddedilir. Asıl dosya taslaktan erişilebilir kalır.",
@@ -613,7 +650,6 @@
       "searchPlaceholder": "Tedarikçilerde ara…",
       "activeOnly": "Yalnızca etkin",
       "loading": "Tedarikçiler yükleniyor…",
-      "total": "{{count}} tedarikçi. Sıralama yalnızca bu sayfaya uygulanır.",
       "caption": "Tedarikçiler",
       "empty": "Bu aramayla eşleşen tedarikçi yok."
     },
@@ -749,20 +785,17 @@
       },
       "details": "Detaylar",
       "detailsLabel": "{{name}} POS cihazının detayları",
-      "branch": "Şube:",
       "create": "Yeni cihaz",
       "created": "Banka POS cihazı oluşturuldu",
       "searchLabel": "Banka POS cihazlarında ara",
       "searchPlaceholder": "Cihazlarda ara",
       "loading": "Banka POS cihazları yükleniyor…",
-      "total": "{{count}} banka POS cihazı. Sıralama yalnızca bu sayfaya uygulanır.",
       "caption": "{{branch}} şubesinin banka POS cihazları",
       "captionCompany": "Tüm şubelerin banka POS cihazları",
       "emptySearch": "Bu aramayla eşleşen banka POS cihazı yok.",
       "emptyPage": "Bu sayfada banka POS cihazı yok.",
       "empty": "Bu şubede henüz banka POS cihazı yok.",
-      "emptyCompany": "Bu şirkette henüz banka POS cihazı yok.",
-      "selectBranchForCreate": "Yeni cihaz için bir şubenin yolunu açın."
+      "emptyCompany": "Bu şirkette henüz banka POS cihazı yok."
     },
     "detail": {
       "back": "Banka POS cihazlarına dön",
@@ -791,6 +824,7 @@
       "description": "Bu, bankanın POS terminalidir; mali yazar kasa değildir. Cihazlar silinmez, pasife alınır ve Z raporları mutabakat kanıtı olarak kalır.",
       "branch": "Şube",
       "branchHint": "Bir cihaz oluşturulduğu şubeye aittir ve taşınamaz. Cihazı pasife alın ve diğer şubede yeniden oluşturun.",
+      "chooseBranch": "Cihaz oluşturmak için bir şube seçin.",
       "name": "Ad",
       "namePlaceholder": "örn. Ön banko terminali",
       "bank": "Banka",
@@ -828,7 +862,6 @@
       "searchLabel": "Z raporlarında ara",
       "searchPlaceholder": "Z raporlarında ara",
       "loading": "Z raporları yükleniyor…",
-      "total": "{{count}} Z raporu. Sıralama yalnızca bu sayfaya uygulanır.",
       "caption": "{{device}} için Z raporları",
       "emptySearch": "Bu aramayla eşleşen Z raporu yok.",
       "emptyPage": "Bu sayfada Z raporu yok.",
@@ -962,7 +995,6 @@
       "searchLabel": "Para hareketlerinde ara",
       "searchPlaceholder": "Para hareketlerinde ara",
       "loading": "Para hareketleri yükleniyor…",
-      "total": "{{count}} para hareketi. Sıralama yalnızca bu sayfaya uygulanır.",
       "caption": "Para hareketleri",
       "emptySearch": "Bu aramayla eşleşen para hareketi yok.",
       "empty": "Henüz para hareketi kaydedilmedi."

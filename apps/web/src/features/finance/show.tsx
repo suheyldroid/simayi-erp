@@ -59,7 +59,6 @@ export function MoneyMovementDetail() {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>

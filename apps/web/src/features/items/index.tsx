@@ -1,24 +1,23 @@
 import { useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   captureBranchScope,
   isBranchScopeCurrent,
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
-import { locale, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import {
   organizationLocation,
   useOrganizationScope,
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
-import { PageControls } from '@/features/users/components/page-controls'
+import { ImportButton } from '@/features/imports/entry-button'
 import { errorMessage, itemApi } from './api'
 import { ItemForm } from './components/item-form'
 import type { Item } from './model'
@@ -85,11 +84,20 @@ function CreateItemAction() {
 function ItemDirectory() {
   const { organizationSlug, branchUuid } = useOrganizationScope()
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
   const items = useQuery({
-    queryKey: ['item', 'items', organizationCacheScope(), 'list', page, search],
-    queryFn: () => itemApi.items({ page, search, limit: PAGE_SIZE }),
+    queryKey: [
+      'item',
+      'items',
+      organizationCacheScope(),
+      'list',
+      page,
+      pageSize,
+      search,
+    ],
+    queryFn: () => itemApi.items({ page, search, limit: pageSize }),
+    placeholderData: keepPreviousData,
   })
   const columns = useMemo<SortableColumn<Item>[]>(
     () => [
@@ -147,25 +155,10 @@ function ItemDirectory() {
   )
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <form
-          className='flex flex-wrap gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('catalog:items.searchLabel')}
-            placeholder={t('catalog:items.searchPlaceholder')}
-            maxLength={100}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className='max-w-sm'
-          />
-          <Button variant='outline'>{t('catalog:common.find')}</Button>
-        </form>
+      <div className='flex flex-wrap items-center justify-end gap-2'>
+        {/* The item catalog is company-owned; a branch-mirrored page must not
+            open the branch-scoped import sheet under the Company category. */}
+        {branchUuid === null ? <ImportButton /> : null}
         <CreateItemAction />
       </div>
       {items.isPending && <p role='status'>{t('catalog:items.loading')}</p>}
@@ -177,33 +170,29 @@ function ItemDirectory() {
           </Button>
         </p>
       )}
-      {items.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:items.summary', {
-              total: items.data.total.toLocaleString(locale),
-              sortingNote: t('catalog:common.sortingNote'),
-            })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:items.openHint')}
-          </p>
-          <SortableDataTable
-            data={items.data.items}
-            columns={columns}
-            getRowId={(item) => item.uuid}
-            caption={t('catalog:items.caption')}
-            emptyMessage={t('catalog:items.empty')}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={items.isFetching}
-        hasNext={
-          !!items.data && (page + 1) * items.data.limit < items.data.total
-        }
-        onChange={setPage}
+      <SortableDataTable
+        data={items.data?.items ?? []}
+        columns={columns}
+        getRowId={(item) => item.uuid}
+        caption={t('catalog:items.caption')}
+        emptyMessage={t('catalog:items.empty')}
+        search={{
+          label: t('catalog:items.searchLabel'),
+          placeholder: t('catalog:items.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: items.data?.total ?? 0,
+          loading: items.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
     </div>
   )

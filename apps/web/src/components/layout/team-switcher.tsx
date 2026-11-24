@@ -1,5 +1,6 @@
 import * as React from 'react'
-import { ChevronsUpDown, Plus } from 'lucide-react'
+import { ChevronsUpDownIcon } from '@animateicons/react/lucide/chevrons-up-down-icon'
+import { PlusIcon } from '@animateicons/react/lucide/plus-icon'
 import { useSidebar } from '@/stores/sidebar-store'
 import { t } from '@/lib/i18n'
 import {
@@ -39,7 +40,7 @@ export function TeamSwitcher({ teams }: TeamSwitcherProps) {
               className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
             >
               <div className='flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground'>
-                <activeTeam.logo className='size-4' />
+                <activeTeam.logo className='size-4 [&>svg]:size-4' />
               </div>
               <div className='grid flex-1 text-start text-sm leading-tight'>
                 <span className='truncate font-semibold'>
@@ -47,7 +48,7 @@ export function TeamSwitcher({ teams }: TeamSwitcherProps) {
                 </span>
                 <span className='truncate text-xs'>{activeTeam.plan}</span>
               </div>
-              <ChevronsUpDown className='ms-auto' />
+              <ChevronsUpDownIcon className='ms-auto' />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -66,7 +67,7 @@ export function TeamSwitcher({ teams }: TeamSwitcherProps) {
                 className='gap-2 p-2'
               >
                 <div className='flex size-6 items-center justify-center rounded-sm border'>
-                  <team.logo className='size-4 shrink-0' />
+                  <team.logo className='size-4 shrink-0 [&>svg]:size-4' />
                 </div>
                 {team.name}
                 <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
@@ -75,7 +76,7 @@ export function TeamSwitcher({ teams }: TeamSwitcherProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem className='gap-2 p-2'>
               <div className='flex size-6 items-center justify-center rounded-md border bg-background'>
-                <Plus className='size-4' />
+                <PlusIcon size={16} />
               </div>
               <div className='font-medium text-muted-foreground'>
                 {t('common:navigation.addTeam')}

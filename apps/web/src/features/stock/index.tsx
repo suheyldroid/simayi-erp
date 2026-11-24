@@ -1,27 +1,25 @@
-import { useId, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { useOptionalBranch } from '@/lib/branch-boundary'
-import { locale, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import {
   organizationLocation,
   useOrganizationScope,
 } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import { FlagInput } from '@/components/flag-input'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, stockApi } from './api'
 import { branchStockListKey } from './cache'
-import { StockAddSheet } from './components/stock-add-sheet'
+import { StockAddDialog } from './components/stock-add-dialog'
 import type { BranchStockContext } from './components/stock-panel'
 import type { StockBalance } from './model'
 
@@ -34,18 +32,10 @@ export function StockPage() {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold'>{t('catalog:stock.title')}</h1>
-          <p className='text-muted-foreground'>
-            {branch
-              ? t('catalog:stock.descriptionBranch', { branch: branch.name })
-              : t('catalog:stock.descriptionCompany')}
-          </p>
-        </div>
+        <h1 className='text-2xl font-bold'>{t('catalog:stock.title')}</h1>
         <StockDirectory
           key={`${organizationSlug}:${branch?.uuid ?? 'company'}`}
           branch={branch}
@@ -56,25 +46,30 @@ export function StockPage() {
 }
 
 function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
-  const lowOnlyId = useId()
-  const lowOnlyLabelId = `${lowOnlyId}-label`
   const { organizationSlug } = useOrganizationScope()
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
   const [lowOnly, setLowOnly] = useState(false)
   const [adding, setAdding] = useState(false)
   const branchUuid = branch?.uuid ?? null
   const balances = useQuery({
-    queryKey: [...branchStockListKey(branchUuid), page, search, lowOnly],
+    queryKey: [
+      ...branchStockListKey(branchUuid),
+      page,
+      pageSize,
+      search,
+      lowOnly,
+    ],
     queryFn: () =>
       stockApi.balances({
         branchUuid,
         page,
         search,
         low: lowOnly,
-        limit: PAGE_SIZE,
+        limit: pageSize,
       }),
+    placeholderData: keepPreviousData,
   })
   // A company list shows one position per item and same-company branch, so an
   // item can appear more than once: the branch column and the row identity
@@ -155,27 +150,29 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
         header: t('catalog:common.actions'),
         enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              row.original.branchUuid,
-              '/stock/$itemId',
-              { itemId: row.original.itemUuid }
-            )}
-            aria-label={
-              branch === null
-                ? t('catalog:stock.viewStockAtBranch', {
-                    name: row.original.name,
-                    branch: row.original.branch.name,
-                  })
-                : t('catalog:stock.viewStock', {
-                    name: row.original.name,
-                  })
-            }
-            className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:common.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                row.original.branchUuid,
+                '/stock/$itemId',
+                { itemId: row.original.itemUuid }
+              )}
+              aria-label={
+                branch === null
+                  ? t('catalog:stock.viewStockAtBranch', {
+                      name: row.original.name,
+                      branch: row.original.branch.name,
+                    })
+                  : t('catalog:stock.viewStock', {
+                      name: row.original.name,
+                    })
+              }
+              title={t('catalog:common.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       }
     )
@@ -183,56 +180,14 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
   }, [branch, organizationSlug])
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-end justify-between gap-3'>
-        <form
-          className='flex flex-wrap items-center gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
+      <div className='flex justify-end'>
+        <Button
+          type='button'
+          disabled={branch != null && !branch.active}
+          onClick={() => setAdding(true)}
         >
-          <Input
-            aria-label={t('catalog:stock.searchLabel')}
-            placeholder={t('catalog:stock.searchPlaceholder')}
-            maxLength={100}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className='max-w-sm'
-          />
-          <Button variant='outline'>{t('catalog:common.find')}</Button>
-          <div className='flex items-center gap-2'>
-            <Checkbox
-              id={lowOnlyId}
-              aria-labelledby={lowOnlyLabelId}
-              checked={lowOnly}
-              onCheckedChange={(value) => {
-                setLowOnly(value === true)
-                setPage(0)
-              }}
-            />
-            <Label
-              id={lowOnlyLabelId}
-              htmlFor={lowOnlyId}
-              className='font-normal'
-            >
-              {t('catalog:stock.lowOnly')}
-            </Label>
-          </div>
-        </form>
-        {branch ? (
-          <Button
-            type='button'
-            disabled={!branch.active}
-            onClick={() => setAdding(true)}
-          >
-            {t('catalog:stock.addStock')}
-          </Button>
-        ) : (
-          <p className='max-w-sm text-sm text-muted-foreground'>
-            {t('catalog:stock.companyWriteHint')}
-          </p>
-        )}
+          {t('catalog:stock.addStock')}
+        </Button>
       </div>
       {branch && !branch.active && (
         <p role='alert' className='text-sm text-destructive'>
@@ -248,45 +203,56 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
           </Button>
         </p>
       )}
-      {balances.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {branch
-              ? t('catalog:stock.summary', {
-                  branch: branch.name,
-                  total: balances.data.total.toLocaleString(locale),
-                  sortingNote: t('catalog:common.sortingNote'),
-                })
-              : t('catalog:stock.summaryCompany', {
-                  total: balances.data.total.toLocaleString(locale),
-                  sortingNote: t('catalog:common.sortingNote'),
-                })}
-          </p>
-          <SortableDataTable
-            data={balances.data.items}
-            columns={columns}
-            getRowId={(balance) => `${balance.itemUuid}:${balance.branchUuid}`}
-            caption={
-              branch
-                ? t('catalog:stock.caption', { name: branch.name })
-                : t('catalog:stock.captionCompany')
-            }
-            emptyMessage={
-              branch
-                ? t('catalog:stock.empty')
-                : t('catalog:stock.emptyCompany')
-            }
-          />
-          <PageControls
-            page={page}
-            hasNext={(page + 1) * balances.data.limit < balances.data.total}
-            loading={balances.isFetching}
-            onChange={setPage}
-          />
-        </>
-      )}
-      {adding && branch && branch.active && (
-        <StockAddSheet branch={branch} onClose={() => setAdding(false)} />
+      <SortableDataTable
+        data={balances.data?.items ?? []}
+        columns={columns}
+        getRowId={(balance) => `${balance.itemUuid}:${balance.branchUuid}`}
+        caption={
+          branch
+            ? t('catalog:stock.caption', { name: branch.name })
+            : t('catalog:stock.captionCompany')
+        }
+        emptyMessage={
+          branch ? t('catalog:stock.empty') : t('catalog:stock.emptyCompany')
+        }
+        search={{
+          label: t('catalog:stock.searchLabel'),
+          placeholder: t('catalog:stock.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        filter={{
+          active: lowOnly,
+          onReset: () => {
+            setLowOnly(false)
+            setPage(0)
+          },
+          children: (
+            <FlagInput
+              name='lowOnly'
+              label={t('catalog:stock.lowOnly')}
+              checked={lowOnly}
+              onChange={(value) => {
+                setLowOnly(value)
+                setPage(0)
+              }}
+            />
+          ),
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: balances.data?.total ?? 0,
+          loading: balances.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
+      />
+      {adding && (branch === null || branch.active) && (
+        <StockAddDialog branch={branch} onClose={() => setAdding(false)} />
       )}
     </div>
   )

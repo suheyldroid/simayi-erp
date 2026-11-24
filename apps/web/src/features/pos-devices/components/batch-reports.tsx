@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { branchCacheScope } from '@/lib/branch-scope'
 import { locale, t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
@@ -14,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { PageControls } from '@/features/users/components/page-controls'
+import { TablePagination } from '@/components/data-table'
 import { errorMessage, zReportsApi } from '../api'
 
 /**
@@ -33,6 +34,7 @@ export function BatchZReports({
   const organizationSlug = useOrganizationSlug()
   const scope = branchCacheScope(branchUuid)
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
   const reports = useQuery({
     queryKey: [
       'pos-devices',
@@ -42,16 +44,19 @@ export function BatchZReports({
       'by-batch',
       batchUuid,
       page,
+      pageSize,
     ],
     queryFn: () =>
       zReportsApi.list({
         branchUuid,
         page,
         salesBatchUuid: batchUuid,
-        limit: 10,
+        pageSize,
       }),
+    placeholderData: keepPreviousData,
   })
-  const data = reports.data
+  const items = reports.data?.items ?? []
+  const total = reports.data?.total ?? 0
   return (
     <section className='space-y-2'>
       <h2 className='text-xl font-semibold'>
@@ -71,101 +76,103 @@ export function BatchZReports({
           </Button>
         </p>
       )}
-      {data &&
-        (data.items.length === 0 ? (
-          <p className='text-sm text-muted-foreground'>
-            {data.total > 0
-              ? t('operations:zReports.batchReports.emptyPage')
-              : t('operations:zReports.batchReports.empty')}
-          </p>
-        ) : (
-          <Table>
-            <caption className='sr-only'>
-              {t('operations:zReports.batchReports.caption')}
-            </caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  {t('operations:zReports.batchReports.columns.report')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:zReports.batchReports.columns.device')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:zReports.batchReports.columns.businessDate')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:zReports.batchReports.columns.closed')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:zReports.batchReports.columns.total')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:zReports.batchReports.columns.actions')}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((report) => (
-                <TableRow key={report.uuid}>
-                  <TableCell>{report.reportNumber}</TableCell>
-                  <TableCell>
-                    <Link
-                      {...organizationLocation(
-                        organizationSlug,
-                        report.branch.uuid,
-                        '/pos-devices/$deviceId',
-                        { deviceId: report.posDevice.uuid }
-                      )}
-                      aria-label={t(
-                        'operations:zReports.batchReports.deviceLabel',
-                        { name: report.posDevice.name }
-                      )}
-                      className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                    >
-                      {report.posDevice.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{report.businessDate}</TableCell>
-                  <TableCell>
-                    {new Date(report.closedAt).toLocaleString(locale)}
-                  </TableCell>
-                  <TableCell>
-                    {report.totalAmount} {report.currencyCode}
-                  </TableCell>
-                  <TableCell>
-                    <Link
-                      {...organizationLocation(
-                        organizationSlug,
-                        report.branch.uuid,
-                        '/pos-devices/$deviceId/z-reports/$reportId',
-                        {
-                          deviceId: report.posDevice.uuid,
-                          reportId: report.uuid,
-                        }
-                      )}
-                      aria-label={t(
-                        'operations:zReports.batchReports.detailsLabel',
-                        { report: report.reportNumber }
-                      )}
-                      className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                    >
-                      {t('operations:zReports.batchReports.details')}
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ))}
-      {data && data.total > 0 && (
-        <PageControls
-          page={page}
-          loading={reports.isFetching}
-          hasNext={(page + 1) * data.limit < data.total}
-          onChange={setPage}
-        />
-      )}
+      <Table>
+        <caption className='sr-only'>
+          {t('operations:zReports.batchReports.caption')}
+        </caption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              {t('operations:zReports.batchReports.columns.report')}
+            </TableHead>
+            <TableHead>
+              {t('operations:zReports.batchReports.columns.device')}
+            </TableHead>
+            <TableHead>
+              {t('operations:zReports.batchReports.columns.businessDate')}
+            </TableHead>
+            <TableHead>
+              {t('operations:zReports.batchReports.columns.closed')}
+            </TableHead>
+            <TableHead>
+              {t('operations:zReports.batchReports.columns.total')}
+            </TableHead>
+            <TableHead>
+              {t('operations:zReports.batchReports.columns.actions')}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((report) => (
+            <TableRow key={report.uuid}>
+              <TableCell>{report.reportNumber}</TableCell>
+              <TableCell>
+                <Link
+                  {...organizationLocation(
+                    organizationSlug,
+                    report.branch.uuid,
+                    '/pos-devices/$deviceId',
+                    { deviceId: report.posDevice.uuid }
+                  )}
+                  aria-label={t(
+                    'operations:zReports.batchReports.deviceLabel',
+                    { name: report.posDevice.name }
+                  )}
+                  className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                >
+                  {report.posDevice.name}
+                </Link>
+              </TableCell>
+              <TableCell>{report.businessDate}</TableCell>
+              <TableCell>
+                {new Date(report.closedAt).toLocaleString(locale)}
+              </TableCell>
+              <TableCell>
+                {report.totalAmount} {report.currencyCode}
+              </TableCell>
+              <TableCell>
+                <Button asChild size='icon' variant='ghost'>
+                  <Link
+                    {...organizationLocation(
+                      organizationSlug,
+                      report.branch.uuid,
+                      '/pos-devices/$deviceId/z-reports/$reportId',
+                      {
+                        deviceId: report.posDevice.uuid,
+                        reportId: report.uuid,
+                      }
+                    )}
+                    aria-label={t(
+                      'operations:zReports.batchReports.detailsLabel',
+                      { report: report.reportNumber }
+                    )}
+                    title={t('operations:zReports.batchReports.details')}
+                  >
+                    <ArrowRightIcon size={16} aria-hidden='true' />
+                  </Link>
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+          {items.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6}>
+                {total > 0
+                  ? t('operations:zReports.batchReports.emptyPage')
+                  : t('operations:zReports.batchReports.empty')}
+              </TableCell>
+            </TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
+      <TablePagination
+        pageIndex={page}
+        pageSize={pageSize}
+        total={total}
+        loading={reports.isFetching}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </section>
   )
 }

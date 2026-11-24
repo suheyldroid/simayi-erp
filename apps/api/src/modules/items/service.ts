@@ -100,48 +100,61 @@ export abstract class ItemsService {
     return row;
   }
 
-  static async store(actor: TenantActor, body: ItemsModel["body"]) {
-    return CatalogService.write("item", async (db) => {
-      const name = CatalogService.required(body.name);
-      const categoryId =
-        body.categoryUuid == null
-          ? null
-          : await CatalogService.categoryIdByUuid(
-              db,
-              actor.organizationId,
-              body.categoryUuid,
-            );
-      await CatalogService.usableCategory(db, actor.organizationId, categoryId);
-      const unit = await UnitsService.usable(db, body.unitUuid);
-      const image = CatalogService.blankToNull(body.image);
-      const created = await db.part.create({
-        data: {
-          organizationId: actor.organizationId,
-          name,
-          description: body.description?.trim() ?? "",
-          categoryId,
-          unitId: unit.id,
-          image,
-          ipn: CatalogService.blankToNull(body.ipn),
-          defaultExpiry: body.defaultExpiry ?? 0,
-          active: body.active ?? true,
-          creationDate: new Date(),
-          creationUserId: actor.userId,
-          version: 0,
-        },
-      });
-      if (image !== null)
-        await MediaFilesService.claimImage(
-          db,
-          actor,
-          mediaPurpose.itemImage,
-          image,
-          created.uuid,
-        );
-      return ItemsFormatter.toItem(
-        await ItemsService.load(db, actor.organizationId, created.id),
-      );
+  /**
+   * Creates one item inside the caller transaction. The caller owns locks and
+   * the surrounding serializable transaction, so importers can compose this
+   * with other catalog writes atomically.
+   */
+  static async create(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    body: ItemsModel["body"],
+  ) {
+    const name = CatalogService.required(body.name);
+    const categoryId =
+      body.categoryUuid == null
+        ? null
+        : await CatalogService.categoryIdByUuid(
+            db,
+            actor.organizationId,
+            body.categoryUuid,
+          );
+    await CatalogService.usableCategory(db, actor.organizationId, categoryId);
+    const unit = await UnitsService.usable(db, body.unitUuid);
+    const image = CatalogService.blankToNull(body.image);
+    const created = await db.part.create({
+      data: {
+        organizationId: actor.organizationId,
+        name,
+        description: body.description?.trim() ?? "",
+        categoryId,
+        unitId: unit.id,
+        image,
+        ipn: CatalogService.blankToNull(body.ipn),
+        defaultExpiry: body.defaultExpiry ?? 0,
+        active: body.active ?? true,
+        creationDate: new Date(),
+        creationUserId: actor.userId,
+        version: 0,
+      },
     });
+    if (image !== null)
+      await MediaFilesService.claimImage(
+        db,
+        actor,
+        mediaPurpose.itemImage,
+        image,
+        created.uuid,
+      );
+    return ItemsFormatter.toItem(
+      await ItemsService.load(db, actor.organizationId, created.id),
+    );
+  }
+
+  static async store(actor: TenantActor, body: ItemsModel["body"]) {
+    return CatalogService.write("item", (db) =>
+      ItemsService.create(db, actor, body),
+    );
   }
 
   /**

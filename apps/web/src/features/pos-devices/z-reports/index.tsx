@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react'
 import axios from 'axios'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
@@ -17,7 +23,6 @@ import {
 } from '@/lib/organization-navigation'
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
@@ -26,7 +31,6 @@ import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, posDevicesApi, zReportsApi } from '../api'
 import { ReportForm } from '../components/report-form'
 import type { ZReport, ZReportInput } from '../model'
@@ -72,23 +76,25 @@ function reportColumns(organizationSlug: string): SortableColumn<ZReport>[] {
       header: t('operations:zReports.list.columns.actions'),
       enableSorting: false,
       cell: ({ row }) => (
-        <Link
-          {...organizationLocation(
-            organizationSlug,
-            row.original.branch.uuid,
-            '/pos-devices/$deviceId/z-reports/$reportId',
-            {
-              deviceId: row.original.posDevice.uuid,
-              reportId: row.original.uuid,
-            }
-          )}
-          aria-label={t('operations:zReports.list.detailsLabel', {
-            report: row.original.reportNumber,
-          })}
-          className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-        >
-          {t('operations:zReports.list.details')}
-        </Link>
+        <Button asChild size='icon' variant='ghost'>
+          <Link
+            {...organizationLocation(
+              organizationSlug,
+              row.original.branch.uuid,
+              '/pos-devices/$deviceId/z-reports/$reportId',
+              {
+                deviceId: row.original.posDevice.uuid,
+                reportId: row.original.uuid,
+              }
+            )}
+            aria-label={t('operations:zReports.list.detailsLabel', {
+              report: row.original.reportNumber,
+            })}
+            title={t('operations:zReports.list.details')}
+          >
+            <ArrowRightIcon size={16} aria-hidden='true' />
+          </Link>
+        </Button>
       ),
     },
   ]
@@ -99,7 +105,6 @@ export function ZReportsPage() {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
@@ -118,7 +123,7 @@ function ZReportsBody({ branchUuid }: { branchUuid: string | null }) {
   const scope = branchCacheScope(branchUuid)
   const deviceUuid = deviceId === undefined ? null : parseResourceUuid(deviceId)
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
   const columns = useMemo(
@@ -143,6 +148,7 @@ function ZReportsBody({ branchUuid }: { branchUuid: string | null }) {
       'list',
       deviceUuid,
       page,
+      pageSize,
       search,
     ],
     queryFn: () => {
@@ -152,9 +158,11 @@ function ZReportsBody({ branchUuid }: { branchUuid: string | null }) {
         branchUuid,
         page,
         search,
+        pageSize,
         posDeviceUuid: deviceUuid,
       })
     },
+    placeholderData: keepPreviousData,
     enabled: deviceUuid !== null,
   })
   const create = useMutation({
@@ -228,9 +236,6 @@ function ZReportsBody({ branchUuid }: { branchUuid: string | null }) {
               })
             : t('operations:zReports.list.title')}
         </h1>
-        <p className='text-muted-foreground'>
-          {t('operations:zReports.list.description')}
-        </p>
       </div>
 
       {!branchActive && <BranchInactiveNotice />}
@@ -272,24 +277,6 @@ function ZReportsBody({ branchUuid }: { branchUuid: string | null }) {
               </Button>
             ) : null}
           </div>
-          <form
-            className='flex flex-wrap gap-2'
-            onSubmit={(event) => {
-              event.preventDefault()
-              setPage(0)
-              setSearch(draft)
-            }}
-          >
-            <Input
-              aria-label={t('operations:zReports.list.searchLabel')}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={t('operations:zReports.list.searchPlaceholder')}
-              maxLength={100}
-              className='max-w-sm'
-            />
-            <Button variant='outline'>{t('operations:common.find')}</Button>
-          </form>
           {reports.isPending && (
             <p role='status'>{t('operations:zReports.list.loading')}</p>
           )}
@@ -301,33 +288,37 @@ function ZReportsBody({ branchUuid }: { branchUuid: string | null }) {
               </Button>
             </p>
           )}
-          {data && (
-            <>
-              <p className='text-sm text-muted-foreground'>
-                {t('operations:zReports.list.total', { count: data.total })}
-              </p>
-              <SortableDataTable
-                data={data.items}
-                columns={columns}
-                getRowId={(report) => report.uuid}
-                caption={t('operations:zReports.list.caption', {
-                  device: record.name,
-                })}
-                emptyMessage={
-                  search
-                    ? t('operations:zReports.list.emptySearch')
-                    : data.total > 0
-                      ? t('operations:zReports.list.emptyPage')
-                      : t('operations:zReports.list.empty')
-                }
-              />
-            </>
-          )}
-          <PageControls
-            page={page}
-            loading={reports.isFetching}
-            hasNext={!!data && (page + 1) * data.limit < data.total}
-            onChange={setPage}
+          <SortableDataTable
+            data={data?.items ?? []}
+            columns={columns}
+            getRowId={(report) => report.uuid}
+            caption={t('operations:zReports.list.caption', {
+              device: record.name,
+            })}
+            emptyMessage={
+              search
+                ? t('operations:zReports.list.emptySearch')
+                : data?.total
+                  ? t('operations:zReports.list.emptyPage')
+                  : t('operations:zReports.list.empty')
+            }
+            search={{
+              label: t('operations:zReports.list.searchLabel'),
+              placeholder: t('operations:zReports.list.searchPlaceholder'),
+              value: search,
+              onChange: (value) => {
+                setSearch(value)
+                setPage(0)
+              },
+            }}
+            pagination={{
+              pageIndex: page,
+              pageSize,
+              total: data?.total ?? 0,
+              loading: reports.isFetching,
+              onPageChange: setPage,
+              onPageSizeChange: setPageSize,
+            }}
           />
         </div>
       )}

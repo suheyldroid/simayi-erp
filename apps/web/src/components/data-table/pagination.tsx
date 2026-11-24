@@ -1,12 +1,8 @@
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  DoubleArrowLeftIcon,
-  DoubleArrowRightIcon,
-} from '@radix-ui/react-icons'
-import { type Table } from '@tanstack/react-table'
+import { useEffect } from 'react'
+import { ChevronLeftIcon } from '@animateicons/react/lucide/chevron-left-icon'
+import { ChevronRightIcon } from '@animateicons/react/lucide/chevron-right-icon'
 import { t } from '@/lib/i18n'
-import { cn, getPageNumbers } from '@/lib/utils'
+import { cn, getPageWindow } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -15,121 +11,110 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import styles from './sortable-data-table.module.css'
 
-type DataTablePaginationProps<TData> = {
-  table: Table<TData>
+export type TablePaginationProps = {
+  pageIndex: number
+  pageSize: number
+  total: number
+  loading?: boolean
+  onPageChange: (pageIndex: number) => void
+  onPageSizeChange: (pageSize: number) => void
   className?: string
 }
 
-export function DataTablePagination<TData>({
-  table,
+// eslint-disable-next-line react-refresh/only-export-components
+export const PAGE_SIZES = [10, 20, 50, 100] as const
+
+/*
+ * Contract: the number group is at most three buttons wide (`getPageWindow`), and an
+ * empty source still renders page 1 — disabled — so the arrow/number group never
+ * collapses. Page size stays usable on an empty list and resets the page to 0.
+ */
+export function TablePagination({
+  pageIndex,
+  pageSize,
+  total,
+  loading = false,
+  onPageChange,
+  onPageSizeChange,
   className,
-}: DataTablePaginationProps<TData>) {
-  const currentPage = table.getState().pagination.pageIndex + 1
-  const totalPages = table.getPageCount()
-  const pageNumbers = getPageNumbers(currentPage, totalPages)
+}: TablePaginationProps) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const current = Math.min(pageIndex + 1, totalPages)
+  const pages = getPageWindow(current, totalPages)
+
+  // Keep the page inside the result set when the source shrinks under it.
+  useEffect(() => {
+    if (total > 0 && pageIndex > totalPages - 1) onPageChange(totalPages - 1)
+    else if (total === 0 && pageIndex > 0) onPageChange(0)
+  }, [onPageChange, pageIndex, total, totalPages])
 
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between overflow-clip px-2',
-        '@max-2xl/content:flex-col-reverse @max-2xl/content:gap-4',
-        className
-      )}
-      style={{ overflowClipMargin: 1 }}
-    >
-      <div className='flex w-full items-center justify-between'>
-        <div className='flex w-25 items-center justify-center text-sm font-medium @2xl/content:hidden'>
-          {t('common:table.pageOf', { page: currentPage, total: totalPages })}
-        </div>
-        <div className='flex items-center gap-2 @max-2xl/content:flex-row-reverse'>
-          <Select
-            value={`${table.getState().pagination.pageSize}`}
-            onValueChange={(value) => {
-              table.setPageSize(Number(value))
-            }}
-          >
-            <SelectTrigger className='h-8 w-17.5'>
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
-            </SelectTrigger>
-            <SelectContent side='top'>
-              {[10, 20, 30, 40, 50].map((pageSize) => (
-                <SelectItem key={pageSize} value={`${pageSize}`}>
-                  {pageSize}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <p className='hidden text-sm font-medium sm:block'>
-            {t('common:table.perPage')}
-          </p>
-        </div>
-      </div>
-
-      <div className='flex items-center sm:space-x-6 lg:space-x-8'>
-        <div className='flex w-25 items-center justify-center text-sm font-medium @max-3xl/content:hidden'>
-          {t('common:table.pageOf', { page: currentPage, total: totalPages })}
-        </div>
-        <div className='flex items-center space-x-2'>
-          <Button
-            variant='outline'
-            className='size-8 p-0 @max-md/content:hidden'
-            onClick={() => table.setPageIndex(0)}
-            disabled={!table.getCanPreviousPage()}
-          >
-            <span className='sr-only'>{t('common:table.firstPage')}</span>
-            <DoubleArrowLeftIcon className='h-4 w-4' />
-          </Button>
-          <Button
-            variant='outline'
-            className='size-8 p-0'
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            <span className='sr-only'>{t('common:table.previousPage')}</span>
-            <ChevronLeftIcon className='h-4 w-4' />
-          </Button>
-
-          {/* Page number buttons */}
-          {pageNumbers.map((pageNumber, index) => (
-            <div key={`${pageNumber}-${index}`} className='flex items-center'>
-              {pageNumber === '...' ? (
-                <span className='px-1 text-sm text-muted-foreground'>...</span>
-              ) : (
-                <Button
-                  variant={currentPage === pageNumber ? 'default' : 'outline'}
-                  className='h-8 min-w-8 px-2'
-                  onClick={() => table.setPageIndex((pageNumber as number) - 1)}
-                >
-                  <span className='sr-only'>
-                    {t('common:table.goToPage', { page: pageNumber })}
-                  </span>
-                  {pageNumber}
-                </Button>
-              )}
-            </div>
+    <div className={cn(styles.pagination, className)}>
+      <Select
+        value={String(pageSize)}
+        onValueChange={(value) => {
+          onPageSizeChange(Number(value))
+          onPageChange(0)
+        }}
+      >
+        <SelectTrigger size='sm' aria-label={t('common:table.perPage')}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {PAGE_SIZES.map((size) => (
+            <SelectItem key={size} value={String(size)}>
+              {size}
+            </SelectItem>
           ))}
-
-          <Button
-            variant='outline'
-            className='size-8 p-0'
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            <span className='sr-only'>{t('common:table.nextPage')}</span>
-            <ChevronRightIcon className='h-4 w-4' />
-          </Button>
-          <Button
-            variant='outline'
-            className='size-8 p-0 @max-md/content:hidden'
-            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-            disabled={!table.getCanNextPage()}
-          >
-            <span className='sr-only'>{t('common:table.lastPage')}</span>
-            <DoubleArrowRightIcon className='h-4 w-4' />
-          </Button>
+        </SelectContent>
+      </Select>
+      <nav
+        className={styles.pager}
+        aria-label={t('common:table.pageOf', {
+          page: current,
+          total: totalPages,
+        })}
+      >
+        <Button
+          type='button'
+          variant='outline'
+          size='icon'
+          aria-label={t('common:table.previousPage')}
+          disabled={loading || current <= 1}
+          onClick={() => onPageChange(Math.max(0, current - 2))}
+        >
+          <ChevronLeftIcon size={16} aria-hidden='true' />
+        </Button>
+        <div className={styles.pages}>
+          {pages.map((page) => (
+            <Button
+              key={page}
+              type='button'
+              variant={page === current ? 'default' : 'ghost'}
+              size='icon'
+              className='tabular-nums'
+              aria-label={t('common:table.goToPage', { page })}
+              aria-current={page === current ? 'page' : undefined}
+              disabled={loading || total === 0}
+              onClick={() => onPageChange(page - 1)}
+            >
+              {page}
+            </Button>
+          ))}
         </div>
-      </div>
+        <Button
+          type='button'
+          variant='outline'
+          size='icon'
+          aria-label={t('common:table.nextPage')}
+          disabled={loading || current >= totalPages || total === 0}
+          onClick={() => onPageChange(current)}
+        >
+          <ChevronRightIcon size={16} aria-hidden='true' />
+        </Button>
+      </nav>
     </div>
   )
 }

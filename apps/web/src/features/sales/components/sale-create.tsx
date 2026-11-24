@@ -4,13 +4,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  BranchSelect,
+  type BranchOption,
+} from '@/features/branches/components/branch-select'
 import {
   RecipeSelect,
   type RecipeOption,
@@ -26,25 +30,46 @@ function newRequestKey() {
 }
 
 export function SaleForm({
-  branchName,
+  fixedBranch,
   pending,
   error,
   onClose,
+  onTargetChange,
   onSubmit,
 }: {
-  branchName: string
+  /**
+   * Branch of a branch page, where the route already owns the target. `null`
+   * is the company page: the sale must pick its destination branch here.
+   */
+  fixedBranch: BranchOption | null
   pending: boolean
   error: unknown
   onClose: () => void
-  onSubmit: (body: SaleInput) => void
+  /** A new target is a new intent; the old attempt must not settle here. */
+  onTargetChange: () => void
+  onSubmit: (input: { body: SaleInput; branchUuid: string }) => void
 }) {
   const quantityId = useId()
+  const [pickedBranch, setPickedBranch] =
+    useState<BranchOption | null>(null)
+  const target = fixedBranch ?? pickedBranch
   const [recipe, setRecipe] = useState<RecipeOption | null>(null)
   const [channel, setChannel] = useState<SalesChannel | null>(null)
   const [quantity, setQuantity] = useState('1')
   const [requestKey, setRequestKey] = useState(newRequestKey)
   const [validationError, setValidationError] = useState<string | null>(null)
   const shortages = saleShortages(error)
+
+  function chooseTarget(next: BranchOption | null) {
+    if (next?.uuid === pickedBranch?.uuid) return
+    setPickedBranch(next)
+    // The recipe picker reads the target branch catalog, so a recipe chosen for
+    // another branch must never remain selectable for this one.
+    setRecipe(null)
+    setValidationError(null)
+    setRequestKey(newRequestKey())
+    onTargetChange()
+  }
 
   function chooseRecipe(next: RecipeOption | null) {
     if (next?.uuid !== recipe?.uuid) setRequestKey(newRequestKey())
@@ -69,26 +94,40 @@ export function SaleForm({
   }
 
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
-        <SheetHeader>
-          <SheetTitle>{t('operations:sales.create.title')}</SheetTitle>
-          <SheetDescription>
-            {t('operations:sales.create.description', {
-              branch: branchName,
-            })}
-          </SheetDescription>
-        </SheetHeader>
+      <DialogContent
+        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-3xl'
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
+      >
+        <DialogHeader className='border-b p-4'>
+          <DialogTitle>{t('operations:sales.create.title')}</DialogTitle>
+          <DialogDescription>
+            {fixedBranch === null
+              ? t('operations:sales.create.descriptionCompany')
+              : t('operations:sales.create.description', {
+                  branch: fixedBranch.name,
+                })}
+          </DialogDescription>
+        </DialogHeader>
         <form
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => {
             event.preventDefault()
             if (pending) return
+            if (target === null || !target.active) {
+              setValidationError(t('operations:sales.create.chooseBranch'))
+              return
+            }
             if (!recipe) {
               setValidationError(t('operations:sales.create.chooseRecipe'))
               return
@@ -113,21 +152,36 @@ export function SaleForm({
                 requestKey,
               })
               setValidationError(null)
-              onSubmit(body)
+              // The destination is captured at submit and travels with the
+              // request key: retrying this intent can never target another
+              // branch.
+              onSubmit({ body, branchUuid: target.uuid })
             } catch (caught) {
               setValidationError(errorMessage(caught))
             }
           }}
         >
-          <div className='flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='space-y-4'>
-              <RecipeSelect
-                label={t('operations:sales.create.recipe')}
-                value={recipe}
-                disabled={pending}
-                sellableOnly
-                onChange={chooseRecipe}
-              />
+              {fixedBranch === null && (
+                <BranchSelect
+                  label={t('operations:sales.list.branchLabel')}
+                  value={pickedBranch}
+                  disabled={pending}
+                  onChange={chooseTarget}
+                />
+              )}
+              {target !== null && (
+                <RecipeSelect
+                  key={target.uuid}
+                  label={t('operations:sales.create.recipe')}
+                  value={recipe}
+                  branchUuid={target.uuid}
+                  disabled={pending}
+                  sellableOnly
+                  onChange={chooseRecipe}
+                />
+              )}
               {recipe != null && !recipe.sellable && (
                 <p role='alert' className='text-sm text-destructive'>
                   {t('operations:sales.create.notSellable')}
@@ -197,7 +251,7 @@ export function SaleForm({
               </div>
             )}
           </div>
-          <SheetFooter className='border-t'>
+          <DialogFooter className='border-t p-4'>
             <Button
               type='button'
               variant='outline'
@@ -210,15 +264,17 @@ export function SaleForm({
               type='submit'
               disabled={
                 pending ||
+                target === null ||
+                !target.active ||
                 (recipe !== null &&
                   (!recipe.sellable || recipe.sellingPrice === null))
               }
             >
               {t('operations:sales.create.submit')}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

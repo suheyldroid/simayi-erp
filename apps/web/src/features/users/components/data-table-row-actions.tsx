@@ -1,6 +1,7 @@
-import { DotsHorizontalIcon } from '@radix-ui/react-icons'
 import { type Row } from '@tanstack/react-table'
-import { Trash2, UserPen } from 'lucide-react'
+import { EllipsisIcon } from '@animateicons/react/lucide/ellipsis-icon'
+import { Trash2Icon } from '@animateicons/react/lucide/trash-2-icon'
+import { UserPenIcon } from '@animateicons/react/lucide/user-pen-icon'
 import { useUsers } from '@/stores/users-store'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
@@ -29,7 +30,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
             variant='ghost'
             className='flex h-8 w-8 p-0 data-[state=open]:bg-muted'
           >
-            <DotsHorizontalIcon className='h-4 w-4' />
+            <EllipsisIcon size={16} />
             <span className='sr-only'>
               {t('global:users.management.openMenu')}
             </span>
@@ -44,7 +45,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           >
             {t('global:users.management.edit')}
             <DropdownMenuShortcut>
-              <UserPen size={16} />
+              <UserPenIcon size={16} />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -57,7 +58,7 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
           >
             {t('global:users.management.delete')}
             <DropdownMenuShortcut>
-              <Trash2 size={16} />
+              <Trash2Icon size={16} />
             </DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>

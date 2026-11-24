@@ -19,4 +19,9 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    outDir: path.resolve(__dirname, '../../dist/web'),
+    // Empties only the resolved web output, never its sibling dist/api.
+    emptyOutDir: true,
+  },
 })

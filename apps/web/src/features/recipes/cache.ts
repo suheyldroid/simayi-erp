@@ -38,7 +38,7 @@ async function invalidateRecipeData(
  * another company's caches. Shared sales channels are company metadata and are
  * not affected.
  */
-async function invalidateCompanyRecipeData(
+export async function invalidateCompanyRecipeData(
   client: Client,
   organizationScope: string
 ) {

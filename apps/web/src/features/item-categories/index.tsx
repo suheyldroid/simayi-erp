@@ -1,19 +1,18 @@
 import { useMemo, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   captureBranchScope,
   isBranchScopeCurrent,
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
-import { locale, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import {
   organizationLocation,
   useOrganizationScope,
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -25,7 +24,6 @@ import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, itemCategoryApi } from './api'
 import { CategoryForm } from './components/category-form'
 import type { Category } from './model'
@@ -93,7 +91,7 @@ function CreateCategoryAction() {
 function CategoryDirectory() {
   const { organizationSlug, branchUuid } = useOrganizationScope()
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState<Scope>('all')
   const [kind, setKind] = useState<Kind>('all')
@@ -104,6 +102,7 @@ function CategoryDirectory() {
       organizationCacheScope(),
       'list',
       page,
+      pageSize,
       search,
       scope,
       kind,
@@ -115,8 +114,9 @@ function CategoryDirectory() {
         roots: scope === 'roots' ? true : undefined,
         structural:
           kind === 'structural' ? true : kind === 'items' ? false : undefined,
-        limit: PAGE_SIZE,
+        limit: pageSize,
       }),
+    placeholderData: keepPreviousData,
   })
   const columns = useMemo<SortableColumn<Category>[]>(
     () => [
@@ -182,80 +182,7 @@ function CategoryDirectory() {
   )
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <form
-          className='flex flex-wrap items-center gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('catalog:itemCategories.searchLabel')}
-            placeholder={t('catalog:itemCategories.searchPlaceholder')}
-            maxLength={100}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className='max-w-sm'
-          />
-          <Select
-            value={scope}
-            onValueChange={(value) => {
-              if (value === 'all' || value === 'roots') {
-                setScope(value)
-                setPage(0)
-              }
-            }}
-          >
-            <SelectTrigger
-              className='w-40'
-              aria-label={t('catalog:itemCategories.filters.scopeLabel')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>
-                {t('catalog:itemCategories.filters.scopeAll')}
-              </SelectItem>
-              <SelectItem value='roots'>
-                {t('catalog:itemCategories.filters.scopeRoots')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={kind}
-            onValueChange={(value) => {
-              if (
-                value === 'all' ||
-                value === 'structural' ||
-                value === 'items'
-              ) {
-                setKind(value)
-                setPage(0)
-              }
-            }}
-          >
-            <SelectTrigger
-              className='w-40'
-              aria-label={t('catalog:itemCategories.filters.kindLabel')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>
-                {t('catalog:itemCategories.filters.kindAll')}
-              </SelectItem>
-              <SelectItem value='structural'>
-                {t('catalog:itemCategories.filters.kindStructural')}
-              </SelectItem>
-              <SelectItem value='items'>
-                {t('catalog:itemCategories.filters.kindItems')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant='outline'>{t('catalog:common.find')}</Button>
-        </form>
+      <div className='flex flex-wrap items-center justify-end gap-2'>
         <CreateCategoryAction />
       </div>
       {categories.isPending && (
@@ -269,34 +196,96 @@ function CategoryDirectory() {
           </Button>
         </p>
       )}
-      {categories.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:itemCategories.summary', {
-              total: categories.data.total.toLocaleString(locale),
-              sortingNote: t('catalog:common.sortingNote'),
-            })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:itemCategories.openHint')}
-          </p>
-          <SortableDataTable
-            data={categories.data.items}
-            columns={columns}
-            getRowId={(category) => category.uuid}
-            caption={t('catalog:itemCategories.caption')}
-            emptyMessage={t('catalog:itemCategories.empty')}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={categories.isFetching}
-        hasNext={
-          !!categories.data &&
-          (page + 1) * categories.data.limit < categories.data.total
-        }
-        onChange={setPage}
+      <SortableDataTable
+        data={categories.data?.items ?? []}
+        columns={columns}
+        getRowId={(category) => category.uuid}
+        caption={t('catalog:itemCategories.caption')}
+        emptyMessage={t('catalog:itemCategories.empty')}
+        search={{
+          label: t('catalog:itemCategories.searchLabel'),
+          placeholder: t('catalog:itemCategories.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        filter={{
+          active: scope !== 'all' || kind !== 'all',
+          onReset: () => {
+            setScope('all')
+            setKind('all')
+            setPage(0)
+          },
+          children: (
+            <>
+              <Select
+                value={scope}
+                onValueChange={(value) => {
+                  if (value === 'all' || value === 'roots') {
+                    setScope(value)
+                    setPage(0)
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className='w-full'
+                  aria-label={t('catalog:itemCategories.filters.scopeLabel')}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>
+                    {t('catalog:itemCategories.filters.scopeAll')}
+                  </SelectItem>
+                  <SelectItem value='roots'>
+                    {t('catalog:itemCategories.filters.scopeRoots')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Select
+                value={kind}
+                onValueChange={(value) => {
+                  if (
+                    value === 'all' ||
+                    value === 'structural' ||
+                    value === 'items'
+                  ) {
+                    setKind(value)
+                    setPage(0)
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className='w-full'
+                  aria-label={t('catalog:itemCategories.filters.kindLabel')}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='all'>
+                    {t('catalog:itemCategories.filters.kindAll')}
+                  </SelectItem>
+                  <SelectItem value='structural'>
+                    {t('catalog:itemCategories.filters.kindStructural')}
+                  </SelectItem>
+                  <SelectItem value='items'>
+                    {t('catalog:itemCategories.filters.kindItems')}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          ),
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: categories.data?.total ?? 0,
+          loading: categories.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
     </div>
   )

@@ -1,21 +1,19 @@
 import type { ElementType } from 'react'
-import {
-  BookOpen,
-  Boxes,
-  Building,
-  Building2,
-  CreditCard,
-  GitBranch,
-  LayoutDashboard,
-  LayoutGrid,
-  ListTree,
-  Package,
-  Receipt,
-  ShoppingCart,
-  Wallet,
-  Users,
-  UsersRound,
-} from 'lucide-react'
+import { BookOpenIcon } from '@animateicons/react/lucide/book-open-icon'
+import { BoxesIcon } from '@animateicons/react/lucide/boxes-icon'
+import { Building2Icon } from '@animateicons/react/lucide/building-2-icon'
+import { BuildingIcon } from '@animateicons/react/lucide/building-icon'
+import { CreditCardIcon } from '@animateicons/react/lucide/credit-card-icon'
+import { GitBranchIcon } from '@animateicons/react/lucide/git-branch-icon'
+import { LayoutDashboardIcon } from '@animateicons/react/lucide/layout-dashboard-icon'
+import { LayoutGridIcon } from '@animateicons/react/lucide/layout-grid-icon'
+import { ListTreeIcon } from '@animateicons/react/lucide/list-tree-icon'
+import { PackageIcon } from '@animateicons/react/lucide/package-icon'
+import { ReceiptIcon } from '@animateicons/react/lucide/receipt-icon'
+import { ShoppingCartIcon } from '@animateicons/react/lucide/shopping-cart-icon'
+import { UsersIcon } from '@animateicons/react/lucide/users-icon'
+import { UsersRoundIcon } from '@animateicons/react/lucide/users-round-icon'
+import { WalletIcon } from '@animateicons/react/lucide/wallet-icon'
 import { t } from '@/lib/i18n'
 import type { OrganizationTarget } from '@/lib/organization-navigation'
 import { type SidebarData } from '../types'
@@ -34,12 +32,12 @@ export const systemSidebarData: SidebarData = {
         {
           title: t('common:navigation.dashboard'),
           url: '/',
-          icon: LayoutDashboard,
+          icon: LayoutDashboardIcon,
         },
         {
           title: t('common:navigation.organizations'),
           url: '/organization',
-          icon: Building2,
+          icon: Building2Icon,
         },
       ],
     },
@@ -78,40 +76,40 @@ export const organizationNavEntries: readonly OrganizationNavEntry[] = [
   {
     title: t('common:navigation.overview'),
     target: '',
-    icon: LayoutGrid,
+    icon: LayoutGridIcon,
     overview: true,
   },
   {
     title: t('common:navigation.suppliers'),
     target: '/supplier',
-    icon: Building,
+    icon: BuildingIcon,
   },
   {
     title: t('common:navigation.stock'),
     target: '/stock',
-    icon: Package,
+    icon: PackageIcon,
     matchChildren: true,
   },
   {
     title: t('common:navigation.purchasing'),
     target: '/purchasing',
-    icon: ShoppingCart,
+    icon: ShoppingCartIcon,
   },
   {
     title: t('common:navigation.sales'),
     target: '/sales',
-    icon: Receipt,
+    icon: ReceiptIcon,
   },
   {
     title: t('common:navigation.posDevices'),
     target: '/pos-devices',
-    icon: CreditCard,
+    icon: CreditCardIcon,
     matchChildren: true,
   },
   {
     title: t('common:navigation.finance'),
     target: '/finance',
-    icon: Wallet,
+    icon: WalletIcon,
     matchChildren: true,
   },
 ]
@@ -129,51 +127,51 @@ export type OrganizationSettingsNavEntry = {
 }
 
 /**
- * Organization settings navigation. Rendered inside the shared settings frame
- * under the verified slug boundary, both for the active organization and in
- * the organization category of global settings. Every entry is available to
- * any verified membership; the Details, Members and Teams pages keep their own
- * native owner/admin rules.
+ * Company settings navigation. Rendered in the Company category of the shared
+ * settings frame. Every link stays company-scoped (no branch segment); the
+ * Branch category owns branch selection and branch recipes/details. Every
+ * entry is available to any verified membership; the Details, Members and
+ * Teams pages keep their own native owner/admin rules.
  */
 export const organizationSettingsNavEntries: readonly OrganizationSettingsNavEntry[] =
   [
     {
       title: t('common:navigation.items'),
       target: '/settings/items',
-      icon: Boxes,
+      icon: BoxesIcon,
       matchChildren: true,
     },
     {
       title: t('common:navigation.itemCategories'),
       target: '/settings/item-categories',
-      icon: ListTree,
+      icon: ListTreeIcon,
       matchChildren: true,
     },
     {
       title: t('common:navigation.recipes'),
       target: '/settings/recipes',
-      icon: BookOpen,
+      icon: BookOpenIcon,
       matchChildren: true,
     },
     {
       title: t('common:navigation.branches'),
       target: '/settings/branches',
-      icon: GitBranch,
+      icon: GitBranchIcon,
       matchChildren: true,
     },
     {
       title: t('common:navigation.details'),
       target: '/settings/manage',
-      icon: Building2,
+      icon: Building2Icon,
     },
     {
       title: t('common:navigation.members'),
       target: '/settings/members',
-      icon: Users,
+      icon: UsersIcon,
     },
     {
       title: t('common:navigation.teams'),
       target: '/settings/teams',
-      icon: UsersRound,
+      icon: UsersRoundIcon,
     },
   ]

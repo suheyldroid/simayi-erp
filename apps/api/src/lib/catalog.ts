@@ -73,6 +73,12 @@ export abstract class CatalogService {
     );
   }
 
+  static async lockCategory(db: Prisma.TransactionClient): Promise<void> {
+    await db.$executeRaw(
+      Prisma.sql`SELECT pg_advisory_xact_lock(814202::bigint)`,
+    );
+  }
+
   static async write<T>(
     lock: "category" | "item",
     run: (db: Prisma.TransactionClient) => Promise<T>,
@@ -80,9 +86,7 @@ export abstract class CatalogService {
     return prisma.$transaction(
       async (db) => {
         if (lock === "category") {
-          await db.$executeRaw(
-            Prisma.sql`SELECT pg_advisory_xact_lock(814202::bigint)`,
-          );
+          await CatalogService.lockCategory(db);
         } else {
           await CatalogService.lockItem(db);
         }

@@ -4,13 +4,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { errorMessage } from '../api'
 import { FinancePageModel, type MoneyInput } from '../model'
 
@@ -56,17 +56,25 @@ export function MoneyForm({
   const [validationError, setValidationError] = useState<string | null>(null)
 
   return (
-    <Sheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          <SheetDescription>{description}</SheetDescription>
-        </SheetHeader>
+      <DialogContent
+        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-md'
+        onEscapeKeyDown={(event) => {
+          if (pending) event.preventDefault()
+        }}
+        onInteractOutside={(event) => {
+          if (pending) event.preventDefault()
+        }}
+      >
+        <DialogHeader className='border-b p-4'>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
         <form
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => {
@@ -89,7 +97,7 @@ export function MoneyForm({
             onSubmit(parsed.data)
           }}
         >
-          <div className='flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='space-y-4'>
               <div className='space-y-2'>
                 <Label htmlFor={amountId}>
@@ -156,7 +164,7 @@ export function MoneyForm({
               </p>
             )}
           </div>
-          <SheetFooter className='border-t'>
+          <DialogFooter className='border-t p-4'>
             <Button
               type='button'
               variant='outline'
@@ -168,9 +176,9 @@ export function MoneyForm({
             <Button type='submit' disabled={pending}>
               {pending ? t('operations:common.saving') : submitLabel}
             </Button>
-          </SheetFooter>
+          </DialogFooter>
         </form>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }

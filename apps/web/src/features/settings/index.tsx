@@ -1,22 +1,46 @@
-import { Outlet } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { Outlet, useLocation, useMatch } from '@tanstack/react-router'
+import { isAdministrator, sessionQuery } from '@/lib/auth'
+import { useOptionalBranch } from '@/lib/branch-boundary'
 import { t } from '@/lib/i18n'
 import { Separator } from '@/components/ui/separator'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
-import { SettingsNav } from './components/sidebar-nav'
+import { SettingsScopeSelection } from './components/scope-selection'
+import { SettingsCategoryNav } from './components/settings-category-nav'
+import { SettingsTabs } from './components/settings-tabs'
+import { settingsCategory } from './settings-category'
+
+const ORGANIZATION_ROUTE_ID = '/_authenticated/o/$organizationSlug' as const
 
 /**
- * Shared settings frame for personal, platform and organization settings. It
- * owns the one page heading and the categorized inner navigation; route pages
- * render through the outlet. The navigation derives its organization/company
- * or branch scope from the verified path, so the same frame serves
- * `/o/<slug>/settings` and `/o/<slug>/b/<uuid>/settings` without a company
- * chooser in branch scope. The outer `_system` shell owns the global sidebar
- * and its provider.
+ * Shared settings frame for the global system settings, company settings and
+ * branch settings paths. It owns the one page heading, the horizontal
+ * System/Company/Branch tabs, the active category navigation and the scope
+ * selection. Profile is a separate global page, so no personal page is nested
+ * here.
+ *
+ * The category and the actual company/branch selection come from the verified
+ * path; no select or local tenant state exists. The frame never activates an
+ * organization and reads only the global native membership list for the
+ * company chooser.
  */
 export function Settings({ children }: { children?: React.ReactNode }) {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const branch = useOptionalBranch()
+  const organizationMatch = useMatch({
+    from: ORGANIZATION_ROUTE_ID,
+    shouldThrow: false,
+  })
+  const session = useQuery(sessionQuery)
+  const platformAdmin = session.isSuccess && isAdministrator(session.data?.user)
+  const organization = organizationMatch?.context.organization ?? null
+  const organizationSlug = organizationMatch?.context.organizationSlug ?? null
+  const branchUuid = branch?.branchUuid ?? null
+  const category = settingsCategory(pathname, branchUuid)
+
   return (
     <>
       <Header>
@@ -34,14 +58,34 @@ export function Settings({ children }: { children?: React.ReactNode }) {
           </p>
         </div>
         <Separator className='my-4 lg:my-6' />
+        <SettingsTabs
+          category={category}
+          organizationSlug={organizationSlug}
+          branchUuid={branchUuid}
+          platformAdmin={platformAdmin}
+        />
+        <Separator className='my-4 lg:my-6' />
         <div className='flex flex-1 flex-col gap-6 overflow-hidden lg:flex-row lg:gap-12'>
           <aside className='shrink-0 lg:sticky lg:top-20 lg:w-1/5 lg:self-start'>
             <div className='max-h-[45svh] overflow-y-auto pe-1 lg:max-h-[calc(100svh-16rem)]'>
-              <SettingsNav />
+              <SettingsCategoryNav
+                category={category}
+                organizationSlug={organizationSlug}
+                branchUuid={branchUuid}
+                platformAdmin={platformAdmin}
+              />
             </div>
           </aside>
-          <div className='flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-1'>
-            {children ?? <Outlet />}
+          <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-1'>
+            <SettingsScopeSelection
+              key={`${category}:${organizationSlug ?? 'none'}:${branchUuid ?? 'none'}`}
+              category={category}
+              organization={organization}
+              organizationSlug={organizationSlug}
+            />
+            <div className='flex min-w-0 flex-1 flex-col'>
+              {children ?? <Outlet />}
+            </div>
           </div>
         </div>
       </Main>

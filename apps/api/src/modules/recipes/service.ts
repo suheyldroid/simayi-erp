@@ -893,6 +893,53 @@ export abstract class RecipeService {
   }
 
   /**
+   * Creates one recipe definition inside the caller transaction: a company
+   * template in company context or a branch-local recipe in branch context.
+   * The caller owns the advisory locks and the surrounding serializable
+   * transaction.
+   */
+  static async create(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    body: RecipesModel["body"],
+  ): Promise<{ id: number; uuid: string }> {
+    const context = RecipeService.context(actor);
+    const ingredients = await RecipeService.ingredients(
+      db,
+      context,
+      null,
+      body.ingredients,
+    );
+    const price =
+      body.sellingPrice === undefined || body.sellingPrice === null
+        ? { sellingPrice: null, priceCurrencyCode: null }
+        : await RecipeService.price(db, body.sellingPrice);
+    // A new recipe is not sellable unless it says so, and a sellable one
+    // must already carry its price.
+    const sellable = RecipeService.sellable(body.sellable ?? false, price);
+    const created = await db.recipe.create({
+      data: {
+        organizationId: context.organizationId,
+        branchId: context.branchId,
+        name: RecipeService.name(body.name),
+        code: RecipeService.code(body.code),
+        description: body.description?.trim() ?? "",
+        active: body.active ?? true,
+        sellable,
+        ...price,
+      },
+      select: { id: true, uuid: true },
+    });
+    await db.recipeLine.createMany({
+      data: ingredients.map((line): Prisma.RecipeLineCreateManyInput => ({
+        ...line,
+        recipeId: created.id,
+      })),
+    });
+    return created;
+  }
+
+  /**
    * Creates a company template without a branch context, or a branch-local
    * recipe inside one. Existing recipes are branch-local, so the company
    * catalog only grows through an explicit company-context create.
@@ -904,38 +951,7 @@ export abstract class RecipeService {
     return RecipeService.write(
       async (db) => {
         const context = RecipeService.context(actor);
-        const ingredients = await RecipeService.ingredients(
-          db,
-          context,
-          null,
-          body.ingredients,
-        );
-        const price =
-          body.sellingPrice === undefined || body.sellingPrice === null
-            ? { sellingPrice: null, priceCurrencyCode: null }
-            : await RecipeService.price(db, body.sellingPrice);
-        // A new recipe is not sellable unless it says so, and a sellable one
-        // must already carry its price.
-        const sellable = RecipeService.sellable(body.sellable ?? false, price);
-        const created = await db.recipe.create({
-          data: {
-            organizationId: context.organizationId,
-            branchId: context.branchId,
-            name: RecipeService.name(body.name),
-            code: RecipeService.code(body.code),
-            description: body.description?.trim() ?? "",
-            active: body.active ?? true,
-            sellable,
-            ...price,
-          },
-          select: { id: true },
-        });
-        await db.recipeLine.createMany({
-          data: ingredients.map((line): Prisma.RecipeLineCreateManyInput => ({
-            ...line,
-            recipeId: created.id,
-          })),
-        });
+        const created = await RecipeService.create(db, actor, body);
         return RecipeService.detail(
           db,
           context,

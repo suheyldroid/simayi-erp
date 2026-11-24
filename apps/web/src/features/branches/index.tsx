@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useOptionalBranch } from '@/lib/branch-boundary'
-import { locale, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
-import { PageControls } from '@/features/users/components/page-controls'
 import { branchesListQueryOptions, errorMessage } from './api'
 import { BranchForm } from './components/branch-form'
 import type { Branch } from './model'
@@ -65,11 +63,12 @@ function BranchDirectory() {
   const organizationSlug = useOrganizationSlug()
   const branchUuid = useOptionalBranch()?.branchUuid ?? null
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
-  const branches = useQuery(
-    branchesListQueryOptions({ page, search, limit: PAGE_SIZE })
-  )
+  const branches = useQuery({
+    ...branchesListQueryOptions({ page, search, limit: pageSize }),
+    placeholderData: keepPreviousData,
+  })
   const columns = useMemo<SortableColumn<Branch>[]>(
     () => [
       {
@@ -121,25 +120,7 @@ function BranchDirectory() {
   )
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <form
-          className='flex flex-wrap items-center gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('catalog:branches.searchLabel')}
-            placeholder={t('catalog:branches.searchPlaceholder')}
-            maxLength={100}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className='max-w-sm'
-          />
-          <Button variant='outline'>{t('catalog:common.find')}</Button>
-        </form>
+      <div className='flex flex-wrap items-center justify-end gap-2'>
         <CreateBranchAction />
       </div>
       {branches.isPending && (
@@ -153,34 +134,29 @@ function BranchDirectory() {
           </Button>
         </p>
       )}
-      {branches.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:branches.summary', {
-              total: branches.data.total.toLocaleString(locale),
-              sortingNote: t('catalog:common.sortingNote'),
-            })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:branches.openHint')}
-          </p>
-          <SortableDataTable
-            data={branches.data.items}
-            columns={columns}
-            getRowId={(branch) => branch.uuid}
-            caption={t('catalog:branches.caption')}
-            emptyMessage={t('catalog:branches.empty')}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={branches.isFetching}
-        hasNext={
-          !!branches.data &&
-          (page + 1) * branches.data.limit < branches.data.total
-        }
-        onChange={setPage}
+      <SortableDataTable
+        data={branches.data?.items ?? []}
+        columns={columns}
+        getRowId={(branch) => branch.uuid}
+        caption={t('catalog:branches.caption')}
+        emptyMessage={t('catalog:branches.empty')}
+        search={{
+          label: t('catalog:branches.searchLabel'),
+          placeholder: t('catalog:branches.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: branches.data?.total ?? 0,
+          loading: branches.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
     </div>
   )

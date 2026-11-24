@@ -12,7 +12,7 @@ import { ImageInput } from '@/components/image-input'
 import {
   avatarReferencePrefix,
   profileAvatarApi,
-} from '@/features/settings/profile/avatar-api'
+} from '@/features/profile/avatar-api'
 import { usersApi } from '../api'
 import type { User } from '../model'
 

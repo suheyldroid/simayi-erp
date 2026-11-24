@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
-import { CaretSortIcon, CheckIcon } from '@radix-ui/react-icons'
 import { useQuery } from '@tanstack/react-query'
-import { XIcon } from 'lucide-react'
+import { CheckIcon } from '@animateicons/react/lucide/check-icon'
+import { ChevronsUpDownIcon } from '@animateicons/react/lucide/chevrons-up-down-icon'
+import { XIcon } from '@animateicons/react/lucide/x-icon'
 import { t } from '@/lib/i18n'
 import { organizationCacheScope } from '@/lib/tenant'
 import { cn } from '@/lib/utils'
@@ -107,7 +108,7 @@ export function SupplierSelect({
                   value != null ? 'end-10' : 'end-3'
                 )}
               >
-                <CaretSortIcon className='size-4' />
+                <ChevronsUpDownIcon size={16} />
               </span>
             </Button>
           </PopoverTrigger>
@@ -172,8 +173,8 @@ export function SupplierSelect({
                           }}
                         >
                           <CheckIcon
+                            size={16}
                             className={cn(
-                              'size-4',
                               value?.uuid === supplier.uuid
                                 ? 'opacity-100'
                                 : 'opacity-0'
@@ -239,7 +240,7 @@ export function SupplierSelect({
               onChange(null)
             }}
           >
-            <XIcon className='size-3.5' />
+            <XIcon size={14} />
           </Button>
         )}
       </div>

@@ -9,6 +9,7 @@ import { financeController } from "./modules/finance/controller";
 import { salesController } from "./modules/sales/controller";
 import { itemCategoriesController } from "./modules/item-categories/controller";
 import { itemsController } from "./modules/items/controller";
+import { importsController } from "./modules/imports/controller";
 import { mediaController } from "./modules/media/controller";
 import { orderController } from "./modules/order/controller";
 import { posDevicesController } from "./modules/pos-devices/controller";
@@ -58,6 +59,7 @@ export const app = new Elysia({
   .use(usersController)
   .use(supplierController)
   .use(itemsController)
+  .use(importsController)
   .use(mediaController)
   .use(itemCategoriesController)
   .use(unitsController)

@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
@@ -24,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { PageControls } from '@/features/users/components/page-controls'
+import { TablePagination } from '@/components/data-table'
 import { organizationApi, organizationErrorMessage } from './api'
 import {
   organizationMemberRoles,
@@ -96,6 +100,7 @@ export function MembersPanel({
 }) {
   const client = useQueryClient()
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
   const [addOpen, setAddOpen] = useState(false)
   const [userId, setUserId] = useState('')
   const [roles, setRoles] = useState<string[]>(['member'])
@@ -103,8 +108,10 @@ export function MembersPanel({
   const [error, setError] = useState('')
   const choices = assignableRoles(actorRoles)
   const members = useQuery({
-    queryKey: ['organization', organizationId, 'members', page],
-    queryFn: () => organizationApi.members(organizationId, page * 20),
+    queryKey: ['organization', organizationId, 'members', page, pageSize],
+    queryFn: () =>
+      organizationApi.members(organizationId, page * pageSize, pageSize),
+    placeholderData: keepPreviousData,
   })
 
   async function refresh() {
@@ -213,52 +220,52 @@ export function MembersPanel({
           </Button>
         </p>
       ) : null}
-      {members.data ? (
-        <Table>
-          <TableHeader>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              {t('global:organizationMembers.columns.name')}
+            </TableHead>
+            <TableHead>
+              {t('global:organizationMembers.columns.email')}
+            </TableHead>
+            <TableHead>
+              {t('global:organizationMembers.columns.userId')}
+            </TableHead>
+            <TableHead>
+              {t('global:organizationMembers.columns.roles')}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {(members.data?.members ?? []).map((member) => (
+            <MemberRow
+              key={member.id}
+              member={member}
+              organizationId={organizationId}
+              choices={choices}
+              actorIsOwner={actorRoles.includes('owner')}
+              canUpdate={canUpdate}
+              canDelete={canDelete}
+              onChanged={refresh}
+            />
+          ))}
+          {(members.data?.members ?? []).length === 0 ? (
             <TableRow>
-              <TableHead>
-                {t('global:organizationMembers.columns.name')}
-              </TableHead>
-              <TableHead>
-                {t('global:organizationMembers.columns.email')}
-              </TableHead>
-              <TableHead>
-                {t('global:organizationMembers.columns.userId')}
-              </TableHead>
-              <TableHead>
-                {t('global:organizationMembers.columns.roles')}
-              </TableHead>
+              <TableCell colSpan={4}>
+                {t('global:organizationMembers.empty')}
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {members.data.members.map((member) => (
-              <MemberRow
-                key={member.id}
-                member={member}
-                organizationId={organizationId}
-                choices={choices}
-                actorIsOwner={actorRoles.includes('owner')}
-                canUpdate={canUpdate}
-                canDelete={canDelete}
-                onChanged={refresh}
-              />
-            ))}
-            {members.data.members.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4}>
-                  {t('global:organizationMembers.empty')}
-                </TableCell>
-              </TableRow>
-            ) : null}
-          </TableBody>
-        </Table>
-      ) : null}
-      <PageControls
-        page={page}
+          ) : null}
+        </TableBody>
+      </Table>
+      <TablePagination
+        pageIndex={page}
+        pageSize={pageSize}
+        total={members.data?.total ?? 0}
         loading={members.isFetching}
-        hasNext={!!members.data && (page + 1) * 20 < members.data.total}
-        onChange={setPage}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
       />
     </div>
   )

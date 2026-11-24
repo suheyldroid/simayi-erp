@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { Menu, X } from 'lucide-react'
+import { MenuIcon } from '@animateicons/react/lucide/menu-icon'
+import { XIcon } from '@animateicons/react/lucide/x-icon'
 import { useSidebar } from '@/stores/sidebar-store'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -10,17 +11,24 @@ import {
 } from '@/components/ui/sidebar'
 import { Button } from '../ui/button'
 
+/**
+ * Sidebar title row. Expanded — and always on mobile, where the drawer has no
+ * icon-rail state — it holds the home link next to the collapse button. On the
+ * desktop icon rail the link is dropped instead of being clipped, leaving the
+ * expand button as a full-size, centered target. Both children are siblings, so
+ * no interactive element is nested inside another.
+ */
 export function AppTitle() {
   const setOpenMobile = useSidebar((state) => state.setOpenMobile)
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton
-          size='lg'
-          className='gap-0 py-0 hover:bg-transparent active:bg-transparent'
-          asChild
-        >
-          <div>
+        <div className='flex items-center gap-1'>
+          <SidebarMenuButton
+            size='lg'
+            className='min-w-0 flex-1 gap-0 py-0 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:hidden'
+            asChild
+          >
             <Link
               to='/'
               onClick={() => setOpenMobile(false)}
@@ -29,9 +37,9 @@ export function AppTitle() {
               <span className='truncate font-bold'>Simayi ERP</span>
               <span className='truncate text-xs'>simayi-erp</span>
             </Link>
-            <ToggleSidebar />
-          </div>
-        </SidebarMenuButton>
+          </SidebarMenuButton>
+          <ToggleSidebar className='ms-auto' />
+        </div>
       </SidebarMenuItem>
     </SidebarMenu>
   )
@@ -57,8 +65,8 @@ function ToggleSidebar({
       }}
       {...props}
     >
-      <X className='md:hidden' />
-      <Menu className='max-md:hidden' />
+      <XIcon size={16} aria-hidden='true' className='md:hidden' />
+      <MenuIcon size={16} aria-hidden='true' className='max-md:hidden' />
       <span className='sr-only'>{t('common:a11y.toggleSidebar')}</span>
     </Button>
   )

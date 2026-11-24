@@ -12,49 +12,67 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { ContentSection } from '../components/content-section'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { Search } from '@/components/search'
 import { avatarReferencePrefix } from './avatar-api'
 import { ProfileForm } from './profile-form'
 
 /**
- * Personal profile. It reads only the native account session, so it works for
- * any signed-in user without an active organization or platform role.
+ * Standalone personal profile page. It reads only the native account session,
+ * so it works for any signed-in user without an active organization or
+ * platform role. It has its own `Header`/`Main` and is not part of the settings
+ * frame.
  */
-export function SettingsProfile() {
+export function ProfilePage() {
   const session = useQuery(sessionQuery)
   const user = session.data?.user
 
   return (
-    <ContentSection
-      title={t('global:settings.profile.title')}
-      desc={t('global:settings.profile.description')}
-    >
-      <div className='space-y-4'>
-        {session.isPending ? (
-          <p role='status'>{t('global:settings.profile.loading')}</p>
-        ) : null}
-        {session.isError ? (
-          <div role='alert' className='space-y-2'>
-            <p>{t('global:settings.profile.loadFailed')}</p>
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={() => void session.refetch()}
-            >
-              {t('global:shared.retry')}
-            </Button>
-          </div>
-        ) : null}
-        {session.isSuccess && user == null ? (
-          <p role='alert'>{t('global:settings.profile.sessionUnavailable')}</p>
-        ) : null}
-        {session.isSuccess && user ? (
-          // Remount on the account identity boundary so a pending edit can
-          // never carry over to another signed-in user.
-          <ProfileSummary key={user.id} user={user} />
-        ) : null}
-      </div>
-    </ContentSection>
+    <>
+      <Header fixed>
+        <Search className='me-auto' />
+        <ProfileDropdown />
+      </Header>
+      <Main className='space-y-6'>
+        <div>
+          <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
+            {t('global:settings.profile.title')}
+          </h1>
+          <p className='text-muted-foreground'>
+            {t('global:settings.profile.description')}
+          </p>
+        </div>
+        <section className='max-w-xl space-y-4'>
+          {session.isPending ? (
+            <p role='status'>{t('global:settings.profile.loading')}</p>
+          ) : null}
+          {session.isError ? (
+            <div role='alert' className='space-y-2'>
+              <p>{t('global:settings.profile.loadFailed')}</p>
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => void session.refetch()}
+              >
+                {t('global:shared.retry')}
+              </Button>
+            </div>
+          ) : null}
+          {session.isSuccess && user == null ? (
+            <p role='alert'>
+              {t('global:settings.profile.sessionUnavailable')}
+            </p>
+          ) : null}
+          {session.isSuccess && user ? (
+            // Remount on the account identity boundary so a pending edit can
+            // never carry over to another signed-in user.
+            <ProfileSummary key={user.id} user={user} />
+          ) : null}
+        </section>
+      </Main>
+    </>
   )
 }
 

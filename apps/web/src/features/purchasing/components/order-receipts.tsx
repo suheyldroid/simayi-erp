@@ -1,5 +1,10 @@
 import { useId, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
@@ -28,7 +33,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import { PageControls } from '@/features/users/components/page-controls'
+import { TablePagination } from '@/components/data-table'
 import { errorMessage, purchasingApi } from '../api'
 import {
   purchaseOrderStatusLabel,
@@ -155,6 +160,7 @@ export function OrderReceipts({
   const branchFilterId = useId()
   const scope = organizationCacheScope()
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
   const [lineFilter, setLineFilter] = useState('all')
   const [branchFilter, setBranchFilter] = useState('all')
   const [reverseTarget, setReverseTarget] = useState<{
@@ -168,15 +174,18 @@ export function OrderReceipts({
       'receipts',
       order.uuid,
       page,
+      pageSize,
       lineFilter,
       branchFilter,
     ],
     queryFn: () =>
       purchasingApi.receipts(order.uuid, {
         page,
+        pageSize,
         lineUuid: lineFilter === 'all' ? undefined : lineFilter,
         branchUuid: branchFilter === 'all' ? undefined : branchFilter,
       }),
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   })
   const branches = useQuery({
@@ -299,90 +308,88 @@ export function OrderReceipts({
           </Button>
         </p>
       )}
-      {receipts.data && (
-        <>
-          <Table>
-            <caption className='sr-only'>
-              {t('operations:purchasing.receipts.caption')}
-            </caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.when')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.event')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.destination')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.line')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.quantity')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.stockQuantity')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.unit')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.unitPrice')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.discount')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.currency')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.notes')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:purchasing.receipts.columns.recordedBy')}
-                </TableHead>
-                <TableHead />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {receipts.data.items.map((receipt) => (
-                <ReceiptRow
-                  key={receipt.uuid}
-                  receipt={receipt}
-                  line={linesByUuid.get(receipt.lineUuid)}
-                  canCorrect={order.status === 20}
-                  reversing={
-                    reverse.isPending &&
-                    reverseTarget?.receipt.uuid === receipt.uuid
-                  }
-                  onReverse={() => {
-                    reverse.reset()
-                    setReverseTarget({
-                      receipt,
-                      requestKey: crypto.randomUUID(),
-                    })
-                  }}
-                />
-              ))}
-              {receipts.data.items.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={13}>
-                    {t('operations:purchasing.receipts.empty')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-          <PageControls
-            page={page}
-            hasNext={(page + 1) * receipts.data.limit < receipts.data.total}
-            loading={receipts.isFetching}
-            onChange={setPage}
-          />
-        </>
-      )}
+      <Table>
+        <caption className='sr-only'>
+          {t('operations:purchasing.receipts.caption')}
+        </caption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.when')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.event')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.destination')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.line')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.quantity')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.stockQuantity')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.unit')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.unitPrice')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.discount')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.currency')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.notes')}
+            </TableHead>
+            <TableHead>
+              {t('operations:purchasing.receipts.columns.recordedBy')}
+            </TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {(receipts.data?.items ?? []).map((receipt) => (
+            <ReceiptRow
+              key={receipt.uuid}
+              receipt={receipt}
+              line={linesByUuid.get(receipt.lineUuid)}
+              canCorrect={order.status === 20}
+              reversing={
+                reverse.isPending &&
+                reverseTarget?.receipt.uuid === receipt.uuid
+              }
+              onReverse={() => {
+                reverse.reset()
+                setReverseTarget({
+                  receipt,
+                  requestKey: crypto.randomUUID(),
+                })
+              }}
+            />
+          ))}
+          {(receipts.data?.items ?? []).length === 0 && (
+            <TableRow>
+              <TableCell colSpan={13}>
+                {t('operations:purchasing.receipts.empty')}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      <TablePagination
+        pageIndex={page}
+        pageSize={pageSize}
+        total={receipts.data?.total ?? 0}
+        loading={receipts.isFetching}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
       <ConfirmDialog
         open={reverseTarget != null}
         onOpenChange={(open) => {

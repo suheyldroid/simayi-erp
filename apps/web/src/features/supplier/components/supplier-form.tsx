@@ -4,6 +4,14 @@ import { imageUrl } from '@/lib/image-url'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -104,6 +112,234 @@ export function SupplierForm({
     localError ??
     (submitting || error == null ? null : errorMessage(error))
 
+  const fields = (
+    <>
+      <fieldset disabled={busy} className='space-y-4'>
+        <FieldInput
+          field={{
+            name: 'name',
+            label: t('operations:supplier.form.name'),
+            required: true,
+            maxLength: 100,
+          }}
+          value={current?.name}
+        />
+        <FieldInput
+          field={{
+            name: 'description',
+            label: t('operations:supplier.form.descriptionField'),
+            required: true,
+            maxLength: 500,
+            type: 'textarea',
+          }}
+          value={current?.description}
+        />
+        <ImageInput
+          image={image}
+          file={file}
+          disabled={busy}
+          resolveImage={imageUrl}
+          credentialImagePrefix={supplierImagePrefix}
+          alt={t('operations:supplier.form.imageAlt')}
+          onChange={(next) => {
+            setImage(next.image)
+            setFile(next.file)
+          }}
+        />
+        <div className='grid gap-3 sm:grid-cols-2'>
+          <FieldInput
+            field={{
+              name: 'phone',
+              label: t('operations:supplier.form.phone'),
+              maxLength: 50,
+            }}
+            value={current?.phone}
+          />
+          <FieldInput
+            field={{
+              name: 'taxId',
+              label: t('operations:supplier.form.taxId'),
+              maxLength: 50,
+            }}
+            value={current?.taxId}
+          />
+        </div>
+        <fieldset className='space-y-3 rounded-md border p-3'>
+          <legend className='px-1 text-sm font-medium'>
+            {t('operations:supplier.form.contactLegend')}
+          </legend>
+          <div className='grid gap-3 sm:grid-cols-3'>
+            <FieldInput
+              field={{
+                name: 'contact',
+                label: t('operations:supplier.form.contactName'),
+                maxLength: 100,
+              }}
+              value={current?.contact}
+            />
+            <FieldInput
+              field={{
+                name: 'contactPhone',
+                label: t('operations:supplier.form.contactPhone'),
+                maxLength: 100,
+              }}
+              value={current?.contactPhone}
+            />
+            <FieldInput
+              field={{
+                name: 'contactRole',
+                label: t('operations:supplier.form.contactRole'),
+                maxLength: 100,
+              }}
+              value={current?.contactRole}
+            />
+          </div>
+        </fieldset>
+        <fieldset className='space-y-3 rounded-md border p-3'>
+          <legend className='px-1 text-sm font-medium'>
+            {t('operations:supplier.form.addressLegend')}
+          </legend>
+          <div className='grid gap-3 sm:grid-cols-2'>
+            <FieldInput
+              field={{
+                name: 'line1',
+                label: t('operations:supplier.form.line1'),
+                maxLength: 50,
+              }}
+              value={current?.line1}
+            />
+            <FieldInput
+              field={{
+                name: 'line2',
+                label: t('operations:supplier.form.line2'),
+                maxLength: 50,
+              }}
+              value={current?.line2}
+            />
+            <FieldInput
+              field={{
+                name: 'postalCode',
+                label: t('operations:supplier.form.postalCode'),
+                maxLength: 10,
+              }}
+              value={current?.postalCode}
+            />
+            <FieldInput
+              field={{
+                name: 'postalCity',
+                label: t('operations:supplier.form.postalCity'),
+                maxLength: 50,
+              }}
+              value={current?.postalCity}
+            />
+            <FieldInput
+              field={{
+                name: 'province',
+                label: t('operations:supplier.form.province'),
+                maxLength: 50,
+              }}
+              value={current?.province}
+            />
+            <FieldInput
+              field={{
+                name: 'country',
+                label: t('operations:supplier.form.country'),
+                maxLength: 50,
+              }}
+              value={current?.country}
+            />
+            <FieldInput
+              field={{
+                name: 'shippingNotes',
+                label: t('operations:supplier.form.shippingNotes'),
+                maxLength: 100,
+              }}
+              value={current?.shippingNotes}
+            />
+            <FieldInput
+              field={{
+                name: 'internalShippingNotes',
+                label: t('operations:supplier.form.internalShippingNotes'),
+                maxLength: 100,
+              }}
+              value={current?.internalShippingNotes}
+            />
+            <FieldInput
+              field={{
+                name: 'addressLink',
+                label: t('operations:supplier.form.addressLink'),
+                maxLength: 2000,
+              }}
+              value={current?.addressLink}
+            />
+          </div>
+        </fieldset>
+        <FlagInput
+          name='active'
+          label={t('operations:supplier.form.active')}
+          defaultChecked={current?.active ?? true}
+        />
+      </fieldset>
+      {displayedError != null && (
+        <p role='alert' className='text-destructive'>
+          {displayedError}
+        </p>
+      )}
+    </>
+  )
+
+  const actions = (
+    <>
+      <Button type='button' variant='outline' onClick={onClose} disabled={busy}>
+        {t('operations:common.cancel')}
+      </Button>
+      <Button type='submit' disabled={busy}>
+        {submitting
+          ? t('operations:common.saving')
+          : t('operations:common.save')}
+      </Button>
+    </>
+  )
+
+  if (supplier === 'new')
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open && !busy) onClose()
+        }}
+      >
+        <DialogContent
+          className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-3xl'
+          onEscapeKeyDown={(event) => {
+            if (busy) event.preventDefault()
+          }}
+          onInteractOutside={(event) => {
+            if (busy) event.preventDefault()
+          }}
+        >
+          <DialogHeader className='border-b p-4'>
+            <DialogTitle>
+              {t('operations:supplier.form.createTitle')}
+            </DialogTitle>
+            <DialogDescription>
+              {t('operations:supplier.form.description')}
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            key='new'
+            className='flex min-h-0 flex-1 flex-col'
+            onSubmit={(event) => void submit(event)}
+          >
+            <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
+              {fields}
+            </div>
+            <DialogFooter className='border-t p-4'>{actions}</DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    )
+
   return (
     <Sheet
       open
@@ -121,210 +357,20 @@ export function SupplierForm({
         }}
       >
         <SheetHeader>
-          <SheetTitle>
-            {creating
-              ? t('operations:supplier.form.createTitle')
-              : t('operations:supplier.form.editTitle')}
-          </SheetTitle>
+          <SheetTitle>{t('operations:supplier.form.editTitle')}</SheetTitle>
           <SheetDescription>
             {t('operations:supplier.form.description')}
           </SheetDescription>
         </SheetHeader>
         <form
-          key={creating ? 'new' : supplier.uuid}
+          key={supplier.uuid}
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => void submit(event)}
         >
           <div className='flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
-            <fieldset disabled={busy} className='space-y-4'>
-              <FieldInput
-                field={{
-                  name: 'name',
-                  label: t('operations:supplier.form.name'),
-                  required: true,
-                  maxLength: 100,
-                }}
-                value={current?.name}
-              />
-              <FieldInput
-                field={{
-                  name: 'description',
-                  label: t('operations:supplier.form.descriptionField'),
-                  required: true,
-                  maxLength: 500,
-                  type: 'textarea',
-                }}
-                value={current?.description}
-              />
-              <ImageInput
-                image={image}
-                file={file}
-                disabled={busy}
-                resolveImage={imageUrl}
-                credentialImagePrefix={supplierImagePrefix}
-                alt={t('operations:supplier.form.imageAlt')}
-                onChange={(next) => {
-                  setImage(next.image)
-                  setFile(next.file)
-                }}
-              />
-              <div className='grid gap-3 sm:grid-cols-2'>
-                <FieldInput
-                  field={{
-                    name: 'phone',
-                    label: t('operations:supplier.form.phone'),
-                    maxLength: 50,
-                  }}
-                  value={current?.phone}
-                />
-                <FieldInput
-                  field={{
-                    name: 'taxId',
-                    label: t('operations:supplier.form.taxId'),
-                    maxLength: 50,
-                  }}
-                  value={current?.taxId}
-                />
-              </div>
-              <fieldset className='space-y-3 rounded-md border p-3'>
-                <legend className='px-1 text-sm font-medium'>
-                  {t('operations:supplier.form.contactLegend')}
-                </legend>
-                <div className='grid gap-3 sm:grid-cols-3'>
-                  <FieldInput
-                    field={{
-                      name: 'contact',
-                      label: t('operations:supplier.form.contactName'),
-                      maxLength: 100,
-                    }}
-                    value={current?.contact}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'contactPhone',
-                      label: t('operations:supplier.form.contactPhone'),
-                      maxLength: 100,
-                    }}
-                    value={current?.contactPhone}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'contactRole',
-                      label: t('operations:supplier.form.contactRole'),
-                      maxLength: 100,
-                    }}
-                    value={current?.contactRole}
-                  />
-                </div>
-              </fieldset>
-              <fieldset className='space-y-3 rounded-md border p-3'>
-                <legend className='px-1 text-sm font-medium'>
-                  {t('operations:supplier.form.addressLegend')}
-                </legend>
-                <div className='grid gap-3 sm:grid-cols-2'>
-                  <FieldInput
-                    field={{
-                      name: 'line1',
-                      label: t('operations:supplier.form.line1'),
-                      maxLength: 50,
-                    }}
-                    value={current?.line1}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'line2',
-                      label: t('operations:supplier.form.line2'),
-                      maxLength: 50,
-                    }}
-                    value={current?.line2}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'postalCode',
-                      label: t('operations:supplier.form.postalCode'),
-                      maxLength: 10,
-                    }}
-                    value={current?.postalCode}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'postalCity',
-                      label: t('operations:supplier.form.postalCity'),
-                      maxLength: 50,
-                    }}
-                    value={current?.postalCity}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'province',
-                      label: t('operations:supplier.form.province'),
-                      maxLength: 50,
-                    }}
-                    value={current?.province}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'country',
-                      label: t('operations:supplier.form.country'),
-                      maxLength: 50,
-                    }}
-                    value={current?.country}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'shippingNotes',
-                      label: t('operations:supplier.form.shippingNotes'),
-                      maxLength: 100,
-                    }}
-                    value={current?.shippingNotes}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'internalShippingNotes',
-                      label: t(
-                        'operations:supplier.form.internalShippingNotes'
-                      ),
-                      maxLength: 100,
-                    }}
-                    value={current?.internalShippingNotes}
-                  />
-                  <FieldInput
-                    field={{
-                      name: 'addressLink',
-                      label: t('operations:supplier.form.addressLink'),
-                      maxLength: 2000,
-                    }}
-                    value={current?.addressLink}
-                  />
-                </div>
-              </fieldset>
-              <FlagInput
-                name='active'
-                label={t('operations:supplier.form.active')}
-                defaultChecked={current?.active ?? true}
-              />
-            </fieldset>
-            {displayedError != null && (
-              <p role='alert' className='text-destructive'>
-                {displayedError}
-              </p>
-            )}
+            {fields}
           </div>
-          <SheetFooter className='border-t'>
-            <Button
-              type='button'
-              variant='outline'
-              onClick={onClose}
-              disabled={busy}
-            >
-              {t('operations:common.cancel')}
-            </Button>
-            <Button type='submit' disabled={busy}>
-              {submitting
-                ? t('operations:common.saving')
-                : t('operations:common.save')}
-            </Button>
-          </SheetFooter>
+          <SheetFooter className='border-t'>{actions}</SheetFooter>
         </form>
       </SheetContent>
     </Sheet>

@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { Calendar as CalendarIcon } from 'lucide-react'
+import { CalendarIcon } from '@animateicons/react/lucide/calendar-icon'
 import { dateLocale, t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
@@ -33,7 +33,7 @@ export function DatePicker({
           ) : (
             <span>{placeholder}</span>
           )}
-          <CalendarIcon className='ms-auto h-4 w-4 opacity-50' />
+          <CalendarIcon size={16} className='ms-auto opacity-50' />
         </Button>
       </PopoverTrigger>
       <PopoverContent className='w-auto p-0'>

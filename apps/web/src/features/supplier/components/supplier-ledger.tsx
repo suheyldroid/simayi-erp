@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
@@ -18,6 +23,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { TablePagination } from '@/components/data-table'
 import {
   errorMessage,
   financeApi,
@@ -29,7 +35,6 @@ import {
   type MoneyInput,
   type SupplierLedgerEntry,
 } from '@/features/finance/model'
-import { PageControls } from '@/features/users/components/page-controls'
 
 export function SupplierLedgerPanel({
   supplierUuid,
@@ -42,12 +47,14 @@ export function SupplierLedgerPanel({
   const client = useQueryClient()
   const scope = organizationCacheScope()
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(10)
   const [paymentOpen, setPaymentOpen] = useState(false)
   const [reversalTarget, setReversalTarget] =
     useState<SupplierLedgerEntry | null>(null)
   const ledger = useQuery({
-    queryKey: ['supplier-ledger', scope, 'list', supplierUuid, page],
-    queryFn: () => supplierLedgerApi.ledger(supplierUuid, { page }),
+    queryKey: ['supplier-ledger', scope, 'list', supplierUuid, page, pageSize],
+    queryFn: () => supplierLedgerApi.ledger(supplierUuid, { page, pageSize }),
+    placeholderData: keepPreviousData,
   })
   const invalidate = async () => {
     await Promise.all([
@@ -134,127 +141,129 @@ export function SupplierLedgerPanel({
               {t('operations:supplier.ledger.negativeBalance')}
             </p>
           )}
-          <Table>
-            <caption className='sr-only'>
-              {t('operations:supplier.ledger.caption', {
-                supplier: supplierName,
-              })}
-            </caption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.date')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.type')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.amount')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.note')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.sourceBranch')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.reference')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.status')}
-                </TableHead>
-                <TableHead>
-                  {t('operations:supplier.ledger.columns.actions')}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.items.map((entry) => (
-                <TableRow key={entry.uuid}>
-                  <TableCell>{entry.occurredAt}</TableCell>
-                  <TableCell>{supplierEntryKindLabel(entry.kind)}</TableCell>
-                  <TableCell>
-                    {entry.amount} {entry.currencyCode}
-                  </TableCell>
-                  <TableCell>{entry.note || '—'}</TableCell>
-                  <TableCell>
-                    {entry.branchName ??
-                      t('operations:supplier.ledger.companyWide')}
-                  </TableCell>
-                  <TableCell>
-                    {entry.purchaseOrderUuid != null ? (
-                      <Link
-                        {...organizationLocation(
-                          organizationSlug,
-                          entry.branchUuid,
-                          '/purchasing/$orderId',
-                          { orderId: entry.purchaseOrderUuid }
-                        )}
-                        className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                      >
-                        {entry.purchaseOrderReference ??
-                          t('operations:supplier.ledger.purchaseOrder')}
-                      </Link>
-                    ) : entry.moneyMovementUuid != null ? (
-                      <Link
-                        {...organizationLocation(
-                          organizationSlug,
-                          branchUuid,
-                          '/finance/$movementId',
-                          { movementId: entry.moneyMovementUuid }
-                        )}
-                        className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                      >
-                        {t('operations:supplier.ledger.moneyMovement')}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {entry.kind === 'reversal'
-                      ? t('operations:supplier.ledger.reversal')
-                      : entry.reversed
-                        ? t('operations:supplier.ledger.reversed')
-                        : t('operations:supplier.ledger.posted')}
-                  </TableCell>
-                  <TableCell>
-                    {entry.kind === 'payment' &&
-                    !entry.reversed &&
-                    entry.moneyMovementUuid != null ? (
-                      <Button
-                        type='button'
-                        variant='outline'
-                        onClick={() => {
-                          reversal.reset()
-                          setReversalTarget(entry)
-                        }}
-                      >
-                        {t('operations:supplier.ledger.reverse')}
-                      </Button>
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {data.items.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={8}>
-                    {t('operations:supplier.ledger.empty')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-          <PageControls
-            page={page}
-            loading={ledger.isFetching}
-            hasNext={(page + 1) * data.limit < data.total}
-            onChange={setPage}
-          />
         </>
       )}
+      <Table>
+        <caption className='sr-only'>
+          {t('operations:supplier.ledger.caption', {
+            supplier: supplierName,
+          })}
+        </caption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.date')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.type')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.amount')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.note')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.sourceBranch')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.reference')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.status')}
+            </TableHead>
+            <TableHead>
+              {t('operations:supplier.ledger.columns.actions')}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {(data?.items ?? []).map((entry) => (
+            <TableRow key={entry.uuid}>
+              <TableCell>{entry.occurredAt}</TableCell>
+              <TableCell>{supplierEntryKindLabel(entry.kind)}</TableCell>
+              <TableCell>
+                {entry.amount} {entry.currencyCode}
+              </TableCell>
+              <TableCell>{entry.note || '—'}</TableCell>
+              <TableCell>
+                {entry.branchName ??
+                  t('operations:supplier.ledger.companyWide')}
+              </TableCell>
+              <TableCell>
+                {entry.purchaseOrderUuid != null ? (
+                  <Link
+                    {...organizationLocation(
+                      organizationSlug,
+                      entry.branchUuid,
+                      '/purchasing/$orderId',
+                      { orderId: entry.purchaseOrderUuid }
+                    )}
+                    className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                  >
+                    {entry.purchaseOrderReference ??
+                      t('operations:supplier.ledger.purchaseOrder')}
+                  </Link>
+                ) : entry.moneyMovementUuid != null ? (
+                  <Link
+                    {...organizationLocation(
+                      organizationSlug,
+                      branchUuid,
+                      '/finance/$movementId',
+                      { movementId: entry.moneyMovementUuid }
+                    )}
+                    className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                  >
+                    {t('operations:supplier.ledger.moneyMovement')}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </TableCell>
+              <TableCell>
+                {entry.kind === 'reversal'
+                  ? t('operations:supplier.ledger.reversal')
+                  : entry.reversed
+                    ? t('operations:supplier.ledger.reversed')
+                    : t('operations:supplier.ledger.posted')}
+              </TableCell>
+              <TableCell>
+                {entry.kind === 'payment' &&
+                !entry.reversed &&
+                entry.moneyMovementUuid != null ? (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => {
+                      reversal.reset()
+                      setReversalTarget(entry)
+                    }}
+                  >
+                    {t('operations:supplier.ledger.reverse')}
+                  </Button>
+                ) : (
+                  '—'
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+          {(data?.items ?? []).length === 0 && (
+            <TableRow>
+              <TableCell colSpan={8}>
+                {t('operations:supplier.ledger.empty')}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+      <TablePagination
+        pageIndex={page}
+        pageSize={pageSize}
+        total={data?.total ?? 0}
+        loading={ledger.isFetching}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
       {paymentOpen && (
         <MoneyForm
           title={t('operations:supplier.ledger.paymentFormTitle')}

@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { locale, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -15,7 +14,6 @@ import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, unitApi } from './api'
 import { UnitForm } from './components/unit-form'
 import type { Unit } from './model'
@@ -63,18 +61,19 @@ function CreateUnitAction() {
 
 function UnitDirectory() {
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<Status>('all')
   const units = useQuery({
-    queryKey: ['unit', 'list', page, search, status],
+    queryKey: ['unit', 'list', page, pageSize, search, status],
     queryFn: () =>
       unitApi.units({
         page,
         search,
-        limit: PAGE_SIZE,
+        limit: pageSize,
         ...(status === 'all' ? {} : { active: status === 'active' }),
       }),
+    placeholderData: keepPreviousData,
   })
   const columns = useMemo<SortableColumn<Unit>[]>(
     () => [
@@ -132,56 +131,7 @@ function UnitDirectory() {
   )
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <form
-          className='flex flex-wrap items-center gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('catalog:units.searchLabel')}
-            placeholder={t('catalog:units.searchPlaceholder')}
-            maxLength={100}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className='max-w-sm'
-          />
-          <Select
-            value={status}
-            onValueChange={(value) => {
-              if (
-                value === 'all' ||
-                value === 'active' ||
-                value === 'inactive'
-              ) {
-                setStatus(value)
-                setPage(0)
-              }
-            }}
-          >
-            <SelectTrigger
-              className='w-40'
-              aria-label={t('catalog:units.statusLabel')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>
-                {t('catalog:units.statusAll')}
-              </SelectItem>
-              <SelectItem value='active'>
-                {t('catalog:common.active')}
-              </SelectItem>
-              <SelectItem value='inactive'>
-                {t('catalog:common.inactive')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant='outline'>{t('catalog:common.find')}</Button>
-        </form>
+      <div className='flex flex-wrap items-center justify-end gap-2'>
         <CreateUnitAction />
       </div>
       {units.isPending && <p role='status'>{t('catalog:units.loading')}</p>}
@@ -193,33 +143,69 @@ function UnitDirectory() {
           </Button>
         </p>
       )}
-      {units.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:units.summary', {
-              total: units.data.total.toLocaleString(locale),
-              sortingNote: t('catalog:common.sortingNote'),
-            })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:units.openHint')}
-          </p>
-          <SortableDataTable
-            data={units.data.items}
-            columns={columns}
-            getRowId={(unit) => unit.uuid}
-            caption={t('catalog:units.caption')}
-            emptyMessage={t('catalog:units.empty')}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={units.isFetching}
-        hasNext={
-          !!units.data && (page + 1) * units.data.limit < units.data.total
-        }
-        onChange={setPage}
+      <SortableDataTable
+        data={units.data?.items ?? []}
+        columns={columns}
+        getRowId={(unit) => unit.uuid}
+        caption={t('catalog:units.caption')}
+        emptyMessage={t('catalog:units.empty')}
+        search={{
+          label: t('catalog:units.searchLabel'),
+          placeholder: t('catalog:units.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        filter={{
+          active: status !== 'all',
+          onReset: () => {
+            setStatus('all')
+            setPage(0)
+          },
+          children: (
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                if (
+                  value === 'all' ||
+                  value === 'active' ||
+                  value === 'inactive'
+                ) {
+                  setStatus(value)
+                  setPage(0)
+                }
+              }}
+            >
+              <SelectTrigger
+                className='w-full'
+                aria-label={t('catalog:units.statusLabel')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='all'>
+                  {t('catalog:units.statusAll')}
+                </SelectItem>
+                <SelectItem value='active'>
+                  {t('catalog:common.active')}
+                </SelectItem>
+                <SelectItem value='inactive'>
+                  {t('catalog:common.inactive')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          ),
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: units.data?.total ?? 0,
+          loading: units.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
     </div>
   )

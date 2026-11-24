@@ -76,42 +76,54 @@ export abstract class SupplierService {
     });
   }
 
-  static store(actor: TenantActor, body: SupplierModel["body"]) {
-    return SupplierService.write(async (db) => {
-      const image = CatalogService.blankToNull(body.image);
-      const supplier = await db.supplier.create({
-        data: {
-          organizationId: actor.organizationId,
-          name: CatalogService.required(body.name),
-          description: CatalogService.required(body.description),
-          phone: body.phone,
-          contact: body.contact,
-          contactPhone: body.contactPhone,
-          contactRole: body.contactRole,
-          image,
-          active: body.active,
-          taxId: body.taxId,
-          line1: body.line1,
-          line2: body.line2,
-          postalCode: body.postalCode,
-          postalCity: body.postalCity,
-          province: body.province,
-          country: body.country,
-          shippingNotes: body.shippingNotes,
-          internalShippingNotes: body.internalShippingNotes,
-          addressLink: body.addressLink,
-        },
-      });
-      if (image !== null)
-        await MediaFilesService.claimImage(
-          db,
-          actor,
-          mediaPurpose.supplierImage,
-          image,
-          supplier.uuid,
-        );
-      return SupplierService.present(supplier);
+  /**
+   * Creates one supplier inside the caller transaction. The caller owns the
+   * surrounding serializable transaction.
+   */
+  static async create(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    body: SupplierModel["body"],
+  ) {
+    const image = CatalogService.blankToNull(body.image);
+    const supplier = await db.supplier.create({
+      data: {
+        organizationId: actor.organizationId,
+        name: CatalogService.required(body.name),
+        description: CatalogService.required(body.description),
+        phone: body.phone,
+        contact: body.contact,
+        contactPhone: body.contactPhone,
+        contactRole: body.contactRole,
+        image,
+        active: body.active,
+        taxId: body.taxId,
+        line1: body.line1,
+        line2: body.line2,
+        postalCode: body.postalCode,
+        postalCity: body.postalCity,
+        province: body.province,
+        country: body.country,
+        shippingNotes: body.shippingNotes,
+        internalShippingNotes: body.internalShippingNotes,
+        addressLink: body.addressLink,
+      },
     });
+    if (image !== null)
+      await MediaFilesService.claimImage(
+        db,
+        actor,
+        mediaPurpose.supplierImage,
+        image,
+        supplier.uuid,
+      );
+    return SupplierService.present(supplier);
+  }
+
+  static store(actor: TenantActor, body: SupplierModel["body"]) {
+    return SupplierService.write((db) =>
+      SupplierService.create(db, actor, body),
+    );
   }
 
   static update(

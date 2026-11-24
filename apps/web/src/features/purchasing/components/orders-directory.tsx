@@ -1,5 +1,11 @@
 import { useId, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
@@ -13,8 +19,6 @@ import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -27,7 +31,7 @@ import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
-import { PageControls } from '@/features/users/components/page-controls'
+import { FlagInput } from '@/components/flag-input'
 import { errorMessage, purchasingApi } from '../api'
 import {
   purchaseOrderStatusLabel,
@@ -87,18 +91,22 @@ function purchaseOrderColumns(
         const order = row.original
         const label = order.reference || order.referenceInt || order.uuid
         return (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              order.branchUuid,
-              '/purchasing/$orderId',
-              { orderId: order.uuid }
-            )}
-            aria-label={t('operations:purchasing.list.detailsLabel', { label })}
-            className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('operations:purchasing.list.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                order.branchUuid,
+                '/purchasing/$orderId',
+                { orderId: order.uuid }
+              )}
+              aria-label={t('operations:purchasing.list.detailsLabel', {
+                label,
+              })}
+              title={t('operations:purchasing.list.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         )
       },
     },
@@ -135,20 +143,20 @@ function OrdersDirectoryContent({
   const branch = branchContext?.branch ?? null
   const client = useQueryClient()
   const navigate = useNavigate()
-  const openOnlyId = useId()
-  const openOnlyLabelId = `${openOnlyId}-label`
   const originId = useId()
   const scope = organizationCacheScope()
   const supplierUuid = supplier?.uuid
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [openOnly, setOpenOnly] = useState(supplier === undefined)
+  const defaultOpenOnly = supplier === undefined
+  const [openOnly, setOpenOnly] = useState(defaultOpenOnly)
   // The selected branch never hides company-origin orders permanently: a branch
   // context starts on its own origin, while the explicit Company and All filters
   // keep every shared company-origin order discoverable.
+  const defaultOrigin = branch ? 'branch' : 'all'
   const [origin, setOrigin] = useState<'all' | 'company' | 'branch'>(
-    branch ? 'branch' : 'all'
+    defaultOrigin
   )
   const [creating, setCreating] = useState(false)
   // A branch-origin filter is only meaningful while that branch is selected.
@@ -166,6 +174,7 @@ function OrdersDirectoryContent({
       'list',
       supplierUuid ?? null,
       page,
+      pageSize,
       search,
       openOnly,
       effectiveOrigin,
@@ -174,12 +183,14 @@ function OrdersDirectoryContent({
     queryFn: () =>
       purchasingApi.orders({
         page,
+        pageSize,
         search,
         open: openOnly,
         supplierUuid,
         branchUuid: originBranchUuid,
         company: effectiveOrigin === 'company' ? true : undefined,
       }),
+    placeholderData: keepPreviousData,
   })
   const creation = useMutation({
     mutationFn: (input: { body: OrderInput; captured: CapturedBranchScope }) =>
@@ -228,78 +239,6 @@ function OrdersDirectoryContent({
           {t('operations:purchasing.list.create')}
         </Button>
       </div>
-      <form
-        className='flex flex-wrap items-center gap-2'
-        onSubmit={(event) => {
-          event.preventDefault()
-          setPage(0)
-          setSearch(draft)
-        }}
-      >
-        <Input
-          aria-label={t('operations:purchasing.list.searchLabel')}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t('operations:purchasing.list.searchPlaceholder')}
-          maxLength={100}
-          className='max-w-sm'
-        />
-        <Button variant='outline'>{t('operations:common.find')}</Button>
-        <div className='flex items-center gap-2'>
-          <Checkbox
-            id={openOnlyId}
-            aria-labelledby={openOnlyLabelId}
-            checked={openOnly}
-            onCheckedChange={(value) => {
-              setOpenOnly(value === true)
-              setPage(0)
-            }}
-          />
-          <Label
-            id={openOnlyLabelId}
-            htmlFor={openOnlyId}
-            className='font-normal'
-          >
-            {t('operations:purchasing.list.openOnly')}
-          </Label>
-        </div>
-        <div className='flex items-center gap-2'>
-          <Label htmlFor={originId} className='font-normal'>
-            {t('operations:purchasing.list.origin')}
-          </Label>
-          <Select
-            value={effectiveOrigin}
-            onValueChange={(value) => {
-              setOrigin(value as 'all' | 'company' | 'branch')
-              setPage(0)
-            }}
-          >
-            <SelectTrigger id={originId} className='w-52'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='all'>
-                {t('operations:purchasing.list.originAll')}
-              </SelectItem>
-              <SelectItem value='company'>
-                {t('operations:purchasing.list.originCompany')}
-              </SelectItem>
-              {branch && (
-                <SelectItem value='branch'>
-                  {t('operations:purchasing.list.originBranch', {
-                    branch: branch.name,
-                  })}
-                </SelectItem>
-              )}
-            </SelectContent>
-          </Select>
-        </div>
-      </form>
-      <p className='text-sm text-muted-foreground'>
-        {branch
-          ? t('operations:purchasing.list.originBranchDefaultHint')
-          : t('operations:purchasing.list.originCompanyHint')}
-      </p>
       {orders.isPending && (
         <p role='status'>{t('operations:purchasing.list.loading')}</p>
       )}
@@ -311,31 +250,82 @@ function OrdersDirectoryContent({
           </Button>
         </p>
       )}
-      {data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:purchasing.list.total', { count: data.total })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:purchasing.list.openHint')}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:purchasing.list.currencyHint')}
-          </p>
-          <SortableDataTable
-            data={data.items}
-            columns={columns}
-            getRowId={(order) => order.uuid}
-            caption={t('operations:purchasing.list.caption')}
-            emptyMessage={emptyMessage}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={orders.isFetching}
-        hasNext={!!data && (page + 1) * data.limit < data.total}
-        onChange={setPage}
+      <SortableDataTable
+        data={data?.items ?? []}
+        columns={columns}
+        getRowId={(order) => order.uuid}
+        caption={t('operations:purchasing.list.caption')}
+        emptyMessage={emptyMessage}
+        search={{
+          label: t('operations:purchasing.list.searchLabel'),
+          placeholder: t('operations:purchasing.list.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        filter={{
+          active:
+            openOnly !== defaultOpenOnly || effectiveOrigin !== defaultOrigin,
+          onReset: () => {
+            setOpenOnly(defaultOpenOnly)
+            setOrigin(defaultOrigin)
+            setPage(0)
+          },
+          children: (
+            <div className='space-y-4'>
+              <FlagInput
+                name='openOnly'
+                label={t('operations:purchasing.list.openOnly')}
+                checked={openOnly}
+                onChange={(value) => {
+                  setOpenOnly(value)
+                  setPage(0)
+                }}
+              />
+              <div className='space-y-2'>
+                <Label htmlFor={originId} className='font-normal'>
+                  {t('operations:purchasing.list.origin')}
+                </Label>
+                <Select
+                  value={effectiveOrigin}
+                  onValueChange={(value) => {
+                    setOrigin(value as 'all' | 'company' | 'branch')
+                    setPage(0)
+                  }}
+                >
+                  <SelectTrigger id={originId} className='w-full'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value='all'>
+                      {t('operations:purchasing.list.originAll')}
+                    </SelectItem>
+                    <SelectItem value='company'>
+                      {t('operations:purchasing.list.originCompany')}
+                    </SelectItem>
+                    {branch && (
+                      <SelectItem value='branch'>
+                        {t('operations:purchasing.list.originBranch', {
+                          branch: branch.name,
+                        })}
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          ),
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: data?.total ?? 0,
+          loading: orders.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
       {creating && (
         <PurchaseOrderForm

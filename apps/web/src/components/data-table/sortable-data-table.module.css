@@ -317,9 +317,77 @@
 }
 
 .empty {
-  height: 120px !important;
+  height: 240px !important;
   color: var(--muted-foreground) !important;
   text-align: center !important;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.search {
+  max-width: 24rem;
+  flex: 1;
+  min-width: 0;
+}
+.filterButton {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  margin-inline-start: auto;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+.filterButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.filterButton:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.filterDot {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--primary);
+}
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+/* The size select keeps the start edge; the pager owns the free space so it wraps as one unit. */
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -346,6 +414,10 @@
   }
   .clear:hover {
     background: var(--muted);
+  }
+  .filterButton:not(:disabled):hover {
+    border-color: var(--muted-foreground);
+    color: var(--foreground);
   }
 }
 
@@ -541,9 +613,12 @@
     justify-content: center;
   }
   .table .empty {
+    display: grid;
     flex: 1 0 100%;
+    min-height: 240px;
     height: auto !important;
     padding: 1.5rem 0;
+    place-items: center;
   }
   .table[data-selectable] tbody tr:has(.empty) {
     padding-inline-start: 1rem;
@@ -570,6 +645,7 @@
   .selectBox,
   .count,
   .clear,
+  .filterButton,
   .table th .sortButton {
     transition: none !important;
   }

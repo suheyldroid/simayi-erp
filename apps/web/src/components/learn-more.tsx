@@ -1,5 +1,5 @@
 import { type Root, type Content, type Trigger } from '@radix-ui/react-popover'
-import { CircleQuestionMark } from 'lucide-react'
+import { CircleQuestionMarkIcon } from '@animateicons/react/lucide/circle-question-mark-icon'
 import { t } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -29,7 +29,7 @@ export function LearnMore({
       >
         <Button variant='outline' size='icon'>
           <span className='sr-only'>{t('common:a11y.learnMore')}</span>
-          <CircleQuestionMark className='size-4 [&>circle]:hidden' />
+          <CircleQuestionMarkIcon size={16} className='[&>svg>circle]:hidden' />
         </Button>
       </PopoverTrigger>
       <PopoverContent

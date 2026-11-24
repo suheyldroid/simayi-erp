@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { TriangleAlertIcon } from '@animateicons/react/lucide/triangle-alert-icon'
 import { locale, t } from '@/lib/i18n'
 import { showSubmittedData } from '@/lib/show-submitted-data'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -38,8 +38,8 @@ export function UsersDeleteDialog({
       disabled={value.trim() !== currentRow.username}
       title={
         <span className='text-destructive'>
-          <AlertTriangle
-            className='me-1 inline-block stroke-destructive'
+          <TriangleAlertIcon
+            className='me-1 inline-block text-destructive'
             size={18}
           />{' '}
           {t('global:users.management.deleteUserTitle')}

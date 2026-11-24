@@ -1,4 +1,8 @@
-import { Shield, UserCheck, Users, CreditCard } from 'lucide-react'
+import { type ComponentType } from 'react'
+import { CreditCardIcon } from '@animateicons/react/lucide/credit-card-icon'
+import { ShieldIcon } from '@animateicons/react/lucide/shield-icon'
+import { UserCheckIcon } from '@animateicons/react/lucide/user-check-icon'
+import { UsersIcon } from '@animateicons/react/lucide/users-icon'
 import { t } from '@/lib/i18n'
 import { type UserStatus } from './schema'
 
@@ -24,25 +28,32 @@ export function userRoleValueLabel(role: string) {
   return t(`global:users.management.roles.${role}`, { defaultValue: role })
 }
 
+/** Rendering shape shared by every navigation and role icon. */
+type NavIcon = ComponentType<{ size?: number; className?: string }>
+
 export const roles = [
   {
     label: t('global:users.management.roles.superadmin'),
     value: 'superadmin',
-    icon: Shield,
+    icon: ShieldIcon,
   },
   {
     label: t('global:users.management.roles.admin'),
     value: 'admin',
-    icon: UserCheck,
+    icon: UserCheckIcon,
   },
   {
     label: t('global:users.management.roles.manager'),
     value: 'manager',
-    icon: Users,
+    icon: UsersIcon,
   },
   {
     label: t('global:users.management.roles.cashier'),
     value: 'cashier',
-    icon: CreditCard,
+    icon: CreditCardIcon,
   },
-] as const
+] as const satisfies readonly {
+  label: string
+  value: string
+  icon: NavIcon
+}[]

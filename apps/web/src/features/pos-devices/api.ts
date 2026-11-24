@@ -24,10 +24,12 @@ export const posDevicesApi = {
     branchUuid: string | null
     page: number
     search: string
+    pageSize?: number
   }) {
+    const limit = input.pageSize ?? PAGE_SIZE
     const params = {
-      limit: PAGE_SIZE,
-      offset: input.page * PAGE_SIZE,
+      limit,
+      offset: input.page * limit,
       search: input.search || undefined,
     }
     return PosDevicesPageModel.deviceList.parse(
@@ -82,8 +84,9 @@ export const zReportsApi = {
     posDeviceUuid?: string
     salesBatchUuid?: string
     limit?: number
+    pageSize?: number
   }) {
-    const limit = input.limit ?? PAGE_SIZE
+    const limit = input.pageSize ?? input.limit ?? PAGE_SIZE
     const params = {
       limit,
       offset: input.page * limit,

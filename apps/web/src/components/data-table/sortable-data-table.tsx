@@ -20,6 +20,7 @@ import {
   useState,
   type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type RefObject,
 } from 'react'
 import { useDirection } from '@radix-ui/react-direction'
@@ -36,7 +37,7 @@ import {
   type SortingState,
   type Updater,
 } from '@tanstack/react-table'
-import { ArrowUp } from 'lucide-react'
+import { FilterIcon } from '@animateicons/react/lucide/filter-icon'
 import {
   AnimatePresence,
   animate,
@@ -47,6 +48,18 @@ import {
   type Variants,
 } from 'motion/react'
 import { locale, t } from '@/lib/i18n'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+import { TablePagination } from './pagination'
 import styles from './sortable-data-table.module.css'
 
 /** Extra column metadata this table understands on top of TanStack's. */
@@ -68,6 +81,32 @@ export type SortableColumn<TData> = ColumnDef<TData, unknown> & {
   meta?: SortableColumnMeta
 }
 
+/** Live search field rendered in the table toolbar. */
+export type SortableTableSearch = {
+  label: string
+  placeholder: string
+  value: string
+  maxLength?: number
+  onChange: (value: string) => void
+}
+
+/** Source-specific controls rendered in a filter sheet behind the toolbar button. */
+export type SortableTableFilter = {
+  active?: boolean
+  onReset?: () => void
+  children: ReactNode
+}
+
+/** Server-side pagination handed to the shared pagination row. */
+export type SortableTablePagination = {
+  pageIndex: number
+  pageSize: number
+  total: number
+  loading?: boolean
+  onPageChange: (pageIndex: number) => void
+  onPageSizeChange: (pageSize: number) => void
+}
+
 export type SortableDataTableProps<TData extends object> = {
   data: TData[]
   /** Flat leaf columns only; grouped `columns` definitions are not rendered. */
@@ -85,6 +124,9 @@ export type SortableDataTableProps<TData extends object> = {
   onRowSelectionChange?: OnChangeFn<RowSelectionState>
   /** Noun for the count line, as in "6 users". */
   itemName?: { one: string; other: string }
+  search?: SortableTableSearch
+  filter?: SortableTableFilter
+  pagination?: SortableTablePagination
 }
 
 const timings = {
@@ -196,6 +238,27 @@ function Swap({
   )
 }
 
+/** Lucide's arrow-up at 16px; kept local because the icon components animate on hover. */
+function SortArrow({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      width={16}
+      height={16}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke='currentColor'
+      strokeWidth={1.75}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <path d='m5 12 7-7 7 7' />
+      <path d='M12 19V5' />
+    </svg>
+  )
+}
+
 /** The arrow fades in where a column becomes sorted and flips on a spring when the direction changes. */
 function SortGlyph({
   active,
@@ -226,7 +289,7 @@ function SortGlyph({
       : { duration: timings.instant, ease: 'easeOut' }
   return (
     <span className={styles.sortIcon} aria-hidden='true'>
-      <ArrowUp className={styles.sortHint} size={16} strokeWidth={1.75} />
+      <SortArrow className={styles.sortHint} />
       <motion.span
         className={styles.sortArrow}
         style={{ rotate }}
@@ -238,7 +301,7 @@ function SortGlyph({
         }
         transition={transition}
       >
-        <ArrowUp size={16} strokeWidth={1.75} />
+        <SortArrow />
       </motion.span>
     </span>
   )
@@ -353,8 +416,12 @@ export function SortableDataTable<TData extends object>({
     one: t('common:table.row', { count: 1 }),
     other: t('common:table.row', { count: 2 }),
   },
+  search,
+  filter,
+  pagination,
 }: SortableDataTableProps<TData>) {
   const reduced = useReducedMotion() ?? false
+  const [filterOpen, setFilterOpen] = useState(false)
   const direction = useDirection()
   const tableRef = useRef<HTMLTableElement>(null)
   const selectAllRef = useRef<HTMLInputElement>(null)
@@ -643,6 +710,35 @@ export function SortableDataTable<TData extends object>({
 
   return (
     <div className={styles.wrapper} dir={direction} onKeyDown={onKeyDown}>
+      {search || filter || pagination ? (
+        <div className={styles.toolbar}>
+          {search ? (
+            <Input
+              aria-label={search.label}
+              placeholder={search.placeholder}
+              value={search.value}
+              maxLength={search.maxLength ?? 100}
+              onChange={(event) => search.onChange(event.target.value)}
+              className={styles.search}
+            />
+          ) : (
+            <span />
+          )}
+          <button
+            type='button'
+            className={styles.filterButton}
+            disabled={!filter}
+            aria-label={t('common:table.filterButton')}
+            aria-haspopup='dialog'
+            onClick={() => setFilterOpen(true)}
+          >
+            <FilterIcon size={16} aria-hidden='true' />
+            {filter?.active ? (
+              <span className={styles.filterDot} aria-hidden='true' />
+            ) : null}
+          </button>
+        </div>
+      ) : null}
       <div className={styles.scroller}>
         {activeSort ? (
           <span ref={bandRef} className={styles.band} aria-hidden='true' />
@@ -887,6 +983,39 @@ export function SortableDataTable<TData extends object>({
             ) : null}
           </AnimatePresence>
         </div>
+      ) : null}
+      {pagination ? <TablePagination {...pagination} /> : null}
+      {filter ? (
+        <Sheet open={filterOpen} onOpenChange={setFilterOpen}>
+          <SheetContent
+            side='right'
+            className='flex w-full flex-col gap-0 sm:max-w-sm'
+          >
+            <SheetHeader>
+              <SheetTitle>{t('common:table.filters')}</SheetTitle>
+              <SheetDescription>
+                {t('common:table.filtersDescription')}
+              </SheetDescription>
+            </SheetHeader>
+            <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+              {filter.children}
+            </div>
+            <SheetFooter>
+              {filter.onReset ? (
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={filter.onReset}
+                >
+                  {t('common:table.clearFilters')}
+                </Button>
+              ) : null}
+              <SheetClose asChild>
+                <Button type='button'>{t('common:table.close')}</Button>
+              </SheetClose>
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
       ) : null}
       <p className={styles.srOnly} role='status'>
         {announcement}

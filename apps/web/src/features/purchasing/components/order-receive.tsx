@@ -23,13 +23,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { errorMessage, purchasingApi } from '../api'
 import {
   PurchasingModel,
@@ -89,7 +89,7 @@ type ReceiveRow = {
 }
 
 /**
- * Frozen copy of one sheet opening. The order uuid, version, amounts and
+ * Frozen copy of one dialog opening. The order uuid, version, amounts and
  * replay key are captured here so a background refresh cannot rebase old
  * amounts onto a newer version, and a retried submission of the same intent
  * reuses its key instead of creating a second receipt.
@@ -296,7 +296,7 @@ export function OrderReceive({
     }) => purchasingApi.receive(input.orderUuid, input.body),
     onSuccess: async (result, input) => {
       // The order/receipt views and every captured destination branch are
-      // refreshed even if the sheet was remounted, but the replaced UI is only
+      // refreshed even if the dialog was remounted, but the replaced UI is only
       // closed and announced while it is still the selected branch.
       await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
       await Promise.all(
@@ -379,23 +379,31 @@ export function OrderReceive({
         </p>
       )}
       {draft && (
-        <Sheet
+        <Dialog
           open
           onOpenChange={(open) => {
             if (!open && !save.isPending) setDraft(null)
           }}
         >
-          <SheetContent className='flex w-full flex-col gap-0 sm:max-w-xl'>
-            <SheetHeader>
-              <SheetTitle>
+          <DialogContent
+            className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-3xl'
+            onEscapeKeyDown={(event) => {
+              if (save.isPending) event.preventDefault()
+            }}
+            onInteractOutside={(event) => {
+              if (save.isPending) event.preventDefault()
+            }}
+          >
+            <DialogHeader className='border-b p-4'>
+              <DialogTitle>
                 {t('operations:purchasing.receive.sheetTitle')}
-              </SheetTitle>
-              <SheetDescription>
+              </DialogTitle>
+              <DialogDescription>
                 {t('operations:purchasing.receive.sheetDescription', {
                   version: draft.version,
                 })}
-              </SheetDescription>
-            </SheetHeader>
+              </DialogDescription>
+            </DialogHeader>
             <form
               className='flex min-h-0 flex-1 flex-col'
               onSubmit={(event) => {
@@ -490,7 +498,7 @@ export function OrderReceive({
                 }
               }}
             >
-              <div className='flex-1 space-y-3 overflow-y-auto px-4 pb-4'>
+              <div className='min-h-0 flex-1 space-y-3 overflow-y-auto p-4'>
                 <div className='flex items-center gap-2'>
                   <Label htmlFor={bulkBranchId} className='text-sm font-normal'>
                     {t('operations:purchasing.receive.setAll')}
@@ -549,7 +557,7 @@ export function OrderReceive({
                   </p>
                 )}
               </div>
-              <SheetFooter className='border-t'>
+              <DialogFooter className='border-t p-4'>
                 <Button
                   type='button'
                   variant='outline'
@@ -565,10 +573,10 @@ export function OrderReceive({
                         count: selectedCount,
                       })}
                 </Button>
-              </SheetFooter>
+              </DialogFooter>
             </form>
-          </SheetContent>
-        </Sheet>
+          </DialogContent>
+        </Dialog>
       )}
     </section>
   )

@@ -8,7 +8,6 @@ export function PurchasingPage() {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
@@ -16,9 +15,6 @@ export function PurchasingPage() {
           <h1 className='text-2xl font-bold'>
             {t('operations:purchasing.index.title')}
           </h1>
-          <p className='text-muted-foreground'>
-            {t('operations:purchasing.index.description')}
-          </p>
         </div>
         <OrdersDirectory />
       </Main>

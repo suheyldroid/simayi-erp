@@ -7,6 +7,7 @@ import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
   branchCacheScope,
   captureBranchScope,
+  isBranchScopeCurrent,
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
 import { locale, t } from '@/lib/i18n'
@@ -31,7 +32,6 @@ export function PosDeviceDetail() {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
@@ -63,17 +63,15 @@ function DeviceDetailBody({ branchUuid }: { branchUuid: string | null }) {
       body: PosDeviceInput
       version: number
       targetUuid: string
+      branchUuid: string
       captured: CapturedBranchScope
-    }) => {
-      if (input.captured.branchUuid === null)
-        throw new Error(t('operations:common.errors.branchRequired'))
-      return posDevicesApi.update(input.captured.branchUuid, input.targetUuid, {
+    }) =>
+      // The owning branch is immutable; a device is never reassigned here.
+      posDevicesApi.update(input.branchUuid, input.targetUuid, {
         ...input.body,
         version: input.version,
-      })
-    },
+      }),
     onSuccess: async (_device, input) => {
-      setEditing(null)
       // Reports show the device name, so the whole resource scope is stale;
       // the company aggregate list of the same organization is stale too.
       const companyScope = `${input.captured.organizationScope}::company`
@@ -85,9 +83,14 @@ function DeviceDetailBody({ branchUuid }: { branchUuid: string | null }) {
           queryKey: ['pos-devices', companyScope],
         }),
       ])
+      if (!isBranchScopeCurrent(input.captured)) return
+      setEditing(null)
       toast.success(t('operations:posDevices.detail.saved'))
     },
-    onError: (caught) => toast.error(errorMessage(caught)),
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
+      toast.error(errorMessage(caught))
+    },
   })
   const detailStatus =
     device.error && axios.isAxiosError(device.error)
@@ -197,13 +200,22 @@ function DeviceDetailBody({ branchUuid }: { branchUuid: string | null }) {
         <DeviceForm
           key={`${branchUuid}:${editing.uuid}`}
           device={editing}
-          branchName={editing.branch.name}
+          fixedBranch={{
+            uuid: editing.branch.uuid,
+            name: editing.branch.name,
+            active: editing.branch.active,
+          }}
           pending={update.isPending}
           error={update.error}
-          onClose={() => setEditing(null)}
-          onSubmit={(body) =>
+          onClose={() => {
+            setEditing(null)
+            update.reset()
+          }}
+          onTargetChange={() => update.reset()}
+          onSubmit={({ body, branchUuid: destination }) =>
             update.mutate({
               body,
+              branchUuid: destination,
               version: editing.version,
               targetUuid: editing.uuid,
               captured: captureBranchScope(branchUuid),

@@ -1,6 +1,7 @@
 import React from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, ChevronRight } from 'lucide-react'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
+import { ChevronRightIcon } from '@animateicons/react/lucide/chevron-right-icon'
 import { useSearch } from '@/stores/search-store'
 import { t } from '@/lib/i18n'
 import {
@@ -64,7 +65,10 @@ export function CommandMenu({ groups }: { groups: NavGroup[] }) {
                       }}
                     >
                       <div className='flex size-4 items-center justify-center'>
-                        <ArrowRight className='size-2 text-muted-foreground/80' />
+                        <ArrowRightIcon
+                          size={8}
+                          className='text-muted-foreground/80'
+                        />
                       </div>
                       {navItem.title}
                     </CommandItem>
@@ -79,9 +83,12 @@ export function CommandMenu({ groups }: { groups: NavGroup[] }) {
                     }}
                   >
                     <div className='flex size-4 items-center justify-center'>
-                      <ArrowRight className='size-2 text-muted-foreground/80' />
+                      <ArrowRightIcon
+                        size={8}
+                        className='text-muted-foreground/80'
+                      />
                     </div>
-                    {navItem.title} <ChevronRight /> {subItem.title}
+                    {navItem.title} <ChevronRightIcon /> {subItem.title}
                   </CommandItem>
                 ))
               })}

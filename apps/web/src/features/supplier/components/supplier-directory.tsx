@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
 import {
@@ -9,13 +15,11 @@ import {
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
 import { FlagInput } from '@/components/flag-input'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, supplierApi } from '../api'
 import { formatSupplierAddress } from '../format'
 import type { Supplier, SupplierInput } from '../model'
@@ -25,6 +29,7 @@ export function SupplierDirectory() {
   const { organizationSlug, branchUuid } = useOrganizationScope()
   const client = useQueryClient()
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [activeOnly, setActiveOnly] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -34,11 +39,13 @@ export function SupplierDirectory() {
       organizationCacheScope(),
       'list',
       page,
+      pageSize,
       search,
       activeOnly,
     ],
     queryFn: () =>
-      supplierApi.list(page, search, activeOnly ? true : undefined),
+      supplierApi.list(page, search, activeOnly ? true : undefined, pageSize),
+    placeholderData: keepPreviousData,
   })
   const creation = useMutation({
     mutationFn: (input: { body: SupplierInput; scope: string }) =>
@@ -89,20 +96,22 @@ export function SupplierDirectory() {
         header: t('operations:supplier.directory.columns.actions'),
         enableSorting: false,
         cell: ({ row }) => (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/supplier/$supplierId',
-              { supplierId: row.original.uuid }
-            )}
-            aria-label={t('operations:supplier.directory.detailsLabel', {
-              name: row.original.name,
-            })}
-            className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('operations:supplier.directory.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                branchUuid,
+                '/supplier/$supplierId',
+                { supplierId: row.original.uuid }
+              )}
+              aria-label={t('operations:supplier.directory.detailsLabel', {
+                name: row.original.name,
+              })}
+              title={t('operations:supplier.directory.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       },
     ],
@@ -115,28 +124,6 @@ export function SupplierDirectory() {
           {t('operations:supplier.directory.create')}
         </Button>
       </div>
-      <div className='flex flex-wrap items-end gap-3'>
-        <Input
-          aria-label={t('operations:supplier.directory.searchLabel')}
-          placeholder={t('operations:supplier.directory.searchPlaceholder')}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPage(0)
-          }}
-          maxLength={100}
-          className='max-w-sm'
-        />
-        <FlagInput
-          name='activeOnly'
-          label={t('operations:supplier.directory.activeOnly')}
-          checked={activeOnly}
-          onChange={(value) => {
-            setActiveOnly(value)
-            setPage(0)
-          }}
-        />
-      </div>
       {suppliers.isPending && (
         <p role='status'>{t('operations:supplier.directory.loading')}</p>
       )}
@@ -148,30 +135,47 @@ export function SupplierDirectory() {
           </Button>
         </p>
       )}
-      {suppliers.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:supplier.directory.total', {
-              count: suppliers.data.total,
-            })}
-          </p>
-          <SortableDataTable
-            data={suppliers.data.items}
-            columns={columns}
-            getRowId={(supplier) => supplier.uuid}
-            caption={t('operations:supplier.directory.caption')}
-            emptyMessage={t('operations:supplier.directory.empty')}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={suppliers.isFetching}
-        hasNext={
-          !!suppliers.data &&
-          (page + 1) * suppliers.data.limit < suppliers.data.total
-        }
-        onChange={setPage}
+      <SortableDataTable
+        data={suppliers.data?.items ?? []}
+        columns={columns}
+        getRowId={(supplier) => supplier.uuid}
+        caption={t('operations:supplier.directory.caption')}
+        emptyMessage={t('operations:supplier.directory.empty')}
+        search={{
+          label: t('operations:supplier.directory.searchLabel'),
+          placeholder: t('operations:supplier.directory.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        filter={{
+          active: activeOnly,
+          onReset: () => {
+            setActiveOnly(false)
+            setPage(0)
+          },
+          children: (
+            <FlagInput
+              name='activeOnly'
+              label={t('operations:supplier.directory.activeOnly')}
+              checked={activeOnly}
+              onChange={(value) => {
+                setActiveOnly(value)
+                setPage(0)
+              }}
+            />
+          ),
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: suppliers.data?.total ?? 0,
+          loading: suppliers.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
       {creating && (
         <SupplierForm

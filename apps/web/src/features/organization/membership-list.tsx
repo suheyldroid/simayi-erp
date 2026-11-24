@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   SortableDataTable,
   type SortableColumn,
+  type SortableTablePagination,
+  type SortableTableSearch,
 } from '@/components/data-table/sortable-data-table'
 import { organizationLogoPrefix } from './logo-api'
 import { organizationInitials, type OrganizationRecord } from './model'
@@ -25,11 +27,15 @@ export function MembershipOrganizationsTable({
   activeOrganizationId,
   caption,
   emptyMessage,
+  search,
+  pagination,
 }: {
   organizations: OrganizationRecord[]
   activeOrganizationId: string | null
   caption: string
   emptyMessage: string
+  search?: SortableTableSearch
+  pagination?: SortableTablePagination
 }) {
   const columns = useMemo<SortableColumn<OrganizationRecord>[]>(
     () => [
@@ -95,22 +101,13 @@ export function MembershipOrganizationsTable({
           const name = organizationName(organization)
           if (!organization.slug) return null
           return (
-            <div className='flex flex-wrap items-center gap-3'>
-              <Link
-                {...organizationLocation(organization.slug, null, '')}
-                aria-label={t('global:organizations.detailsLabel', { name })}
-                className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-              >
-                {t('global:organizations.details')}
-              </Link>
-              <Link
-                {...organizationLocation(organization.slug, null, '/settings')}
-                aria-label={t('global:organizations.settingsLabel', { name })}
-                className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-              >
-                {t('global:organizations.settings')}
-              </Link>
-            </div>
+            <Link
+              {...organizationLocation(organization.slug, null, '')}
+              aria-label={t('global:organizations.detailsLabel', { name })}
+              className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+            >
+              {t('global:organizations.details')}
+            </Link>
           )
         },
       },
@@ -125,6 +122,8 @@ export function MembershipOrganizationsTable({
       getRowId={(organization) => organization.id}
       caption={caption}
       emptyMessage={emptyMessage}
+      search={search}
+      pagination={pagination}
     />
   )
 }

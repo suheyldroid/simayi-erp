@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { isAdministrator } from '@/lib/auth'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -25,18 +24,18 @@ import {
 } from '@/components/data-table/sortable-data-table'
 import { usersApi, type UserSearchField } from '../api'
 import type { User } from '../model'
-import { PageControls } from './page-controls'
 import { UserCredentialsForm } from './user-credentials-form'
 
 export function UserDirectory() {
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [field, setField] = useState<UserSearchField>('name')
   const [creating, setCreating] = useState(false)
   const users = useQuery({
-    queryKey: ['users', page, search, field],
-    queryFn: () => usersApi.list(page, search, field),
+    queryKey: ['users', page, pageSize, search, field],
+    queryFn: () => usersApi.list(page, search, field, pageSize),
+    placeholderData: keepPreviousData,
   })
   const columns = useMemo<SortableColumn<User>[]>(
     () => [
@@ -100,50 +99,7 @@ export function UserDirectory() {
   )
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <form
-          className='flex flex-wrap gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('global:users.directory.searchLabel')}
-            placeholder={t('global:users.directory.searchPlaceholder', {
-              field: t(`global:users.directory.fields.${field}`),
-            })}
-            maxLength={150}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <Select
-            value={field}
-            onValueChange={(value) => {
-              if (value === 'name' || value === 'email') {
-                setField(value)
-                setPage(0)
-              }
-            }}
-          >
-            <SelectTrigger
-              className='w-32'
-              aria-label={t('global:users.directory.searchFieldLabel')}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value='name'>
-                {t('global:users.directory.columns.name')}
-              </SelectItem>
-              <SelectItem value='email'>
-                {t('global:users.directory.columns.email')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant='outline'>{t('global:users.directory.find')}</Button>
-        </form>
+      <div className='flex flex-wrap items-start justify-end gap-3'>
         <Button onClick={() => setCreating(true)}>
           {t('global:users.directory.createUser')}
         </Button>
@@ -159,27 +115,65 @@ export function UserDirectory() {
           </Button>
         </p>
       )}
-      {users.data && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('global:users.directory.count', { count: users.data.total })}
-          </p>
-          <SortableDataTable
-            data={users.data.users}
-            columns={columns}
-            getRowId={(user) => user.id}
-            caption={t('global:users.directory.caption')}
-            emptyMessage={t('global:users.directory.empty')}
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={users.isFetching}
-        hasNext={
-          !!users.data && (page + 1) * users.data.limit < users.data.total
-        }
-        onChange={setPage}
+      <SortableDataTable
+        data={users.data?.users ?? []}
+        columns={columns}
+        getRowId={(user) => user.id}
+        caption={t('global:users.directory.caption')}
+        emptyMessage={t('global:users.directory.empty')}
+        search={{
+          label: t('global:users.directory.searchLabel'),
+          placeholder: t('global:users.directory.searchPlaceholder', {
+            field: t(`global:users.directory.fields.${field}`),
+          }),
+          value: search,
+          maxLength: 150,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        filter={{
+          active: field !== 'name',
+          onReset: () => {
+            setField('name')
+            setPage(0)
+          },
+          children: (
+            <Select
+              value={field}
+              onValueChange={(value) => {
+                if (value === 'name' || value === 'email') {
+                  setField(value)
+                  setPage(0)
+                }
+              }}
+            >
+              <SelectTrigger
+                className='w-full'
+                aria-label={t('global:users.directory.searchFieldLabel')}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='name'>
+                  {t('global:users.directory.columns.name')}
+                </SelectItem>
+                <SelectItem value='email'>
+                  {t('global:users.directory.columns.email')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          ),
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: users.data?.total ?? 0,
+          loading: users.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
       <Sheet open={creating} onOpenChange={setCreating}>
         <SheetContent className='flex w-full flex-col sm:max-w-md'>

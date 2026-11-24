@@ -2,6 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
@@ -129,7 +130,6 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
@@ -347,20 +347,27 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
                           </TableCell>
                           <TableCell>
                             <div className='flex flex-wrap items-center gap-2'>
-                              <Link
-                                {...organizationLocation(
-                                  organizationSlug,
-                                  null,
-                                  '/finance/$movementId',
-                                  { movementId: entry.uuid }
-                                )}
-                                aria-label={t(
-                                  'operations:sales.detail.receiptDetailsLabel'
-                                )}
-                                className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                              >
-                                {t('operations:sales.detail.receipts.details')}
-                              </Link>
+                              <Button asChild size='icon' variant='ghost'>
+                                <Link
+                                  {...organizationLocation(
+                                    organizationSlug,
+                                    null,
+                                    '/finance/$movementId',
+                                    { movementId: entry.uuid }
+                                  )}
+                                  aria-label={t(
+                                    'operations:sales.detail.receiptDetailsLabel'
+                                  )}
+                                  title={t(
+                                    'operations:sales.detail.receipts.details'
+                                  )}
+                                >
+                                  <ArrowRightIcon
+                                    size={16}
+                                    aria-hidden='true'
+                                  />
+                                </Link>
+                              </Button>
                               {entry.kind === 'receipt' &&
                                 !entry.reversed &&
                                 writable && (

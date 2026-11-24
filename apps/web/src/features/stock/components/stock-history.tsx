@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
-import { PageControls } from '@/features/users/components/page-controls'
+import { TablePagination } from '@/components/data-table'
 import { errorMessage, stockApi } from '../api'
 import { branchStockTrackingKey } from '../cache'
 import { StockHistoryTable } from './stock-history-table'
@@ -15,9 +15,11 @@ export function ItemStockHistory({
   branchUuid: string
 }) {
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
   const entries = useQuery({
-    queryKey: branchStockTrackingKey(branchUuid, itemUuid, page),
-    queryFn: () => stockApi.tracking(itemUuid, branchUuid, page),
+    queryKey: branchStockTrackingKey(branchUuid, itemUuid, page, pageSize),
+    queryFn: () => stockApi.tracking(itemUuid, branchUuid, page, pageSize),
+    placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
   })
   return (
@@ -33,17 +35,15 @@ export function ItemStockHistory({
           </Button>
         </p>
       )}
-      {entries.data && (
-        <>
-          <StockHistoryTable rows={entries.data.items} />
-          <PageControls
-            page={page}
-            hasNext={(page + 1) * entries.data.limit < entries.data.total}
-            loading={entries.isFetching}
-            onChange={setPage}
-          />
-        </>
-      )}
+      <StockHistoryTable rows={entries.data?.items ?? []} />
+      <TablePagination
+        pageIndex={page}
+        pageSize={pageSize}
+        total={entries.data?.total ?? 0}
+        loading={entries.isFetching}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   )
 }

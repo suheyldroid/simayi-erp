@@ -9,6 +9,7 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { DashboardBuilder } from '@/features/dashboard/builder'
 import { errorMessage } from '@/features/dashboard/builder/api'
+import { ImportButton } from '@/features/imports/entry-button'
 
 /**
  * Organization workspace overview. The page hosts the account's personal
@@ -31,26 +32,29 @@ export function OrganizationDashboard() {
         </div>
       </Header>
       <Main id='content' className='space-y-8'>
-        <div className='space-y-1'>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('dashboard:overview.title')}
-          </h1>
-          <p className='text-muted-foreground'>
-            {t('dashboard:overview.subtitle', {
-              organization: organization.name || organizationSlug,
-            })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('dashboard:overview.dataScope')}{' '}
-            <span className='font-medium text-foreground'>
-              {branch
-                ? t('dashboard:overview.branchOnly', {
-                    branch: branch.branch.name,
-                  })
-                : t('dashboard:overview.companyWide')}
-            </span>
-            . {t('dashboard:overview.hint')}
-          </p>
+        <div className='flex flex-wrap items-start justify-between gap-3'>
+          <div className='space-y-1'>
+            <h1 className='text-2xl font-bold tracking-tight'>
+              {t('dashboard:overview.title')}
+            </h1>
+            <p className='text-muted-foreground'>
+              {t('dashboard:overview.subtitle', {
+                organization: organization.name || organizationSlug,
+              })}
+            </p>
+            <p className='text-sm text-muted-foreground'>
+              {t('dashboard:overview.dataScope')}{' '}
+              <span className='font-medium text-foreground'>
+                {branch
+                  ? t('dashboard:overview.branchOnly', {
+                      branch: branch.branch.name,
+                    })
+                  : t('dashboard:overview.companyWide')}
+              </span>
+              . {t('dashboard:overview.hint')}
+            </p>
+          </div>
+          <ImportButton />
         </div>
         {session.isPending ? (
           <p role='status'>{t('dashboard:common.loadingAccount')}</p>

@@ -3,7 +3,8 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Loader2, LogIn } from 'lucide-react'
+import { LoaderCircleIcon } from '@animateicons/react/lucide/loader-circle-icon'
+import { LogInIcon } from '@animateicons/react/lucide/log-in-icon'
 import { toast } from 'sonner'
 import { authClient, safeRedirect, sessionQuery } from '@/lib/auth'
 import { t } from '@/lib/i18n'
@@ -123,9 +124,9 @@ export function UserAuthForm({
         )}
         <Button className='mt-2' disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? (
-            <Loader2 className='animate-spin' />
+            <LoaderCircleIcon className='animate-spin' />
           ) : (
-            <LogIn />
+            <LogInIcon />
           )}{' '}
           {t('global:auth.signIn.submit')}
         </Button>

@@ -43,6 +43,7 @@ export const organizationTargets = [
   '/settings/recipes/$recipeId',
   '/settings/branches',
   '/settings/branches/$branchId',
+  '/settings/branch',
 ] as const
 
 export type OrganizationTarget = (typeof organizationTargets)[number]
@@ -81,6 +82,7 @@ export type OrganizationTargetParams = {
   '/settings/recipes/$recipeId': { recipeId: string }
   '/settings/branches': Record<never, never>
   '/settings/branches/$branchId': { branchId: string }
+  '/settings/branch': Record<never, never>
 }
 
 /** Resource params for one target (never includes the scope params). */
@@ -179,6 +181,7 @@ export function organizationSectionTarget(
     return '/finance'
   if (section === '/supplier' || section.startsWith('/supplier/'))
     return '/supplier'
+  if (section === '/settings/branch') return '/settings/branch'
   if (section === '/settings' || section === '/settings/manage')
     return '/settings/manage'
   if (section === '/settings/members') return '/settings/members'

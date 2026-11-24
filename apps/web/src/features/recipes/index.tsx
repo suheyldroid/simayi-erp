@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useOptionalBranch, type BranchContext } from '@/lib/branch-boundary'
@@ -13,19 +18,16 @@ import { locale, t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
-import { PageControls } from '@/features/users/components/page-controls'
+import { ImportButton } from '@/features/imports/entry-button'
 import { errorMessage, recipeApi } from './api'
 import { invalidateCapturedRecipeData } from './cache'
 import { RecipeSheet, type RecipeDraft } from './components/recipe-sheet'
 import { RecipesModel, type RecipeSummary } from './model'
-
-const PAGE_SIZE = 20
 
 function scopeLabel(recipe: RecipeSummary) {
   if (recipe.scope === 'local') return t('catalog:recipes.scope.local')
@@ -142,7 +144,7 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
   const scopeKey = branchCacheScope(branchUuid)
   const writable = branch === null || branch.branch.active
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
   const [createCapture, setCreateCapture] =
     useState<CapturedBranchScope | null>(null)
@@ -252,9 +254,10 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
     [branchMode, branchUuid, organizationSlug]
   )
   const recipes = useQuery({
-    queryKey: ['recipe', scopeKey, 'list', page, search, branchUuid],
+    queryKey: ['recipe', scopeKey, 'list', page, pageSize, search, branchUuid],
     queryFn: () =>
-      recipeApi.recipes({ page, search, limit: PAGE_SIZE }, branchUuid),
+      recipeApi.recipes({ page, search, limit: pageSize }, branchUuid),
+    placeholderData: keepPreviousData,
   })
   const creation = useMutation({
     mutationFn: (input: {
@@ -300,25 +303,8 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
       {branch !== null && !branch.branch.active && (
         <BranchInactiveNotice branchName={branch.branch.name} />
       )}
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <form
-          className='flex flex-wrap gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('catalog:recipes.searchLabel')}
-            placeholder={t('catalog:recipes.searchPlaceholder')}
-            maxLength={100}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className='max-w-sm'
-          />
-          <Button variant='outline'>{t('catalog:common.find')}</Button>
-        </form>
+      <div className='flex flex-wrap items-center justify-end gap-2'>
+        <ImportButton />
         <Button
           type='button'
           disabled={!writable}
@@ -346,41 +332,39 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
           </Button>
         </p>
       )}
-      {data && !recipes.isError && (
-        <>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:recipes.summary', {
-              total: data.total.toLocaleString(locale),
-              sortingNote: t('catalog:common.sortingNote'),
-            })}
-          </p>
-          <p className='text-sm text-muted-foreground'>
-            {t('catalog:recipes.openHint')}
-          </p>
-          <SortableDataTable
-            data={data.items}
-            columns={columns}
-            getRowId={(recipe) => recipe.uuid}
-            caption={
-              branchMode
-                ? t('catalog:recipes.caption')
-                : t('catalog:recipes.captionCompany')
-            }
-            emptyMessage={
-              search
-                ? t('catalog:recipes.emptySearch')
-                : branchMode
-                  ? t('catalog:recipes.emptyBranch')
-                  : t('catalog:recipes.emptyCompany')
-            }
-          />
-        </>
-      )}
-      <PageControls
-        page={page}
-        loading={recipes.isFetching}
-        hasNext={!!data && (page + 1) * data.limit < data.total}
-        onChange={setPage}
+      <SortableDataTable
+        data={data?.items ?? []}
+        columns={columns}
+        getRowId={(recipe) => recipe.uuid}
+        caption={
+          branchMode
+            ? t('catalog:recipes.caption')
+            : t('catalog:recipes.captionCompany')
+        }
+        emptyMessage={
+          search
+            ? t('catalog:recipes.emptySearch')
+            : branchMode
+              ? t('catalog:recipes.emptyBranch')
+              : t('catalog:recipes.emptyCompany')
+        }
+        search={{
+          label: t('catalog:recipes.searchLabel'),
+          placeholder: t('catalog:recipes.searchPlaceholder'),
+          value: search,
+          onChange: (value) => {
+            setSearch(value)
+            setPage(0)
+          },
+        }}
+        pagination={{
+          pageIndex: page,
+          pageSize,
+          total: data?.total ?? 0,
+          loading: recipes.isFetching,
+          onPageChange: setPage,
+          onPageSizeChange: setPageSize,
+        }}
       />
       {createCapture !== null && (
         <RecipeSheet

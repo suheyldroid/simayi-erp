@@ -1,11 +1,37 @@
 import { create } from 'zustand'
 
 /**
- * Ephemeral sidebar runtime state only. The initial open state is the fixed
- * native default (expanded); the user's manual collapse and the mobile sheet
- * toggle live for the current shell mount and are never persisted in a cookie.
+ * Authenticated shell sidebar state. The desktop expanded/collapsed preference
+ * is remembered in browser-local storage so a reload returns the same state;
+ * the mobile sheet toggle stays ephemeral and always starts closed.
  */
 const DEFAULT_OPEN = true
+const OPEN_STORAGE_KEY = 'sidebar-open'
+
+// Storage can be unavailable (private mode, blocked cookies) or hold a stale
+// value; both yield no preference instead of throwing.
+function readStoredOpen(): boolean | undefined {
+  try {
+    const stored = globalThis.localStorage?.getItem(OPEN_STORAGE_KEY)
+    return stored === 'true' ? true : stored === 'false' ? false : undefined
+  } catch {
+    return undefined
+  }
+}
+
+let rememberedOpen = readStoredOpen()
+
+function rememberOpen(open: boolean): void {
+  rememberedOpen = open
+  try {
+    globalThis.localStorage?.setItem(OPEN_STORAGE_KEY, String(open))
+  } catch {
+    // The in-memory preference still applies for this session.
+  }
+}
+
+// Read once at module load so the first render already matches the preference.
+const INITIAL_OPEN = rememberedOpen ?? DEFAULT_OPEN
 
 type SidebarProviderConfig = {
   open?: boolean
@@ -34,17 +60,17 @@ type SidebarState = {
 }
 
 export const useSidebar = create<SidebarState>()((set, get) => ({
-  internalOpen: DEFAULT_OPEN,
+  internalOpen: INITIAL_OPEN,
   controlledOpen: undefined,
-  open: DEFAULT_OPEN,
-  state: 'expanded',
+  open: INITIAL_OPEN,
+  state: INITIAL_OPEN ? 'expanded' : 'collapsed',
   openMobile: false,
   isMobile: false,
   onOpenChange: undefined,
 
-  // Mirrors the previous useState/useCallback policy exactly: the next value is
-  // computed from the visible open, and a registered onOpenChange suppresses
-  // the internal update instead of replacing it.
+  // The next value is computed from the visible open, and a registered
+  // onOpenChange suppresses the internal update instead of replacing it. Only
+  // an accepted uncontrolled toggle (rail, menu button, shortcut) is stored.
   setOpen: (value) => {
     const { internalOpen, controlledOpen, onOpenChange } = get()
     const nextOpen =
@@ -58,6 +84,7 @@ export const useSidebar = create<SidebarState>()((set, get) => ({
         open: nextVisibleOpen,
         state: nextVisibleOpen ? 'expanded' : 'collapsed',
       })
+      if (controlledOpen === undefined) rememberOpen(nextVisibleOpen)
     }
     onOpenChange?.(nextOpen)
   },
@@ -87,8 +114,9 @@ export const useSidebar = create<SidebarState>()((set, get) => ({
       }
     })
   },
-  // Only seeds the initial value, matching useState(defaultOpen).
+  // Seeds the mount-time default unless a saved preference already applies.
   seedDefaultOpen: (defaultOpen) => {
+    if (rememberedOpen !== undefined) return
     set((state) => {
       const visibleOpen = state.controlledOpen ?? defaultOpen
       return {
@@ -99,12 +127,15 @@ export const useSidebar = create<SidebarState>()((set, get) => ({
     })
   },
 
+  // Shell unmount clears controlled/mobile runtime state but keeps the desktop
+  // preference, so a remount or reload never flashes the opposite state.
   resetSidebar: () => {
+    const open = rememberedOpen ?? DEFAULT_OPEN
     set({
-      internalOpen: DEFAULT_OPEN,
+      internalOpen: open,
       controlledOpen: undefined,
-      open: DEFAULT_OPEN,
-      state: 'expanded',
+      open,
+      state: open ? 'expanded' : 'collapsed',
       openMobile: false,
       isMobile: false,
       onOpenChange: undefined,

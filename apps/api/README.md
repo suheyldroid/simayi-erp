@@ -470,6 +470,16 @@ Workbook batches accept only original `.xlsx` files up to 10 MB; each worksheet 
 
 The additive `20261122000000_sales_batches` migration creates `sales_channel`, `sales_channel_mapping`, `sales_batch`, `sales_batch_channel` and `sales_product_mapping` and adds nullable batch/channel/business-date/source columns to `build`. Existing rows stay null. The later `20261202000000_company_branches` migration makes `sales_batch.branch_id` and `sales_product_mapping.branch_id` required (backfilled with the organization's initial branch), replaces the mapping uniqueness with `(organization_id, branch_id, product_key)`, makes `build.branch_id` required, and adds a trigger keeping a sale's branch equal to its batch branch; existing batches, mappings and sales are assigned to the initial branch and no reference, quantity or snapshot is rewritten.
 
+## Master data import
+
+`imports` is the one shared workbook flow for company master data. `GET /imports/template?resources=itemCategories,items,recipes,suppliers,branches` returns one `.xlsx` with an `Instructions` sheet, one sheet per selected resource, the `Recipe Ingredients` companion sheet when recipes are selected, and read-only `Reference Units`, `Reference Item Categories`, `Reference Items` and `Reference Recipes` sheets (capped at 1000 rows). `POST /imports/` takes multipart `resources` plus a single `file` and returns `{ counts: { itemCategories, items, recipes, suppliers, branches } }`.
+
+Both endpoints are tenant routes; the verified actor supplies the organization, and the optional `X-Branch-Id` only affects whether created recipes are branch-local (active branch required) or company templates. No branch is ever chosen from the workbook. The registry is explicit: item categories, items, recipes, suppliers and branches. Creates are append-only; there is no update, upsert or delete path, and a repeated upload with the same content creates another set.
+
+Sheets are matched by exact name and their headers by exact column name in any order: `Item Categories` (Key, Name, Description, Parent, Structural, Default Keywords, Icon), `Items` (Key, Name, Description, IPN, Unit UUID, Category, Default Expiry (days), Active), `Recipes` (Key, Name, Code, Description, Active, Sellable, Selling Price), `Recipe Ingredients` (Recipe, Kind, Item or Recipe, Quantity, Note), `Suppliers` (Name, Description, Contact, Address and Active fields) and `Branches` (Name, Description). The `Key` columns define local keys; other sheets reference them as `#key` and reference existing rows by UUID. Local categories and recipes are dependency-ordered before writing and cycles, missing keys and missing ingredient rows are rejected. Every cell is validated before any transaction starts: text columns reject numeric cells, decimal and quantity columns accept strings or numbers that keep the documented precision, formulas found in the OOXML worksheets are rejected instead of trusting cached values, and files must be real ZIP/OOXML `.xlsx` up to 10 MB with at most 5000 data rows across all resource sheets.
+
+All records are then created in one Serializable transaction. Locks are acquired once in the global order: branch lifecycle first (only branch recipe context), then category `814202`, item `814203` and recipe `814204`; the extracted service `create` methods never acquire locks themselves. A row failure aborts the transaction with `IMPORT_VALIDATION_FAILED` or `IMPORT_ROW_FAILED` and `details.issues` carrying `{ sheet, row, column, message }`; a write conflict still surfaces as `CONCURRENT_UPDATE` through the global error plugin. Created counts are zero on rollback.
+
 ## Finance
 
 `src/modules/finance/` keeps `controller.ts`, `service.ts`, `model.ts`, a pure `formatter.ts`, and the `suppliers/` submodule with its own controller/service/model; `app.ts` still mounts only the root `financeController`, which composes the supplier-ledger subcontroller. Every route uses the `tenant: true` actor and scopes reads and writes by the explicit `organizationId`; there is no permission scope, dynamic role or record-owner check. Finance is deliberately company-wide: cash, debt and currency are never split or filtered per branch, so `/finance/` and `/finance/movements/` ignore `X-Branch-Id` for scoping.
@@ -580,7 +590,7 @@ bun run lint
 GitHub Actions runs generation, type checks, lint, and Compose validation.
 
 Project policy prohibits writing or running tests. See the root `AGENTS.md`.
-From `apps/web`, run `bun run build` for the production build.
+From `apps/web`, run `bun run build` for the production build in the repository-root `dist/web`.
 
 ## Production deployment
 
@@ -596,7 +606,7 @@ The local `localhost:5432` database `simayi-erp` / `public` has `20261201000000_
 6. Run `bun run start` under the process supervisor.
 7. Use `/health` for liveness and `/ready` for readiness.
 
-`build` checks types. Bun runs TypeScript directly, so no compiled artifact is required.
+`build` runs `check-types` and then `src/core/build.ts`, which bundles `src/index.ts` with Bun to the repository-root `dist/api/index.js` and links `dist/api/node_modules` to `apps/api/node_modules` so the external bare imports resolve. `start` still runs `src/index.ts` directly and does not consume that bundle.
 Production disables OpenAPI endpoints and enables secure cookies and HSTS.
 Configure proxy body limits, request timeouts, log collection, dependency backups, and alerts in the deployment platform.
 

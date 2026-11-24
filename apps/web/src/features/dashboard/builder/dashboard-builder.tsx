@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useBlocker } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { PencilIcon } from '@animateicons/react/lucide/pencil-icon'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -208,7 +208,7 @@ export function DashboardBuilder({ scope }: { scope: DashboardBuilderScope }) {
             tooltip={t('dashboard:builder.editTooltip')}
             onClick={startEditing}
           >
-            <Pencil aria-hidden='true' />
+            <PencilIcon aria-hidden='true' />
           </TooltipIconButton>
         ) : null}
       </div>
@@ -317,7 +317,7 @@ export function DashboardBuilder({ scope }: { scope: DashboardBuilderScope }) {
               tooltip={t('dashboard:builder.editTooltip')}
               onClick={startEditing}
             >
-              <Pencil aria-hidden='true' />
+              <PencilIcon aria-hidden='true' />
             </TooltipIconButton>
           )}
         </div>

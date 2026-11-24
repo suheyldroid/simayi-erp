@@ -12,20 +12,21 @@ import { type NavGroup as NavGroupData } from './types'
 /**
  * Organization workspace sidebar. Mounted only inside the slug boundary, so the
  * business links can never appear on a system page. The shell layout is fixed:
- * standard sidebar variant, expanded by default.
+ * standard sidebar variant, expanded by default, collapsible to an icon rail.
  *
  * The path already names the company (and the branch, when present), so the
- * sidebar offers no organization chooser in either scope. The header keeps the
- * app title and the branch selector, whose company option is the explicit way
- * back to the company path. There is never a second sidebar or a second
- * provider.
+ * sidebar offers no organization chooser in either scope. The sidebar header
+ * owns the app title and the branch chooser, whose company option is the
+ * explicit way back to the company path; on the icon rail the chooser keeps a
+ * centered icon trigger instead of a clipped full-width one. There is never a
+ * second sidebar or a second provider.
  */
 export function AppSidebar({ groups }: { groups: NavGroupData[] }) {
   return (
     <Sidebar collapsible='icon' variant='sidebar'>
       <SidebarHeader>
         <AppTitle />
-        <BranchSwitcher />
+        <BranchSwitcher compact />
       </SidebarHeader>
       <SidebarContent>
         {groups.map((group) => (

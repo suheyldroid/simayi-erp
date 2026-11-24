@@ -242,30 +242,43 @@ export abstract class BranchesService {
     return BranchesFormatter.toBranch(row);
   }
 
+  /**
+   * Creates one branch inside the caller transaction. The company is the only
+   * tenant passed, so an import can create branch rows in the same atomic
+   * transaction as the rest of the workbook.
+   */
+  static async create(
+    db: Prisma.TransactionClient,
+    organizationId: string,
+    body: BranchesModel["body"],
+  ): Promise<BranchesModel["branch"]> {
+    const name = CatalogService.required(body.name);
+    const duplicate = await db.branch.findFirst({
+      where: { organizationId, name },
+      select: { id: true },
+    });
+    if (duplicate)
+      throw new createError.Conflict("Branch name is already used");
+    // No stock or activation rows: active company recipes are available by default.
+    const row = await db.branch.create({
+      data: {
+        organizationId,
+        name,
+        description: body.description ?? "",
+      },
+      select: branchColumns,
+    });
+    return BranchesFormatter.toBranch(row);
+  }
+
   static async store(
     actor: TenantActor,
     body: BranchesModel["body"],
   ): Promise<BranchesModel["branch"]> {
     const organizationId = actor.organizationId;
-    const name = CatalogService.required(body.name);
-    return prisma.$transaction(async (db) => {
-      const duplicate = await db.branch.findFirst({
-        where: { organizationId, name },
-        select: { id: true },
-      });
-      if (duplicate)
-        throw new createError.Conflict("Branch name is already used");
-      // No stock or activation rows: active company recipes are available by default.
-      const row = await db.branch.create({
-        data: {
-          organizationId,
-          name,
-          description: body.description ?? "",
-        },
-        select: branchColumns,
-      });
-      return BranchesFormatter.toBranch(row);
-    });
+    return prisma.$transaction((db) =>
+      BranchesService.create(db, organizationId, body),
+    );
   }
 
   static async update(

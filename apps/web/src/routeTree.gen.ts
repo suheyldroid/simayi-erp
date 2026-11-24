@@ -25,10 +25,13 @@ import { Route as AuthenticatedSystemSettingsRouteRouteImport } from './routes/_
 import { Route as AuthenticatedOOrganizationSlugRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/route'
 import { Route as AuthenticatedSystemErrorsErrorRouteImport } from './routes/_authenticated/_system/errors/$error'
 import { Route as AuthenticatedSystemOrganizationIndexRouteImport } from './routes/_authenticated/_system/organization/index'
+import { Route as AuthenticatedSystemProfileIndexRouteImport } from './routes/_authenticated/_system/profile/index'
 import { Route as AuthenticatedSystemSettingsIndexRouteImport } from './routes/_authenticated/_system/settings/index'
 import { Route as AuthenticatedSystemSettingsSystemRouteRouteImport } from './routes/_authenticated/_system/settings/system/route'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/route'
 import { Route as AuthenticatedOOrganizationSlugSettingsRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/route'
+import { Route as AuthenticatedSystemSettingsBranchIndexRouteImport } from './routes/_authenticated/_system/settings/branch/index'
+import { Route as AuthenticatedSystemSettingsCompanyIndexRouteImport } from './routes/_authenticated/_system/settings/company/index'
 import { Route as AuthenticatedSystemSettingsSystemCurrencyRouteImport } from './routes/_authenticated/_system/settings/system/currency'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/route'
@@ -54,6 +57,7 @@ import { Route as AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRouteImpor
 import { Route as AuthenticatedOOrganizationSlugWorkspaceSupplierSupplierIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/supplier/$supplierId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/route'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/route'
+import { Route as AuthenticatedOOrganizationSlugSettingsBranchIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/branch/index'
 import { Route as AuthenticatedOOrganizationSlugSettingsBranchesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/branches/index'
 import { Route as AuthenticatedOOrganizationSlugSettingsBranchesBranchIdRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/branches/$branchId'
 import { Route as AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/item-categories/index'
@@ -84,6 +88,7 @@ import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRo
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/$itemId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/supplier/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/supplier/$supplierId'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branch/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branches/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesBranchIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branches/$branchId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/index'
@@ -182,6 +187,12 @@ const AuthenticatedSystemOrganizationIndexRoute =
     path: '/organization/',
     getParentRoute: () => AuthenticatedSystemRouteRoute,
   } as any)
+const AuthenticatedSystemProfileIndexRoute =
+  AuthenticatedSystemProfileIndexRouteImport.update({
+    id: '/profile/',
+    path: '/profile/',
+    getParentRoute: () => AuthenticatedSystemRouteRoute,
+  } as any)
 const AuthenticatedSystemSettingsIndexRoute =
   AuthenticatedSystemSettingsIndexRouteImport.update({
     id: '/',
@@ -204,6 +215,18 @@ const AuthenticatedOOrganizationSlugSettingsRouteRoute =
     id: '/settings',
     path: '/settings',
     getParentRoute: () => AuthenticatedOOrganizationSlugRouteRoute,
+  } as any)
+const AuthenticatedSystemSettingsBranchIndexRoute =
+  AuthenticatedSystemSettingsBranchIndexRouteImport.update({
+    id: '/branch/',
+    path: '/branch/',
+    getParentRoute: () => AuthenticatedSystemSettingsRouteRoute,
+  } as any)
+const AuthenticatedSystemSettingsCompanyIndexRoute =
+  AuthenticatedSystemSettingsCompanyIndexRouteImport.update({
+    id: '/company/',
+    path: '/company/',
+    getParentRoute: () => AuthenticatedSystemSettingsRouteRoute,
   } as any)
 const AuthenticatedSystemSettingsSystemCurrencyRoute =
   AuthenticatedSystemSettingsSystemCurrencyRouteImport.update({
@@ -355,6 +378,12 @@ const AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute =
     id: '/settings',
     path: '/settings',
     getParentRoute: () => AuthenticatedOOrganizationSlugBBranchUuidRouteRoute,
+  } as any)
+const AuthenticatedOOrganizationSlugSettingsBranchIndexRoute =
+  AuthenticatedOOrganizationSlugSettingsBranchIndexRouteImport.update({
+    id: '/branch/',
+    path: '/branch/',
+    getParentRoute: () => AuthenticatedOOrganizationSlugSettingsRouteRoute,
   } as any)
 const AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute =
   AuthenticatedOOrganizationSlugSettingsBranchesIndexRouteImport.update({
@@ -588,6 +617,15 @@ const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRoute 
         AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
   )
+const AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRouteImport.update(
+    {
+      id: '/branch/',
+      path: '/branch/',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute,
+    } as any,
+  )
 const AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute =
   AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRouteImport.update(
     {
@@ -723,12 +761,15 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/settings': typeof AuthenticatedOOrganizationSlugSettingsRouteRouteWithChildren
   '/errors/$error': typeof AuthenticatedSystemErrorsErrorRoute
   '/organization/': typeof AuthenticatedSystemOrganizationIndexRoute
+  '/profile/': typeof AuthenticatedSystemProfileIndexRoute
   '/settings/': typeof AuthenticatedSystemSettingsIndexRoute
   '/o/$organizationSlug/b/$branchUuid': typeof AuthenticatedOOrganizationSlugBBranchUuidRouteRouteWithChildren
   '/settings/system/currency': typeof AuthenticatedSystemSettingsSystemCurrencyRoute
   '/o/$organizationSlug/settings/manage': typeof AuthenticatedOOrganizationSlugSettingsManageRoute
   '/o/$organizationSlug/settings/members': typeof AuthenticatedOOrganizationSlugSettingsMembersRoute
   '/o/$organizationSlug/settings/teams': typeof AuthenticatedOOrganizationSlugSettingsTeamsRoute
+  '/settings/branch/': typeof AuthenticatedSystemSettingsBranchIndexRoute
+  '/settings/company/': typeof AuthenticatedSystemSettingsCompanyIndexRoute
   '/o/$organizationSlug/': typeof AuthenticatedOOrganizationSlugWorkspaceIndexRoute
   '/o/$organizationSlug/settings/': typeof AuthenticatedOOrganizationSlugSettingsIndexRoute
   '/o/$organizationSlug/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren
@@ -752,6 +793,7 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/sales/': typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   '/o/$organizationSlug/stock/': typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
   '/o/$organizationSlug/supplier/': typeof AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute
+  '/o/$organizationSlug/settings/branch/': typeof AuthenticatedOOrganizationSlugSettingsBranchIndexRoute
   '/o/$organizationSlug/settings/branches/': typeof AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute
   '/o/$organizationSlug/settings/item-categories/': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/settings/items/': typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
@@ -782,6 +824,7 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/b/$branchUuid/sales/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/stock/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
   '/o/$organizationSlug/b/$branchUuid/supplier/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/settings/branch/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/branches/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/item-categories/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/items/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
@@ -807,12 +850,15 @@ export interface FileRoutesByTo {
   '/settings/system': typeof AuthenticatedSystemSettingsSystemRouteRouteWithChildren
   '/errors/$error': typeof AuthenticatedSystemErrorsErrorRoute
   '/organization': typeof AuthenticatedSystemOrganizationIndexRoute
+  '/profile': typeof AuthenticatedSystemProfileIndexRoute
   '/settings': typeof AuthenticatedSystemSettingsIndexRoute
   '/o/$organizationSlug/b/$branchUuid': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute
   '/settings/system/currency': typeof AuthenticatedSystemSettingsSystemCurrencyRoute
   '/o/$organizationSlug/settings/manage': typeof AuthenticatedOOrganizationSlugSettingsManageRoute
   '/o/$organizationSlug/settings/members': typeof AuthenticatedOOrganizationSlugSettingsMembersRoute
   '/o/$organizationSlug/settings/teams': typeof AuthenticatedOOrganizationSlugSettingsTeamsRoute
+  '/settings/branch': typeof AuthenticatedSystemSettingsBranchIndexRoute
+  '/settings/company': typeof AuthenticatedSystemSettingsCompanyIndexRoute
   '/o/$organizationSlug/settings': typeof AuthenticatedOOrganizationSlugSettingsIndexRoute
   '/settings/system/units/$unitId': typeof AuthenticatedSystemSettingsSystemUnitsUnitIdRoute
   '/settings/system/users/$userId': typeof AuthenticatedSystemSettingsSystemUsersUserIdRoute
@@ -833,6 +879,7 @@ export interface FileRoutesByTo {
   '/o/$organizationSlug/sales': typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   '/o/$organizationSlug/stock': typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
   '/o/$organizationSlug/supplier': typeof AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute
+  '/o/$organizationSlug/settings/branch': typeof AuthenticatedOOrganizationSlugSettingsBranchIndexRoute
   '/o/$organizationSlug/settings/branches': typeof AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute
   '/o/$organizationSlug/settings/item-categories': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/settings/items': typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
@@ -861,6 +908,7 @@ export interface FileRoutesByTo {
   '/o/$organizationSlug/b/$branchUuid/sales': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/stock': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
   '/o/$organizationSlug/b/$branchUuid/supplier': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/settings/branch': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/branches': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/item-categories': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/items': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
@@ -892,12 +940,15 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/settings': typeof AuthenticatedOOrganizationSlugSettingsRouteRouteWithChildren
   '/_authenticated/_system/errors/$error': typeof AuthenticatedSystemErrorsErrorRoute
   '/_authenticated/_system/organization/': typeof AuthenticatedSystemOrganizationIndexRoute
+  '/_authenticated/_system/profile/': typeof AuthenticatedSystemProfileIndexRoute
   '/_authenticated/_system/settings/': typeof AuthenticatedSystemSettingsIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid': typeof AuthenticatedOOrganizationSlugBBranchUuidRouteRouteWithChildren
   '/_authenticated/_system/settings/system/currency': typeof AuthenticatedSystemSettingsSystemCurrencyRoute
   '/_authenticated/o/$organizationSlug/settings/manage': typeof AuthenticatedOOrganizationSlugSettingsManageRoute
   '/_authenticated/o/$organizationSlug/settings/members': typeof AuthenticatedOOrganizationSlugSettingsMembersRoute
   '/_authenticated/o/$organizationSlug/settings/teams': typeof AuthenticatedOOrganizationSlugSettingsTeamsRoute
+  '/_authenticated/_system/settings/branch/': typeof AuthenticatedSystemSettingsBranchIndexRoute
+  '/_authenticated/_system/settings/company/': typeof AuthenticatedSystemSettingsCompanyIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/': typeof AuthenticatedOOrganizationSlugWorkspaceIndexRoute
   '/_authenticated/o/$organizationSlug/settings/': typeof AuthenticatedOOrganizationSlugSettingsIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren
@@ -922,6 +973,7 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/_workspace/sales/': typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/stock/': typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/supplier/': typeof AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute
+  '/_authenticated/o/$organizationSlug/settings/branch/': typeof AuthenticatedOOrganizationSlugSettingsBranchIndexRoute
   '/_authenticated/o/$organizationSlug/settings/branches/': typeof AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute
   '/_authenticated/o/$organizationSlug/settings/item-categories/': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   '/_authenticated/o/$organizationSlug/settings/items/': typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
@@ -952,6 +1004,7 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/supplier/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branch/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branches/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
@@ -981,12 +1034,15 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/settings'
     | '/errors/$error'
     | '/organization/'
+    | '/profile/'
     | '/settings/'
     | '/o/$organizationSlug/b/$branchUuid'
     | '/settings/system/currency'
     | '/o/$organizationSlug/settings/manage'
     | '/o/$organizationSlug/settings/members'
     | '/o/$organizationSlug/settings/teams'
+    | '/settings/branch/'
+    | '/settings/company/'
     | '/o/$organizationSlug/'
     | '/o/$organizationSlug/settings/'
     | '/o/$organizationSlug/pos-devices/$deviceId'
@@ -1010,6 +1066,7 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/sales/'
     | '/o/$organizationSlug/stock/'
     | '/o/$organizationSlug/supplier/'
+    | '/o/$organizationSlug/settings/branch/'
     | '/o/$organizationSlug/settings/branches/'
     | '/o/$organizationSlug/settings/item-categories/'
     | '/o/$organizationSlug/settings/items/'
@@ -1040,6 +1097,7 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/b/$branchUuid/sales/'
     | '/o/$organizationSlug/b/$branchUuid/stock/'
     | '/o/$organizationSlug/b/$branchUuid/supplier/'
+    | '/o/$organizationSlug/b/$branchUuid/settings/branch/'
     | '/o/$organizationSlug/b/$branchUuid/settings/branches/'
     | '/o/$organizationSlug/b/$branchUuid/settings/item-categories/'
     | '/o/$organizationSlug/b/$branchUuid/settings/items/'
@@ -1065,12 +1123,15 @@ export interface FileRouteTypes {
     | '/settings/system'
     | '/errors/$error'
     | '/organization'
+    | '/profile'
     | '/settings'
     | '/o/$organizationSlug/b/$branchUuid'
     | '/settings/system/currency'
     | '/o/$organizationSlug/settings/manage'
     | '/o/$organizationSlug/settings/members'
     | '/o/$organizationSlug/settings/teams'
+    | '/settings/branch'
+    | '/settings/company'
     | '/o/$organizationSlug/settings'
     | '/settings/system/units/$unitId'
     | '/settings/system/users/$userId'
@@ -1091,6 +1152,7 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/sales'
     | '/o/$organizationSlug/stock'
     | '/o/$organizationSlug/supplier'
+    | '/o/$organizationSlug/settings/branch'
     | '/o/$organizationSlug/settings/branches'
     | '/o/$organizationSlug/settings/item-categories'
     | '/o/$organizationSlug/settings/items'
@@ -1119,6 +1181,7 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/b/$branchUuid/sales'
     | '/o/$organizationSlug/b/$branchUuid/stock'
     | '/o/$organizationSlug/b/$branchUuid/supplier'
+    | '/o/$organizationSlug/b/$branchUuid/settings/branch'
     | '/o/$organizationSlug/b/$branchUuid/settings/branches'
     | '/o/$organizationSlug/b/$branchUuid/settings/item-categories'
     | '/o/$organizationSlug/b/$branchUuid/settings/items'
@@ -1149,12 +1212,15 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/settings'
     | '/_authenticated/_system/errors/$error'
     | '/_authenticated/_system/organization/'
+    | '/_authenticated/_system/profile/'
     | '/_authenticated/_system/settings/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid'
     | '/_authenticated/_system/settings/system/currency'
     | '/_authenticated/o/$organizationSlug/settings/manage'
     | '/_authenticated/o/$organizationSlug/settings/members'
     | '/_authenticated/o/$organizationSlug/settings/teams'
+    | '/_authenticated/_system/settings/branch/'
+    | '/_authenticated/_system/settings/company/'
     | '/_authenticated/o/$organizationSlug/_workspace/'
     | '/_authenticated/o/$organizationSlug/settings/'
     | '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId'
@@ -1179,6 +1245,7 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/_workspace/sales/'
     | '/_authenticated/o/$organizationSlug/_workspace/stock/'
     | '/_authenticated/o/$organizationSlug/_workspace/supplier/'
+    | '/_authenticated/o/$organizationSlug/settings/branch/'
     | '/_authenticated/o/$organizationSlug/settings/branches/'
     | '/_authenticated/o/$organizationSlug/settings/item-categories/'
     | '/_authenticated/o/$organizationSlug/settings/items/'
@@ -1209,6 +1276,7 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/supplier/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branch/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branches/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/'
@@ -1347,6 +1415,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemOrganizationIndexRouteImport
       parentRoute: typeof AuthenticatedSystemRouteRoute
     }
+    '/_authenticated/_system/profile/': {
+      id: '/_authenticated/_system/profile/'
+      path: '/profile'
+      fullPath: '/profile/'
+      preLoaderRoute: typeof AuthenticatedSystemProfileIndexRouteImport
+      parentRoute: typeof AuthenticatedSystemRouteRoute
+    }
     '/_authenticated/_system/settings/': {
       id: '/_authenticated/_system/settings/'
       path: '/'
@@ -1374,6 +1449,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/o/$organizationSlug/settings'
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugRouteRoute
+    }
+    '/_authenticated/_system/settings/branch/': {
+      id: '/_authenticated/_system/settings/branch/'
+      path: '/branch'
+      fullPath: '/settings/branch/'
+      preLoaderRoute: typeof AuthenticatedSystemSettingsBranchIndexRouteImport
+      parentRoute: typeof AuthenticatedSystemSettingsRouteRoute
+    }
+    '/_authenticated/_system/settings/company/': {
+      id: '/_authenticated/_system/settings/company/'
+      path: '/company'
+      fullPath: '/settings/company/'
+      preLoaderRoute: typeof AuthenticatedSystemSettingsCompanyIndexRouteImport
+      parentRoute: typeof AuthenticatedSystemSettingsRouteRoute
     }
     '/_authenticated/_system/settings/system/currency': {
       id: '/_authenticated/_system/settings/system/currency'
@@ -1549,6 +1638,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/o/$organizationSlug/b/$branchUuid/settings'
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/settings/branch/': {
+      id: '/_authenticated/o/$organizationSlug/settings/branch/'
+      path: '/branch'
+      fullPath: '/o/$organizationSlug/settings/branch/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugSettingsBranchIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugSettingsRouteRoute
     }
     '/_authenticated/o/$organizationSlug/settings/branches/': {
       id: '/_authenticated/o/$organizationSlug/settings/branches/'
@@ -1760,6 +1856,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branch/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branch/'
+      path: '/branch'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/settings/branch/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute
+    }
     '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branches/': {
       id: '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/branches/'
       path: '/branches'
@@ -1884,6 +1987,8 @@ const AuthenticatedSystemSettingsSystemRouteRouteWithChildren =
 interface AuthenticatedSystemSettingsRouteRouteChildren {
   AuthenticatedSystemSettingsSystemRouteRoute: typeof AuthenticatedSystemSettingsSystemRouteRouteWithChildren
   AuthenticatedSystemSettingsIndexRoute: typeof AuthenticatedSystemSettingsIndexRoute
+  AuthenticatedSystemSettingsBranchIndexRoute: typeof AuthenticatedSystemSettingsBranchIndexRoute
+  AuthenticatedSystemSettingsCompanyIndexRoute: typeof AuthenticatedSystemSettingsCompanyIndexRoute
 }
 
 const AuthenticatedSystemSettingsRouteRouteChildren: AuthenticatedSystemSettingsRouteRouteChildren =
@@ -1892,6 +1997,10 @@ const AuthenticatedSystemSettingsRouteRouteChildren: AuthenticatedSystemSettings
       AuthenticatedSystemSettingsSystemRouteRouteWithChildren,
     AuthenticatedSystemSettingsIndexRoute:
       AuthenticatedSystemSettingsIndexRoute,
+    AuthenticatedSystemSettingsBranchIndexRoute:
+      AuthenticatedSystemSettingsBranchIndexRoute,
+    AuthenticatedSystemSettingsCompanyIndexRoute:
+      AuthenticatedSystemSettingsCompanyIndexRoute,
   }
 
 const AuthenticatedSystemSettingsRouteRouteWithChildren =
@@ -1904,6 +2013,7 @@ interface AuthenticatedSystemRouteRouteChildren {
   AuthenticatedSystemIndexRoute: typeof AuthenticatedSystemIndexRoute
   AuthenticatedSystemErrorsErrorRoute: typeof AuthenticatedSystemErrorsErrorRoute
   AuthenticatedSystemOrganizationIndexRoute: typeof AuthenticatedSystemOrganizationIndexRoute
+  AuthenticatedSystemProfileIndexRoute: typeof AuthenticatedSystemProfileIndexRoute
 }
 
 const AuthenticatedSystemRouteRouteChildren: AuthenticatedSystemRouteRouteChildren =
@@ -1914,6 +2024,7 @@ const AuthenticatedSystemRouteRouteChildren: AuthenticatedSystemRouteRouteChildr
     AuthenticatedSystemErrorsErrorRoute: AuthenticatedSystemErrorsErrorRoute,
     AuthenticatedSystemOrganizationIndexRoute:
       AuthenticatedSystemOrganizationIndexRoute,
+    AuthenticatedSystemProfileIndexRoute: AuthenticatedSystemProfileIndexRoute,
   }
 
 const AuthenticatedSystemRouteRouteWithChildren =
@@ -2008,6 +2119,7 @@ interface AuthenticatedOOrganizationSlugSettingsRouteRouteChildren {
   AuthenticatedOOrganizationSlugSettingsItemCategoriesCategoryIdRoute: typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesCategoryIdRoute
   AuthenticatedOOrganizationSlugSettingsItemsItemIdRoute: typeof AuthenticatedOOrganizationSlugSettingsItemsItemIdRoute
   AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute: typeof AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute
+  AuthenticatedOOrganizationSlugSettingsBranchIndexRoute: typeof AuthenticatedOOrganizationSlugSettingsBranchIndexRoute
   AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute: typeof AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute
   AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute: typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   AuthenticatedOOrganizationSlugSettingsItemsIndexRoute: typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
@@ -2032,6 +2144,8 @@ const AuthenticatedOOrganizationSlugSettingsRouteRouteChildren: AuthenticatedOOr
       AuthenticatedOOrganizationSlugSettingsItemsItemIdRoute,
     AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute:
       AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute,
+    AuthenticatedOOrganizationSlugSettingsBranchIndexRoute:
+      AuthenticatedOOrganizationSlugSettingsBranchIndexRoute,
     AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute:
       AuthenticatedOOrganizationSlugSettingsBranchesIndexRoute,
     AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute:
@@ -2134,6 +2248,7 @@ interface AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRouteChildren {
   AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesCategoryIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesCategoryIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
@@ -2158,6 +2273,8 @@ const AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRouteChildren: Authe
       AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRoute,
     AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute:
       AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute:
       AuthenticatedOOrganizationSlugBBranchUuidSettingsBranchesIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute:

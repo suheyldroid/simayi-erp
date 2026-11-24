@@ -10,13 +10,14 @@ export const financeApi = {
       (await api.get<unknown>('/finance/')).data
     )
   },
-  async movements(input: { page: number; search: string }) {
+  async movements(input: { page: number; search: string; pageSize?: number }) {
+    const pageSize = input.pageSize ?? 20
     return FinancePageModel.list.parse(
       (
         await api.get<unknown>('/finance/movements/', {
           params: {
-            limit: 20,
-            offset: input.page * 20,
+            limit: pageSize,
+            offset: input.page * pageSize,
             search: input.search || undefined,
           },
         })
@@ -46,11 +47,15 @@ export const financeApi = {
 }
 
 export const supplierLedgerApi = {
-  async ledger(supplierUuid: string, input: { page: number }) {
+  async ledger(
+    supplierUuid: string,
+    input: { page: number; pageSize?: number }
+  ) {
+    const pageSize = input.pageSize ?? 10
     return FinancePageModel.ledger.parse(
       (
         await api.get<unknown>(`/supplier/${supplierUuid}/ledger/`, {
-          params: { limit: 10, offset: input.page * 10 },
+          params: { limit: pageSize, offset: input.page * pageSize },
         })
       ).data
     )

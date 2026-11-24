@@ -74,14 +74,19 @@ export const stockApi = {
       ).data
     )
   },
-  async tracking(itemUuid: string, branchUuid: string, page = 0) {
+  async tracking(
+    itemUuid: string,
+    branchUuid: string,
+    page = 0,
+    pageSize = STOCK_PAGE_SIZE
+  ) {
     return StockPageModel.tracking.parse(
       (
         await branchApi.get<unknown>(`/items/${itemUuid}/tracking/`, {
           branchUuid,
           params: {
-            limit: STOCK_PAGE_SIZE,
-            offset: page * STOCK_PAGE_SIZE,
+            limit: pageSize,
+            offset: page * pageSize,
           },
         })
       ).data

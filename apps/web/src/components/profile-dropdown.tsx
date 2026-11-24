@@ -16,14 +16,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { SignOutDialog } from '@/components/sign-out-dialog'
-import { avatarReferencePrefix } from '@/features/settings/profile/avatar-api'
+import { avatarReferencePrefix } from '@/features/profile/avatar-api'
 
 /**
- * Header account menu. It is the only entry point to account settings now that
- * the sidebars carry no Settings link, so there is exactly one entry pointing at
- * `/settings` (the native account profile lives there). The template's Billing
- * and New Team rows are gone: the backend has no billing or global team surface,
- * so neither is invented here.
+ * Header account menu. It is the only entry point to the standalone profile
+ * page and the settings frame, so the sidebars carry no personal links. The
+ * template's Billing and New Team rows are gone: the backend has no billing or
+ * global team surface, so neither is invented here.
  */
 export function ProfileDropdown() {
   const [open, setOpen] = useDialogState()
@@ -66,6 +65,9 @@ export function ProfileDropdown() {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
+            <DropdownMenuItem asChild>
+              <Link to='/profile'>{t('common:account.profile')}</Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to='/settings'>{t('common:account.settings')}</Link>
             </DropdownMenuItem>

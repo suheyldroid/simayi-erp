@@ -25,12 +25,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { SheetFooter } from '@/components/ui/sheet'
 import { ImageInput } from '@/components/image-input'
+import { avatarReferencePrefix, profileAvatarApi } from './avatar-api'
 import {
   profileFormSchema,
   profileUpdateInput,
   type ProfileFormValues,
-} from '../model'
-import { avatarReferencePrefix, profileAvatarApi } from './avatar-api'
+} from './model'
 
 /**
  * Edits the signed-in user's native Better Auth account through

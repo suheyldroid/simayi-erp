@@ -54,11 +54,12 @@ const PAGE_SIZE = 20
 export const salesApi = {
   async list(
     branchUuid: string | null,
-    input: { page: number; search: string }
+    input: { page: number; search: string; pageSize?: number }
   ) {
+    const pageSize = input.pageSize ?? PAGE_SIZE
     const params = {
-      limit: PAGE_SIZE,
-      offset: input.page * PAGE_SIZE,
+      limit: pageSize,
+      offset: input.page * pageSize,
       search: input.search || undefined,
     }
     return SalesPageModel.list.parse(

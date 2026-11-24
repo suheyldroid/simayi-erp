@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { XIcon } from 'lucide-react'
+import { XIcon } from '@animateicons/react/lucide/x-icon'
 import { locale, t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -847,7 +847,7 @@ function IngredientRow({
           }
           onClick={onRemove}
         >
-          <XIcon className='size-4' />
+          <XIcon size={16} />
         </Button>
       </div>
       <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]'>

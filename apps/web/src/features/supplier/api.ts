@@ -4,19 +4,24 @@ import { SupplierModel, type SupplierInput } from './model'
 
 export { errorMessage }
 
-const params = (page: number, search: string, active?: boolean) => ({
-  limit: 20,
-  offset: page * 20,
+const params = (
+  page: number,
+  search: string,
+  active: boolean | undefined,
+  pageSize: number
+) => ({
+  limit: pageSize,
+  offset: page * pageSize,
   search,
   ...(active === undefined ? {} : { active }),
 })
 
 export const supplierApi = {
-  async list(page = 0, search = '', active?: boolean) {
+  async list(page = 0, search = '', active?: boolean, pageSize = 20) {
     return SupplierModel.suppliers.parse(
       (
         await api.get<unknown>('/supplier/', {
-          params: params(page, search, active),
+          params: params(page, search, active, pageSize),
         })
       ).data
     )

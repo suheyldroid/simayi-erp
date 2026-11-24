@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch, type BranchContext } from '@/lib/branch-boundary'
 import {
@@ -13,7 +19,6 @@ import { locale, t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   SortableDataTable,
   type SortableColumn,
@@ -22,7 +27,6 @@ import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { PageControls } from '@/features/users/components/page-controls'
 import { errorMessage, salesBatchesApi } from './api'
 import { BatchUpload } from './components/batch-upload'
 import { batchStatusLabel, type BatchSummary } from './model'
@@ -99,20 +103,22 @@ function batchColumns(
       cell: ({ row }) => {
         const batch = row.original
         return (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              batch.branch.uuid,
-              '/sales/batches/$batchId',
-              { batchId: batch.uuid }
-            )}
-            aria-label={t('operations:batches.list.detailsLabel', {
-              reference: batch.reference || batch.referenceInt,
-            })}
-            className='rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('operations:batches.list.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                batch.branch.uuid,
+                '/sales/batches/$batchId',
+                { batchId: batch.uuid }
+              )}
+              aria-label={t('operations:batches.list.detailsLabel', {
+                reference: batch.reference || batch.referenceInt,
+              })}
+              title={t('operations:batches.list.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         )
       },
     },
@@ -121,29 +127,22 @@ function batchColumns(
 
 /**
  * Company context lists every branch's batches; a branch path lists exactly
- * its own uploaded batches. Uploading stays a branch-only operation because a
- * batch is pinned to the branch it was uploaded into.
+ * its own uploaded batches. An upload always pins its draft to one branch:
+ * the route branch on a branch path, or the branch chosen in the upload
+ * dialog on the company path.
  */
 export function SalesBatchesPage() {
   const branch = useOptionalBranch()
   return (
     <>
       <Header fixed>
-        <div className='me-auto font-medium'>Simayi ERP</div>
         <ProfileDropdown />
       </Header>
       <Main className='space-y-6'>
         <div>
-          <h1 className='mt-2 text-2xl font-bold'>
+          <h1 className='text-2xl font-bold'>
             {t('operations:batches.index.title')}
           </h1>
-          <p className='text-muted-foreground'>
-            {branch === null
-              ? t('operations:batches.index.companyDescription')
-              : t('operations:batches.index.description', {
-                  branch: branch.branch.name,
-                })}
-          </p>
         </div>
         {branch !== null && !branch.branch.active && (
           <BranchInactiveNotice branchName={branch.branch.name} />
@@ -161,48 +160,64 @@ function SalesBatchDirectory({ branch }: { branch: BranchContext | null }) {
   const branchUuid = branch?.branchUuid ?? null
   const companyMode = branchUuid === null
   const scopeKey = branchCacheScope(branchUuid)
-  const writable = branch !== null && branch.branch.active
+  // A company page uploads into a branch chosen in the dialog; a branch page
+  // uploads into its own route branch and stays disabled while it is inactive.
+  const writable = branch === null || branch.branch.active
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState('')
+  const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [uploading, setUploading] = useState(false)
+  const [uploadCapture, setUploadCapture] =
+    useState<CapturedBranchScope | null>(null)
   const columns = useMemo(
     () => batchColumns(organizationSlug, companyMode),
     [organizationSlug, companyMode]
   )
   const batches = useQuery({
-    queryKey: ['sales', scopeKey, 'batches', 'list', page, search, branchUuid],
-    queryFn: () => salesBatchesApi.list({ branchUuid, page, search }),
+    queryKey: [
+      'sales',
+      scopeKey,
+      'batches',
+      'list',
+      page,
+      pageSize,
+      search,
+      branchUuid,
+    ],
+    queryFn: () => salesBatchesApi.list({ branchUuid, page, search, pageSize }),
+    placeholderData: keepPreviousData,
   })
   const upload = useMutation({
-    mutationFn: (input: { file: File; captured: CapturedBranchScope }) => {
-      if (input.captured.branchUuid === null)
-        throw new Error(t('operations:common.errors.branchRequired'))
-      return salesBatchesApi.upload(input.captured.branchUuid, input.file)
-    },
+    mutationFn: (input: {
+      file: File
+      branchUuid: string
+      captured: CapturedBranchScope
+    }) => salesBatchesApi.upload(input.branchUuid, input.file),
     onSuccess: async (batch, input) => {
+      // The upload writes one destination branch, even when the opening page is
+      // the company aggregate. Both that branch list and the company aggregate
+      // of the captured organization go stale together; settlement never
+      // re-reads the current selection.
+      const branchScope = `${input.captured.organizationScope}::${input.branchUuid}`
       const companyScope = `${input.captured.organizationScope}::company`
       await Promise.all([
         client.invalidateQueries({
-          queryKey: ['sales', input.captured.scope, 'batches'],
+          queryKey: ['sales', branchScope, 'batches'],
         }),
         client.invalidateQueries({
           queryKey: ['sales', companyScope, 'batches'],
         }),
       ])
       if (!isBranchScopeCurrent(input.captured)) return
-      setUploading(false)
+      setUploadCapture(null)
       toast.success(t('operations:batches.list.uploaded'))
-      const owningBranchUuid = input.captured.branchUuid
-      if (owningBranchUuid === null) return
-      await navigate({
-        to: '/o/$organizationSlug/b/$branchUuid/sales/batches/$batchId',
-        params: {
+      await navigate(
+        organizationLocation(
           organizationSlug,
-          branchUuid: owningBranchUuid,
-          batchId: batch.uuid,
-        },
-      })
+          input.branchUuid,
+          '/sales/batches/$batchId',
+          { batchId: batch.uuid }
+        )
+      )
     },
     onError: (caught, input) => {
       if (!isBranchScopeCurrent(input.captured)) return
@@ -217,34 +232,14 @@ function SalesBatchDirectory({ branch }: { branch: BranchContext | null }) {
           <Button
             type='button'
             disabled={!writable}
-            title={
-              companyMode
-                ? t('operations:batches.list.selectBranchForUpload')
-                : undefined
-            }
-            onClick={() => setUploading(true)}
+            onClick={() => {
+              upload.reset()
+              setUploadCapture(captureBranchScope(branchUuid))
+            }}
           >
             {t('operations:batches.list.upload')}
           </Button>
         </div>
-        <form
-          className='flex flex-wrap gap-2'
-          onSubmit={(event) => {
-            event.preventDefault()
-            setPage(0)
-            setSearch(draft)
-          }}
-        >
-          <Input
-            aria-label={t('operations:batches.list.searchLabel')}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={t('operations:batches.list.searchPlaceholder')}
-            maxLength={100}
-            className='max-w-sm'
-          />
-          <Button variant='outline'>{t('operations:common.find')}</Button>
-        </form>
         {batches.isPending && (
           <p role='status'>{t('operations:batches.list.loading')}</p>
         )}
@@ -256,59 +251,66 @@ function SalesBatchDirectory({ branch }: { branch: BranchContext | null }) {
             </Button>
           </p>
         )}
-        {data && (
-          <>
-            <p className='text-sm text-muted-foreground'>
-              {companyMode
-                ? t('operations:batches.list.totalCompany', {
-                    count: data.total.toLocaleString(locale),
-                  })
-                : t('operations:batches.list.total', {
-                    count: data.total.toLocaleString(locale),
-                    branch: branch?.branch.name ?? '',
-                  })}
-            </p>
-            <SortableDataTable
-              data={data.items}
-              columns={columns}
-              getRowId={(batch) => batch.uuid}
-              caption={
-                companyMode
-                  ? t('operations:batches.list.captionCompany')
-                  : t('operations:batches.list.caption', {
-                      branch: branch?.branch.name ?? '',
-                    })
-              }
-              emptyMessage={
-                search
-                  ? t('operations:batches.list.empty')
-                  : companyMode
-                    ? t('operations:batches.list.emptyCompany')
-                    : t('operations:batches.list.empty')
-              }
-            />
-          </>
-        )}
-        <PageControls
-          page={page}
-          loading={batches.isFetching}
-          hasNext={!!data && (page + 1) * data.limit < data.total}
-          onChange={setPage}
+        <SortableDataTable
+          data={data?.items ?? []}
+          columns={columns}
+          getRowId={(batch) => batch.uuid}
+          caption={
+            companyMode
+              ? t('operations:batches.list.captionCompany')
+              : t('operations:batches.list.caption', {
+                  branch: branch?.branch.name ?? '',
+                })
+          }
+          emptyMessage={
+            search
+              ? t('operations:batches.list.empty')
+              : companyMode
+                ? t('operations:batches.list.emptyCompany')
+                : t('operations:batches.list.empty')
+          }
+          search={{
+            label: t('operations:batches.list.searchLabel'),
+            placeholder: t('operations:batches.list.searchPlaceholder'),
+            value: search,
+            onChange: (value) => {
+              setSearch(value)
+              setPage(0)
+            },
+          }}
+          pagination={{
+            pageIndex: page,
+            pageSize,
+            total: data?.total ?? 0,
+            loading: batches.isFetching,
+            onPageChange: setPage,
+            onPageSizeChange: setPageSize,
+          }}
         />
       </div>
-      {uploading && writable && branch !== null && (
+      {uploadCapture !== null && (
         <BatchUpload
-          branchName={branch.branch.name}
+          fixedBranch={
+            branch === null
+              ? null
+              : {
+                  uuid: branch.branchUuid,
+                  name: branch.branch.name,
+                  active: branch.branch.active,
+                }
+          }
           pending={upload.isPending}
           error={upload.error}
           onClose={() => {
-            setUploading(false)
+            setUploadCapture(null)
             upload.reset()
           }}
-          onSubmit={(file) =>
+          onTargetChange={() => upload.reset()}
+          onSubmit={({ file, branchUuid: destination }) =>
             upload.mutate({
               file,
-              captured: captureBranchScope(branchUuid),
+              branchUuid: destination,
+              captured: uploadCapture,
             })
           }
         />
