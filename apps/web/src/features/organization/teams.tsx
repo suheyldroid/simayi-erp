@@ -1,4 +1,3 @@
-import { t } from '@/lib/i18n'
 import { useOrganizationSettingsAccess } from './settings-access'
 import { OrganizationSettingsPage } from './settings-page'
 import { TeamsPanel } from './teams-panel'
@@ -19,20 +18,15 @@ function TeamsContent() {
   const { organizationId, activeTeamId, currentUserId, canManage } =
     useOrganizationSettingsAccess()
   return (
-    <section className='space-y-4'>
-      <h3 className='text-xl font-semibold'>
-        {t('global:organizationTeams.heading')}
-      </h3>
-      <TeamsPanel
-        organizationId={organizationId}
-        activeTeamId={activeTeamId}
-        currentUserId={currentUserId}
-        canCreate={canManage}
-        canUpdate={canManage}
-        canDelete={canManage}
-        canAddMember={canManage}
-        canRemoveMember={canManage}
-      />
-    </section>
+    <TeamsPanel
+      organizationId={organizationId}
+      activeTeamId={activeTeamId}
+      currentUserId={currentUserId}
+      canCreate={canManage}
+      canUpdate={canManage}
+      canDelete={canManage}
+      canAddMember={canManage}
+      canRemoveMember={canManage}
+    />
   )
 }

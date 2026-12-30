@@ -6,9 +6,9 @@ import type { SettingsCategory } from '../settings-category'
 
 function tabClassName(active: boolean) {
   return cn(
-    'inline-flex h-full items-center justify-center rounded-md border border-transparent px-3 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+    'inline-flex h-full items-center justify-center border border-transparent px-3.5 py-1 text-sm font-medium whitespace-nowrap transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
     active
-      ? 'border-border bg-background text-foreground shadow-sm'
+      ? 'border-border bg-card text-foreground'
       : 'text-muted-foreground hover:text-foreground'
   )
 }
@@ -33,9 +33,9 @@ export function SettingsTabs({
   return (
     <nav
       aria-label={t('global:settings.nav.ariaLabel')}
-      className='w-full overflow-x-auto'
+      className='w-full shrink-0 overflow-x-auto lg:w-auto'
     >
-      <ul className='inline-flex h-9 min-w-full items-center gap-1 rounded-lg bg-muted p-0.75 text-muted-foreground sm:w-fit sm:min-w-0'>
+      <ul className='inline-flex h-10 min-w-full items-center gap-1 border border-border-subtle bg-sidebar p-1 text-muted-foreground sm:w-fit sm:min-w-0'>
         {platformAdmin ? (
           <li className='flex h-full'>
             <Link

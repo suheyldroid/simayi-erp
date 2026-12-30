@@ -9,10 +9,18 @@ import {
 } from '@/lib/branch-scope'
 import { isPositiveDecimal, subtractDecimalStrings } from '@/lib/decimal-string'
 import { t } from '@/lib/i18n'
-import { invalidateBranchStockCaches } from '@/lib/item-stock-cache'
+import { invalidateBranchStockCachesFor } from '@/lib/item-stock-cache'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -22,15 +30,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { errorMessage, purchasingApi } from '../api'
+import { invalidatePurchaseMutationCaches } from '../cache'
 import {
   PurchasingModel,
   type PurchaseLine,
@@ -65,15 +66,12 @@ function canonicalQuantity(ticks: number): string {
   return fraction === '' ? whole : `${whole}.${fraction}`
 }
 
-/**
- * One slider step is the finest unit the outstanding quantity itself uses, so
- * the slider only lands on values that unit can express: a whole outstanding
- * steps by 1, a 2.5 outstanding steps by 0.1. The exact input beside it still
- * accepts any supported five-decimal amount.
- */
-function quantityStepTicks(outstanding: string): number {
-  const fraction = outstanding.split('.')[1] ?? ''
-  return QUANTITY_TICKS / 10 ** fraction.length
+/** Signed exact decimal string to integer ticks at the quantity scale. */
+function signedQuantityTicks(value: string): number | null {
+  const negative = value.startsWith('-')
+  const ticks = quantityTicks(negative ? value.slice(1) : value)
+  if (ticks === null) return null
+  return negative ? -ticks : ticks
 }
 
 type ReceiveRow = {
@@ -118,8 +116,9 @@ function receiveDraft(
     requestKey: null,
     signature: null,
     rows: lines.flatMap((line) => {
+      if (line.item === null) return []
       const outstanding = subtractDecimalStrings(line.quantity, line.received)
-      if (line.item === null || !isPositiveDecimal(outstanding)) return []
+      const open = isPositiveDecimal(outstanding)
       return [
         {
           uuid: line.uuid,
@@ -128,8 +127,8 @@ function receiveDraft(
           unitCode: line.unitCode,
           quantity: line.quantity,
           received: line.received,
-          amount: outstanding,
-          selected: true,
+          amount: open ? outstanding : '0',
+          selected: open,
           branchUuid:
             order.branchUuid !== null && activeBranchIds.has(order.branchUuid)
               ? order.branchUuid
@@ -150,15 +149,16 @@ function ReceiveLineField({
   onChange: (patch: Partial<ReceiveRow>) => void
 }) {
   const selectId = useId()
+  const excessHintId = `receive-line-${row.uuid}-excess`
   const outstanding = subtractDecimalStrings(row.quantity, row.received)
-  const outstandingTicks = quantityTicks(outstanding) ?? 0
-  const ticks = quantityTicks(row.amount)
-  // A finer typed amount refines the step too, so the native range never
-  // sanitizes the current value away from the exact amount beside it.
-  const stepTicks =
-    ticks === null
-      ? quantityStepTicks(outstanding)
-      : Math.min(quantityStepTicks(outstanding), quantityStepTicks(row.amount))
+  const remaining = isPositiveDecimal(outstanding) ? outstanding : '0'
+  const outstandingTicks = signedQuantityTicks(outstanding) ?? 0
+  const amountTicks = quantityTicks(row.amount)
+  const excessTicks =
+    row.selected && amountTicks !== null && amountTicks > 0
+      ? amountTicks - outstandingTicks
+      : 0
+  const excess = excessTicks > 0 ? canonicalQuantity(excessTicks) : null
   const unit = row.unitCode ?? t('operations:common.unknownUnit')
   const inputId = `receive-line-${row.uuid}`
   const branchValue = branches.some((branch) => branch.uuid === row.branchUuid)
@@ -181,29 +181,13 @@ function ReceiveLineField({
             {t('operations:purchasing.receive.lineSummary', {
               ordered: row.quantity,
               received: row.received,
-              outstanding,
+              outstanding: remaining,
               unit,
             })}
           </p>
         </div>
       </div>
       <div className='flex items-center gap-3'>
-        <input
-          type='range'
-          min={0}
-          max={outstandingTicks}
-          step={stepTicks}
-          value={ticks ?? 0}
-          disabled={!row.selected}
-          aria-label={t('operations:purchasing.receive.amountSliderLabel', {
-            item: row.name,
-          })}
-          aria-valuetext={`${row.amount} ${unit}`}
-          onChange={(event) =>
-            onChange({ amount: canonicalQuantity(Number(event.target.value)) })
-          }
-          className='h-6 flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50'
-        />
         <Input
           inputMode='decimal'
           value={row.amount}
@@ -212,21 +196,15 @@ function ReceiveLineField({
             item: row.name,
             unit,
           })}
+          aria-describedby={excess !== null ? excessHintId : undefined}
           onChange={(event) => {
             // A leading point is completed so a partially typed amount is
-            // already a parseable decimal.
+            // already a parseable decimal. Amounts above the plan stay
+            // verbatim; the inline warning explains the excess quantity.
             const next = event.target.value.startsWith('.')
               ? `0${event.target.value}`
               : event.target.value
-            const nextTicks = quantityTicks(next)
-            // A typed amount above the outstanding quantity is held at the
-            // maximum instead of being sent and rejected as an over-receive.
-            onChange({
-              amount:
-                nextTicks !== null && nextTicks > outstandingTicks
-                  ? outstanding
-                  : next,
-            })
+            onChange({ amount: next })
           }}
           onBlur={(event) => {
             // Writing the canonical form keeps a trailing point or trailing
@@ -239,6 +217,14 @@ function ReceiveLineField({
         />
         <span className='w-16 text-sm text-muted-foreground'>{unit}</span>
       </div>
+      {excess !== null && (
+        <p id={excessHintId} className='text-sm text-destructive'>
+          {t('operations.purchasing.receive.overReceive', {
+            amount: excess,
+            unit,
+          })}
+        </p>
+      )}
       <div className='flex items-center gap-2'>
         <Label htmlFor={selectId} className='text-sm font-normal'>
           {t('operations:purchasing.receive.destination')}
@@ -276,6 +262,7 @@ export function OrderReceive({
   const client = useQueryClient()
   const selectedBranch = useOptionalBranch()
   const bulkBranchId = useId()
+  const immutableHintId = useId()
   const scope = organizationCacheScope()
   const [draft, setDraft] = useState<ReceiveDraft | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
@@ -291,19 +278,17 @@ export function OrderReceive({
       orderUuid: string
       body: ReceiveInput
       branches: CapturedBranchScope[]
-      scope: string
       ui: CapturedBranchScope
     }) => purchasingApi.receive(input.orderUuid, input.body),
     onSuccess: async (result, input) => {
-      // The order/receipt views and every captured destination branch are
-      // refreshed even if the dialog was remounted, but the replaced UI is only
-      // closed and announced while it is still the selected branch.
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
-      await Promise.all(
-        input.branches.map((captured) =>
-          invalidateBranchStockCaches(client, captured)
-        )
-      )
+      // The order/receipt views, the finance reservation and supplier ledger,
+      // and every captured destination branch are refreshed even if the dialog
+      // was remounted; the replaced UI is only closed and announced while it is
+      // still the selected branch.
+      await Promise.all([
+        invalidatePurchaseMutationCaches(client, input.ui),
+        invalidateBranchStockCachesFor(client, input.branches),
+      ])
       if (!isBranchScopeCurrent(input.ui)) return
       setDraft(null)
       toast.success(
@@ -317,7 +302,9 @@ export function OrderReceive({
     onError: async (caught, input) => {
       // The open draft stays frozen with its captured version, amounts and
       // replay key; the refresh only makes a later reopen read current lines.
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
+      await client.invalidateQueries({
+        queryKey: ['purchasing', input.ui.organizationScope],
+      })
       if (isBranchScopeCurrent(input.ui)) toast.error(errorMessage(caught))
     },
   })
@@ -424,18 +411,6 @@ export function OrderReceive({
                     return
                   }
                   if (amountTicks === 0) continue
-                  const outstandingTicks =
-                    quantityTicks(
-                      subtractDecimalStrings(row.quantity, row.received)
-                    ) ?? 0
-                  if (amountTicks > outstandingTicks) {
-                    setValidationError(
-                      t('operations:purchasing.receive.overReceive', {
-                        item: row.name,
-                      })
-                    )
-                    return
-                  }
                   if (row.branchUuid === null) {
                     setValidationError(
                       t('operations:purchasing.receive.chooseDestinationFor', {
@@ -490,7 +465,6 @@ export function OrderReceive({
                     branches: [
                       ...new Set(items.map((item) => item.branchUuid)),
                     ].map((uuid) => captureBranchScope(uuid)),
-                    scope,
                     ui: captureBranchScope(selectedBranch?.branch.uuid ?? null),
                   })
                 } catch (caught) {
@@ -557,23 +531,35 @@ export function OrderReceive({
                   </p>
                 )}
               </div>
-              <DialogFooter className='border-t p-4'>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => setDraft(null)}
-                  disabled={save.isPending}
+              <div className='shrink-0 space-y-3 border-t p-4'>
+                <p
+                  id={immutableHintId}
+                  className='text-sm text-muted-foreground'
                 >
-                  {t('operations:common.cancel')}
-                </Button>
-                <Button type='submit' disabled={save.isPending}>
-                  {save.isPending
-                    ? t('operations:purchasing.receive.pending')
-                    : t('operations:purchasing.receive.submit', {
-                        count: selectedCount,
-                      })}
-                </Button>
-              </DialogFooter>
+                  {t('operations:purchasing.receive.immutableHint')}
+                </p>
+                <DialogFooter>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    onClick={() => setDraft(null)}
+                    disabled={save.isPending}
+                  >
+                    {t('operations:common.cancel')}
+                  </Button>
+                  <Button
+                    type='submit'
+                    aria-describedby={immutableHintId}
+                    disabled={save.isPending}
+                  >
+                    {save.isPending
+                      ? t('operations:purchasing.receive.pending')
+                      : t('operations:purchasing.receive.submit', {
+                          count: selectedCount,
+                        })}
+                  </Button>
+                </DialogFooter>
+              </div>
             </form>
           </DialogContent>
         </Dialog>

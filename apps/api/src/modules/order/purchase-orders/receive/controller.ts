@@ -43,17 +43,4 @@ export const receiptsController = new Elysia({
       response: ReceiveModel.list,
       detail: { summary: "List immutable purchase receipt events" },
     },
-  )
-  .post(
-    "/:receiptUuid/reverse",
-    ({ actor, params, body }) =>
-      ReceiveService.reverse(actor, params.uuid, params.receiptUuid, body),
-    {
-      params: ReceiveModel.receiptParams,
-      body: ReceiveModel.reverseBody,
-      response: ReceiveModel.reversed,
-      detail: {
-        summary: "Reverse one purchase receipt with a compensating event",
-      },
-    },
   );

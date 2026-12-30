@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { useOptionalBranch, type BranchContext } from '@/lib/branch-boundary'
 import {
   branchCacheScope,
+  branchCacheScopeFor,
   captureBranchScope,
   isBranchScopeCurrent,
   type CapturedBranchScope,
@@ -19,6 +20,7 @@ import { locale, t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
@@ -26,10 +28,11 @@ import {
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { errorMessage, salesBatchesApi } from './api'
 import { BatchUpload } from './components/batch-upload'
-import { batchStatusLabel, type BatchSummary } from './model'
+import { batchStatusLabel, batchStatusTone, type BatchSummary } from './model'
 
 function batchColumns(
   organizationSlug: string,
@@ -40,7 +43,11 @@ function batchColumns(
       id: 'reference',
       header: t('operations:batches.list.columns.reference'),
       accessorFn: (batch) => batch.reference || batch.referenceInt,
-      cell: ({ getValue }) => String(getValue() ?? ''),
+      cell: ({ getValue }) => (
+        <span className='font-medium text-foreground'>
+          {String(getValue() ?? '')}
+        </span>
+      ),
     },
     ...(companyMode
       ? [
@@ -57,6 +64,7 @@ function batchColumns(
       id: 'businessDate',
       header: t('operations:batches.list.columns.businessDate'),
       accessorFn: (batch) => batch.businessDate,
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? ''),
     },
     {
@@ -69,7 +77,11 @@ function batchColumns(
       id: 'status',
       header: t('operations:batches.list.columns.state'),
       accessorFn: (batch) => batchStatusLabel(batch.status),
-      cell: ({ row }) => batchStatusLabel(row.original.status),
+      cell: ({ row }) => (
+        <StatusBadge tone={batchStatusTone(row.original.status)}>
+          {batchStatusLabel(row.original.status)}
+        </StatusBadge>
+      ),
     },
     {
       id: 'channels',
@@ -81,18 +93,21 @@ function batchColumns(
       id: 'rows',
       header: t('operations:batches.list.columns.rows'),
       accessorFn: (batch) => batch.rowCount,
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? ''),
     },
     {
       id: 'quantity',
       header: t('operations:batches.list.columns.quantity'),
       accessorFn: (batch) => batch.quantityTotal,
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? ''),
     },
     {
       id: 'uploaded',
       header: t('operations:batches.list.columns.uploaded'),
       accessorFn: (batch) => new Date(batch.createdAt).getTime(),
+      meta: { numeric: true },
       cell: ({ row }) =>
         new Date(row.original.createdAt).toLocaleString(locale),
     },
@@ -138,15 +153,7 @@ export function SalesBatchesPage() {
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold'>
-            {t('operations:batches.index.title')}
-          </h1>
-        </div>
-        {branch !== null && !branch.branch.active && (
-          <BranchInactiveNotice branchName={branch.branch.name} />
-        )}
+      <Main className='space-y-8'>
         <SalesBatchDirectory branch={branch} />
       </Main>
     </>
@@ -197,14 +204,16 @@ function SalesBatchDirectory({ branch }: { branch: BranchContext | null }) {
       // the company aggregate. Both that branch list and the company aggregate
       // of the captured organization go stale together; settlement never
       // re-reads the current selection.
-      const branchScope = `${input.captured.organizationScope}::${input.branchUuid}`
-      const companyScope = `${input.captured.organizationScope}::company`
+      const branchScope = branchCacheScopeFor(
+        input.captured.organizationScope,
+        input.branchUuid
+      )
       await Promise.all([
         client.invalidateQueries({
           queryKey: ['sales', branchScope, 'batches'],
         }),
         client.invalidateQueries({
-          queryKey: ['sales', companyScope, 'batches'],
+          queryKey: ['sales', input.captured.companyScope, 'batches'],
         }),
       ])
       if (!isBranchScopeCurrent(input.captured)) return
@@ -227,29 +236,36 @@ function SalesBatchDirectory({ branch }: { branch: BranchContext | null }) {
   const data = batches.data
   return (
     <>
-      <div className='space-y-4'>
-        <div className='flex justify-end'>
-          <Button
-            type='button'
-            disabled={!writable}
-            onClick={() => {
-              upload.reset()
-              setUploadCapture(captureBranchScope(branchUuid))
-            }}
-          >
-            {t('operations:batches.list.upload')}
-          </Button>
-        </div>
+      <div className='space-y-6'>
+        <PageHeader
+          title={t('operations:batches.index.title')}
+          actions={
+            <Button
+              type='button'
+              disabled={!writable}
+              onClick={() => {
+                upload.reset()
+                setUploadCapture(captureBranchScope(branchUuid))
+              }}
+            >
+              {t('operations:batches.list.upload')}
+            </Button>
+          }
+        />
+        {branch !== null && !branch.branch.active && (
+          <BranchInactiveNotice branchName={branch.branch.name} />
+        )}
         {batches.isPending && (
-          <p role='status'>{t('operations:batches.list.loading')}</p>
+          <p role='status' className='text-sm text-muted-foreground'>
+            {t('operations:batches.list.loading')}
+          </p>
         )}
         {batches.isError && (
-          <p role='alert'>
-            {errorMessage(batches.error)}{' '}
-            <Button variant='outline' onClick={() => void batches.refetch()}>
-              {t('operations:common.retry')}
-            </Button>
-          </p>
+          <PageErrorState
+            message={errorMessage(batches.error)}
+            retryLabel={t('operations:common.retry')}
+            onRetry={() => void batches.refetch()}
+          />
         )}
         <SortableDataTable
           data={data?.items ?? []}

@@ -8,7 +8,6 @@ import {
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
 import { t } from '@/lib/i18n'
-import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -29,6 +28,7 @@ import {
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { FieldInput } from '@/components/field-input'
 import { errorMessage, purchasingApi } from '../api'
+import { invalidatePurchaseMutationCaches } from '../cache'
 import {
   PurchasingModel,
   type ExtraInput,
@@ -38,14 +38,12 @@ import {
 
 function PurchaseExtraForm({
   version,
-  systemCurrency,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
   version: number
-  systemCurrency: string | null
   pending: boolean
   error: unknown
   onClose: () => void
@@ -74,7 +72,7 @@ function PurchaseExtraForm({
           </DialogTitle>
           <DialogDescription>
             {t('operations:purchasing.extras.createDescription', {
-              currency: systemCurrency ?? t('operations:common.notConfigured'),
+              currency: 'TRY',
             })}
           </DialogDescription>
         </DialogHeader>
@@ -119,9 +117,7 @@ function PurchaseExtraForm({
                 field={{
                   name: 'price',
                   label: t('operations:purchasing.extras.price', {
-                    currency:
-                      systemCurrency ??
-                      t('operations:purchasing.systemCurrency'),
+                    currency: 'TRY',
                   }),
                 }}
               />
@@ -154,7 +150,6 @@ function PurchaseExtraForm({
 export function OrderExtras({
   order,
   extras,
-  systemCurrency,
   pending,
   error,
   editable,
@@ -162,7 +157,6 @@ export function OrderExtras({
 }: {
   order: PurchaseOrder
   extras: PurchaseExtra[]
-  systemCurrency: string | null
   pending: boolean
   error: unknown
   editable: boolean
@@ -173,15 +167,11 @@ export function OrderExtras({
   const [adding, setAdding] = useState(false)
   const [removeExtra, setRemoveExtra] = useState<PurchaseExtra | null>(null)
   const save = useMutation({
-    mutationFn: (input: {
-      body: ExtraInput
-      scope: string
-      ui: CapturedBranchScope
-    }) => purchasingApi.addExtra(order.uuid, input.body),
+    mutationFn: (input: { body: ExtraInput; ui: CapturedBranchScope }) =>
+      purchasingApi.addExtra(order.uuid, input.body),
     onSuccess: async (_extra, input) => {
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
       // The extra-line write refreshes the finance reservation of the order.
-      await client.invalidateQueries({ queryKey: ['finance', input.scope] })
+      await invalidatePurchaseMutationCaches(client, input.ui)
       if (!isBranchScopeCurrent(input.ui)) return
       setAdding(false)
       toast.success(t('operations:purchasing.extras.added'))
@@ -191,16 +181,11 @@ export function OrderExtras({
     },
   })
   const remove = useMutation({
-    mutationFn: (input: {
-      extra: PurchaseExtra
-      scope: string
-      ui: CapturedBranchScope
-    }) =>
+    mutationFn: (input: { extra: PurchaseExtra; ui: CapturedBranchScope }) =>
       purchasingApi.removeExtra(order.uuid, input.extra.uuid, order.version),
     onSuccess: async (_result, input) => {
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
       // The extra-line write refreshes the finance reservation of the order.
-      await client.invalidateQueries({ queryKey: ['finance', input.scope] })
+      await invalidatePurchaseMutationCaches(client, input.ui)
       if (!isBranchScopeCurrent(input.ui)) return
       setRemoveExtra(null)
       toast.success(t('operations:purchasing.extras.deleted'))
@@ -256,12 +241,7 @@ export function OrderExtras({
               <TableCell>{line.description || '—'}</TableCell>
               <TableCell>{line.quantity}</TableCell>
               <TableCell>
-                {line.price == null
-                  ? '—'
-                  : `${line.price} ${
-                      line.currencyCode ??
-                      t('operations:common.unknownCurrency')
-                    }`}
+                {line.price == null ? '—' : `${line.price} TRY`}
               </TableCell>
               <TableCell>
                 {editable && (
@@ -289,14 +269,12 @@ export function OrderExtras({
       {editable && adding && (
         <PurchaseExtraForm
           version={order.version}
-          systemCurrency={systemCurrency}
           pending={save.isPending}
           error={save.error}
           onClose={() => setAdding(false)}
           onSubmit={(body) =>
             save.mutate({
               body,
-              scope: organizationCacheScope(),
               ui: captureBranchScope(selectedBranch?.branch.uuid ?? null),
             })
           }
@@ -317,7 +295,6 @@ export function OrderExtras({
           if (removeExtra === null || !editable) return
           remove.mutate({
             extra: removeExtra,
-            scope: organizationCacheScope(),
             ui: captureBranchScope(selectedBranch?.branch.uuid ?? null),
           })
         }}

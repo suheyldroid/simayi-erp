@@ -184,7 +184,6 @@ function ItemFormSheet({
                 categoryUuid: categoryUuid ?? '',
                 ...(unitChanged ? { unitUuid: chosenUnitUuid } : {}),
                 ipn: String(form.get('ipn') ?? ''),
-                defaultExpiry: Number(form.get('defaultExpiry') ?? 0),
                 active: form.has('active'),
                 ...(editing && source ? { version: source.version } : {}),
               })
@@ -259,15 +258,6 @@ function ItemFormSheet({
                   {t('catalog:items.form.unitInactive')}
                 </p>
               )}
-              <FieldInput
-                field={{
-                  name: 'defaultExpiry',
-                  label: t('catalog:items.form.defaultExpiryLabel'),
-                  type: 'number',
-                  min: 0,
-                }}
-                value={source ? String(source.defaultExpiry) : '0'}
-              />
             </div>
             <ImageInput
               image={image}

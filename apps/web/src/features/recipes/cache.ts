@@ -1,5 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { CapturedBranchScope } from '@/lib/branch-scope'
+import {
+  organizationScopePrefix,
+  type CapturedBranchScope,
+} from '@/lib/branch-scope'
+import { invalidateFinanceEntryCaches } from '@/features/finance/cache'
 
 type Client = Pick<QueryClient, 'invalidateQueries'>
 
@@ -12,23 +16,18 @@ function scopeBelongsToCompany(queryKey: readonly unknown[], prefix: string) {
 /**
  * Invalidate the caches a branch recipe mutation changes: the branch catalog
  * and detail, sale pickers, batch previews, the company aggregate index (which
- * lists every branch's local recipes) and the company finance projection
- * (pricing a recipe captures the company currency).
+ * lists every branch's local recipes) and the company finance projection.
  */
 async function invalidateRecipeData(
   client: Client,
-  organizationScope: string,
-  scopeKey: string
+  captured: CapturedBranchScope
 ) {
-  // Company aggregate key of the same organization; built from the captured
-  // organization scope, never from the ambient organization at settlement.
-  const companyScope = `${organizationScope}::company`
   await Promise.all([
-    client.invalidateQueries({ queryKey: ['recipe', scopeKey] }),
-    client.invalidateQueries({ queryKey: ['recipe', companyScope] }),
-    client.invalidateQueries({ queryKey: ['sales', scopeKey] }),
-    client.invalidateQueries({ queryKey: ['sales', companyScope] }),
-    client.invalidateQueries({ queryKey: ['finance', organizationScope] }),
+    client.invalidateQueries({ queryKey: ['recipe', captured.scope] }),
+    client.invalidateQueries({ queryKey: ['recipe', captured.companyScope] }),
+    client.invalidateQueries({ queryKey: ['sales', captured.scope] }),
+    client.invalidateQueries({ queryKey: ['sales', captured.companyScope] }),
+    invalidateFinanceEntryCaches(client, captured),
   ])
 }
 
@@ -42,7 +41,7 @@ export async function invalidateCompanyRecipeData(
   client: Client,
   organizationScope: string
 ) {
-  const prefix = `${organizationScope}::`
+  const prefix = organizationScopePrefix(organizationScope)
   await Promise.all([
     client.invalidateQueries({
       predicate: (query) =>
@@ -66,10 +65,5 @@ export async function invalidateCapturedRecipeData(
 ) {
   if (captured.branchUuid === null)
     await invalidateCompanyRecipeData(client, captured.organizationScope)
-  else
-    await invalidateRecipeData(
-      client,
-      captured.organizationScope,
-      captured.scope
-    )
+  else await invalidateRecipeData(client, captured)
 }

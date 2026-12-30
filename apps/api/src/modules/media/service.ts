@@ -65,6 +65,10 @@ const imageReferencePrefixes: Record<ImagePurpose, string> = {
 const workbookContentType =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
+const invoiceDocumentContentType = "application/pdf";
+const invoiceDocumentMaxBytes = 8 * 1024 * 1024;
+const pdfSignature = new TextEncoder().encode("%PDF-");
+
 /** The public wire reference stored in `Item.image` / `Supplier.image`. */
 function imageReference(
   purpose: ImagePurpose,
@@ -87,6 +91,10 @@ function imageReferenceParts(
 /** Internal binding label of one sales workbook. */
 function workbookReference(batchUuid: string): string {
   return `sales-batch:${batchUuid}`;
+}
+
+function invoiceDocumentReference(invoiceUuid: string): string {
+  return `invoice:${invoiceUuid}`;
 }
 
 /** Keeps only a safe basename for stored metadata; the disk key never uses it. */
@@ -149,7 +157,7 @@ async function requireMembership(
 type LogoRow = {
   purpose: string;
   status: number;
-  uploaderId: string | null;
+  createdById: string | null;
   organizationId: string | null;
   expiresAt: Date | null;
 };
@@ -161,7 +169,7 @@ function claimableTemporary(row: LogoRow | null, userId: string): boolean {
     row.purpose === mediaPurpose.organizationLogo &&
     row.status === mediaStatus.temporary &&
     row.organizationId === null &&
-    row.uploaderId === userId &&
+    row.createdById === userId &&
     row.expiresAt !== null &&
     row.expiresAt.getTime() > Date.now()
   );
@@ -197,7 +205,7 @@ export abstract class MediaFilesService {
         byteSize: image.bytes.length,
         purpose: mediaPurpose.organizationLogo,
         status: mediaStatus.temporary,
-        uploaderId: userId,
+        createdById: userId,
         organizationId: null,
         reference: null,
         expiresAt: new Date(Date.now() + temporaryLifetimeMs),
@@ -229,7 +237,7 @@ export abstract class MediaFilesService {
         byteSize: image.bytes.length,
         purpose: mediaPurpose.userAvatar,
         status: mediaStatus.temporary,
-        uploaderId: userId,
+        createdById: userId,
         organizationId: null,
         reference: null,
         expiresAt: new Date(Date.now() + temporaryLifetimeMs),
@@ -280,7 +288,7 @@ export abstract class MediaFilesService {
         byteSize: input.image.bytes.length,
         purpose: mediaPurpose.organizationLogo,
         status: mediaStatus.temporary,
-        uploaderId: null,
+        createdById: null,
         organizationId: null,
         reference: null,
         expiresAt: new Date(Date.now() + temporaryLifetimeMs),
@@ -297,7 +305,7 @@ export abstract class MediaFilesService {
       uuid,
       purpose: mediaPurpose.organizationLogo,
       organizationId: null,
-      uploaderId: null,
+      createdById: null,
     });
   }
 
@@ -310,7 +318,7 @@ export abstract class MediaFilesService {
       uuid,
       purpose: mediaPurpose.salesWorkbook,
       organizationId: actor.organizationId,
-      uploaderId: actor.userId,
+      createdById: actor.userId,
     });
   }
 
@@ -319,14 +327,14 @@ export abstract class MediaFilesService {
     uuid: string;
     purpose: MediaPurpose;
     organizationId: string | null;
-    uploaderId: string | null;
+    createdById: string | null;
   }): Promise<void> {
     await prisma.mediaFile.updateMany({
       where: {
         uuid: input.uuid,
         purpose: input.purpose,
         organizationId: input.organizationId,
-        uploaderId: input.uploaderId,
+        createdById: input.createdById,
         status: mediaStatus.temporary,
         reference: null,
       },
@@ -410,7 +418,7 @@ export abstract class MediaFilesService {
         select: {
           purpose: true,
           status: true,
-          uploaderId: true,
+          createdById: true,
           organizationId: true,
           expiresAt: true,
         },
@@ -419,7 +427,7 @@ export abstract class MediaFilesService {
         row !== null &&
         row.purpose === mediaPurpose.userAvatar &&
         row.organizationId === null &&
-        row.uploaderId === targetId &&
+        row.createdById === targetId &&
         (row.status === mediaStatus.attached ||
           (row.status === mediaStatus.temporary &&
             row.expiresAt !== null &&
@@ -459,7 +467,7 @@ export abstract class MediaFilesService {
         byteSize: image.bytes.length,
         purpose,
         status: mediaStatus.temporary,
-        uploaderId: actor.userId,
+        createdById: actor.userId,
         organizationId: actor.organizationId,
         reference: null,
         expiresAt: new Date(Date.now() + temporaryLifetimeMs),
@@ -502,7 +510,7 @@ export abstract class MediaFilesService {
     if (parts === null) throw invalidImage();
     await MediaFilesService.claim(db, {
       organizationId: actor.organizationId,
-      uploaderId: actor.userId,
+      createdById: actor.userId,
       purpose,
       uuid: parts.uuid,
       reference: MediaFilesService.imageBinding(purpose, targetUuid),
@@ -554,7 +562,7 @@ export abstract class MediaFilesService {
         storageKey: true,
         contentType: true,
         status: true,
-        uploaderId: true,
+        createdById: true,
         expiresAt: true,
       },
     });
@@ -567,7 +575,7 @@ export abstract class MediaFilesService {
     if (file.status === mediaStatus.attached) return located(file);
     if (
       file.status === mediaStatus.temporary &&
-      file.uploaderId === actor.userId &&
+      file.createdById === actor.userId &&
       file.expiresAt !== null &&
       file.expiresAt.getTime() > Date.now()
     )
@@ -597,7 +605,7 @@ export abstract class MediaFilesService {
         byteSize: bytes.length,
         purpose: mediaPurpose.salesWorkbook,
         status: mediaStatus.temporary,
-        uploaderId: actor.userId,
+        createdById: actor.userId,
         organizationId: actor.organizationId,
         reference: null,
         expiresAt: new Date(Date.now() + temporaryLifetimeMs),
@@ -621,7 +629,7 @@ export abstract class MediaFilesService {
   ): Promise<void> {
     await MediaFilesService.claim(db, {
       organizationId: actor.organizationId,
-      uploaderId: actor.userId,
+      createdById: actor.userId,
       purpose: mediaPurpose.salesWorkbook,
       uuid: mediaUuid,
       reference: workbookReference(batchUuid),
@@ -669,6 +677,106 @@ export abstract class MediaFilesService {
     }
   }
 
+  static async storeTemporaryInvoiceDocument(
+    actor: TenantActor,
+    file: File,
+  ): Promise<Pick<MediaFilesModel["file"], "uuid" | "originalName">> {
+    if (file.size === 0)
+      throw new createError.BadRequest(
+        "The selected invoice document is empty",
+      );
+    if (file.size > invoiceDocumentMaxBytes)
+      throw new createError.PayloadTooLarge(
+        "Invoice documents must be 8 MiB or smaller",
+      );
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!pdfSignature.every((byte, index) => bytes[index] === byte))
+      throw new createError.UnsupportedMediaType(
+        "Invoice documents must be PDFs",
+      );
+
+    const uuid = randomUUID();
+    const name = storedOriginalName(file.name, "invoice.pdf");
+    const originalName = /\.pdf$/i.test(name)
+      ? name
+      : `${name.slice(0, 251)}.pdf`;
+    await MediaFilesService.persistImage(
+      {
+        uuid,
+        storageKey: `${mediaPurpose.invoiceDocument}/${uuid}.pdf`,
+        originalName,
+        contentType: invoiceDocumentContentType,
+        byteSize: bytes.length,
+        purpose: mediaPurpose.invoiceDocument,
+        status: mediaStatus.temporary,
+        createdById: actor.userId,
+        organizationId: actor.organizationId,
+        reference: null,
+        expiresAt: new Date(Date.now() + temporaryLifetimeMs),
+        claimedAt: null,
+      },
+      bytes,
+    );
+    return { uuid, originalName };
+  }
+
+  static async claimInvoiceDocument(
+    db: Database,
+    actor: TenantActor,
+    mediaUuid: string,
+    invoiceUuid: string,
+  ): Promise<number> {
+    return MediaFilesService.claim(db, {
+      organizationId: actor.organizationId,
+      createdById: actor.userId,
+      purpose: mediaPurpose.invoiceDocument,
+      uuid: mediaUuid,
+      reference: invoiceDocumentReference(invoiceUuid),
+      contentType: invoiceDocumentContentType,
+      storageKeySuffix: ".pdf",
+    });
+  }
+
+  static async releaseInvoiceDocument(
+    db: Database,
+    organizationId: string,
+    invoiceUuid: string,
+  ): Promise<void> {
+    await MediaFilesService.release(
+      db,
+      organizationId,
+      mediaPurpose.invoiceDocument,
+      invoiceDocumentReference(invoiceUuid),
+    );
+  }
+
+  static async readInvoiceDocument(
+    organizationId: string,
+    invoiceUuid: string,
+  ): Promise<{ bytes: Uint8Array; originalName: string }> {
+    const file = await prisma.mediaFile.findFirst({
+      where: {
+        organizationId,
+        purpose: mediaPurpose.invoiceDocument,
+        reference: invoiceDocumentReference(invoiceUuid),
+        status: mediaStatus.attached,
+      },
+      select: { storageKey: true, originalName: true },
+    });
+    if (file === null)
+      throw new createError.NotFound("The stored invoice document is missing");
+    try {
+      const bytes = await MediaService.read(file.storageKey);
+      return { bytes, originalName: file.originalName };
+    } catch (error) {
+      if (isMissingFile(error))
+        throw new createError.NotFound(
+          "The stored invoice document is missing",
+        );
+      throw error;
+    }
+  }
+
   /**
    * Operational import of an already stored, externally verified file. The
    * caller supplies the public identity and private key of an existing file;
@@ -694,7 +802,7 @@ export abstract class MediaFilesService {
         purpose: input.purpose,
         status: mediaStatus.attached,
         organizationId: input.organizationId,
-        uploaderId: null,
+        createdById: null,
         reference: input.reference,
         expiresAt: null,
         claimedAt: new Date(),
@@ -724,7 +832,7 @@ export abstract class MediaFilesService {
         contentType: true,
         status: true,
         organizationId: true,
-        uploaderId: true,
+        createdById: true,
         expiresAt: true,
       },
     });
@@ -736,7 +844,7 @@ export abstract class MediaFilesService {
     if (
       file.status === mediaStatus.temporary &&
       file.organizationId === null &&
-      file.uploaderId === userId &&
+      file.createdById === userId &&
       file.expiresAt !== null &&
       file.expiresAt.getTime() > Date.now()
     )
@@ -767,7 +875,7 @@ export abstract class MediaFilesService {
         storageKey: true,
         contentType: true,
         status: true,
-        uploaderId: true,
+        createdById: true,
         expiresAt: true,
       },
     });
@@ -776,7 +884,7 @@ export abstract class MediaFilesService {
     if (
       file.expiresAt !== null &&
       file.expiresAt.getTime() > Date.now() &&
-      (file.uploaderId === userId || platformAdministrator)
+      (file.createdById === userId || platformAdministrator)
     )
       return located(file);
     throw new createError.NotFound("Media file was not found");
@@ -794,7 +902,7 @@ export abstract class MediaFilesService {
     const file = await prisma.mediaFile.findFirst({
       where: {
         uuid,
-        uploaderId: userId,
+        createdById: userId,
         purpose: mediaPurpose.organizationLogo,
         organizationId: null,
         status: mediaStatus.temporary,
@@ -885,25 +993,28 @@ export abstract class MediaFilesService {
     db: Database,
     input: {
       organizationId: string;
-      uploaderId: string;
+      createdById: string;
       purpose: MediaPurpose;
       uuid: string;
       reference: string;
       contentType: string;
       storageKeySuffix: string;
     },
-  ): Promise<void> {
+  ): Promise<number> {
     const now = new Date();
-    const claimed = await db.mediaFile.updateMany({
+    const identity = {
+      uuid: input.uuid,
+      organizationId: input.organizationId,
+      purpose: input.purpose,
+      contentType: input.contentType,
+      storageKey: { endsWith: input.storageKeySuffix },
+    };
+    const [claimed] = await db.mediaFile.updateManyAndReturn({
       where: {
-        uuid: input.uuid,
-        organizationId: input.organizationId,
-        uploaderId: input.uploaderId,
-        purpose: input.purpose,
+        ...identity,
+        createdById: input.createdById,
         status: mediaStatus.temporary,
         expiresAt: { gt: now },
-        contentType: input.contentType,
-        storageKey: { endsWith: input.storageKeySuffix },
       },
       data: {
         status: mediaStatus.attached,
@@ -911,29 +1022,18 @@ export abstract class MediaFilesService {
         claimedAt: now,
         expiresAt: null,
       },
+      select: { id: true },
     });
-    if (claimed.count > 0) return;
-    const existing = await db.mediaFile.findUnique({
-      where: { uuid: input.uuid },
-      select: {
-        purpose: true,
-        status: true,
-        organizationId: true,
-        reference: true,
-        contentType: true,
-        storageKey: true,
+    if (claimed) return claimed.id;
+    const existing = await db.mediaFile.findFirst({
+      where: {
+        ...identity,
+        status: mediaStatus.attached,
+        reference: input.reference,
       },
+      select: { id: true },
     });
-    if (
-      existing !== null &&
-      existing.purpose === input.purpose &&
-      existing.status === mediaStatus.attached &&
-      existing.organizationId === input.organizationId &&
-      existing.reference === input.reference &&
-      existing.contentType === input.contentType &&
-      existing.storageKey.endsWith(input.storageKeySuffix)
-    )
-      return;
+    if (existing) return existing.id;
     throw new createError.BadRequest(
       "The file must be an uploaded temporary file of this organization",
     );
@@ -968,7 +1068,7 @@ export abstract class MediaFilesService {
       select: {
         purpose: true,
         status: true,
-        uploaderId: true,
+        createdById: true,
         organizationId: true,
         expiresAt: true,
       },
@@ -1040,7 +1140,7 @@ export abstract class MediaFilesService {
       byteSize: number;
       purpose: MediaPurpose;
       status: number;
-      uploaderId: string | null;
+      createdById: string | null;
       organizationId: string | null;
       reference: string | null;
       expiresAt: Date | null;

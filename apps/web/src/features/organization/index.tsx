@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { sessionQuery } from '@/lib/auth'
 import { locale, t } from '@/lib/i18n'
-import { Button } from '@/components/ui/button'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { MembershipOrganizationsTable } from './membership-list'
 import { useOrganizationMemberships } from './membership-query'
@@ -39,32 +39,24 @@ export function Organizations() {
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold'>
-            {t('global:organizations.title')}
-          </h1>
-          <p className='text-muted-foreground'>
-            {t('global:organizations.description')}
-          </p>
-        </div>
+      <Main className='space-y-8'>
+        <PageHeader
+          title={t('global:organizations.title')}
+          description={t('global:organizations.description')}
+          actions={<CreateOrganizationSheet />}
+        />
         <section className='space-y-4'>
-          <div className='flex flex-wrap items-center justify-end gap-3'>
-            <CreateOrganizationSheet />
-          </div>
           {organizations.isPending ? (
-            <p role='status'>{t('global:organizations.loading')}</p>
+            <p role='status' className='text-sm text-muted-foreground'>
+              {t('global:organizations.loading')}
+            </p>
           ) : null}
           {organizations.isError ? (
-            <p role='alert'>
-              {t('global:organizations.loadFailed')}{' '}
-              <Button
-                variant='outline'
-                onClick={() => void organizations.refetch()}
-              >
-                {t('global:shared.retry')}
-              </Button>
-            </p>
+            <PageErrorState
+              message={t('global:organizations.loadFailed')}
+              retryLabel={t('global:shared.retry')}
+              onRetry={() => void organizations.refetch()}
+            />
           ) : null}
           <p className='text-sm text-muted-foreground'>
             {t('global:organizations.detailsHint')}

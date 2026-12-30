@@ -9,7 +9,7 @@ type ServerTemplate = {
 
 /**
  * Anchored English templates the API builds from data. Captures are inserted
- * verbatim: names, UUIDs, worksheet names, currency codes and decimal amounts
+ * verbatim: names, UUIDs, worksheet names and decimal amounts
  * are never parsed, reformatted or rounded. Longer templates that share a
  * prefix come first so a generic pattern cannot swallow a specific message.
  */
@@ -124,33 +124,9 @@ const templates: readonly ServerTemplate[] = [
     args: ['name'],
   },
   {
-    pattern:
-      /^Recipe ([\s\S]+) is priced in ([A-Z]{3}), but this organization records money in ([A-Z]{3})$/,
-    key: 'recipePriceCurrencyOrg',
-    args: ['name', 'recipeCurrency', 'financeCurrency'],
-  },
-  {
-    pattern:
-      /^This organization records money in ([A-Z]{3}), but the fixed system currency is ([A-Z]{3}); new monetary entries cannot mix currencies\. Reconcile the recorded finance history before recording new money\.$/,
-    key: 'financeCurrencyFixedConflict',
-    args: ['recorded', 'fixed'],
-  },
-  {
-    pattern:
-      /^This sale is recorded in ([A-Z]{3}), but this organization records money in ([A-Z]{3})$/,
-    key: 'saleCurrencyMismatch',
-    args: ['saleCurrency', 'financeCurrency'],
-  },
-  {
     pattern: /^The receipt exceeds the outstanding amount of ([\s\S]+)$/,
     key: 'receiptExceedsOutstanding',
     args: ['amount'],
-  },
-  {
-    pattern:
-      /^This purchase order is in ([A-Z]{3}), but this organization records money in ([A-Z]{3})$/,
-    key: 'purchaseCurrencyMismatch',
-    args: ['orderCurrency', 'financeCurrency'],
   },
   {
     pattern: /^Channel ([\s\S]+) is not mapped$/,
@@ -171,24 +147,6 @@ const templates: readonly ServerTemplate[] = [
     pattern: /^Recipe ([\s\S]+) has no selling price$/,
     key: 'recipeUnpriced',
     args: ['recipe'],
-  },
-  {
-    pattern:
-      /^Recipe ([\s\S]+) is priced in ([A-Z]{3}), but this batch records money in ([A-Z]{3})$/,
-    key: 'recipePriceCurrencyBatch',
-    args: ['recipe', 'priceCurrency', 'currency'],
-  },
-  {
-    pattern:
-      /^The system currency ([A-Z]{3}) is not an active ISO 4217 code; no sales can be recorded in it$/,
-    key: 'financeCurrencyInactive',
-    args: ['currency'],
-  },
-  {
-    pattern:
-      /^This organization records money in ([A-Z]{3}), but the fixed system currency is ([A-Z]{3}); new sales cannot mix currencies$/,
-    key: 'financeCurrencyConflict',
-    args: ['financeCurrency', 'currency'],
   },
   {
     pattern: /^Quantity ([\s\S]+) is not a whole number$/,

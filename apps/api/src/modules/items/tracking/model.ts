@@ -8,9 +8,9 @@ import { pageQuery, resourceParams, resourceUuid } from "@/lib/dto";
 export const trackingSelect = {
   uuid: true,
   trackingType: true,
-  date: true,
+  createdAt: true,
   notes: true,
-  userId: true,
+  createdById: true,
   deltas: true,
   quantityBefore: true,
   quantityAfter: true,
@@ -24,9 +24,9 @@ export type TrackingRecord = Prisma.ItemTrackingGetPayload<{
 
 const entryBase = t.Pick(ItemTrackingPlain, [
   "trackingType",
-  "date",
+  "createdAt",
   "notes",
-  "userId",
+  "createdById",
 ]);
 
 const entry = t.Object(

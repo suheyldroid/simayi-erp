@@ -3,7 +3,6 @@ import createError from "http-errors";
 import { prisma } from "@/lib/prisma";
 import type { TenantActor } from "@/lib/tenant";
 import { ItemStockService } from "../../../items/stock/service";
-import { SystemPreferencesService } from "../../../system-preferences/service";
 import { OrderService } from "../../service";
 import { PurchaseOrdersService } from "../service";
 import { LinesFormatter } from "./formatter";
@@ -22,9 +21,13 @@ export abstract class LinesService {
   ): Promise<{ id: number; unitCode: string }> {
     const row = await db.part.findFirst({
       where: { organizationId, uuid },
-      select: { id: true, unit: { select: { code: true } } },
+      select: { id: true, active: true, unit: { select: { code: true } } },
     });
     if (!row) throw new createError.NotFound("Item was not found");
+    if (!row.active)
+      throw new createError.UnprocessableEntity(
+        "An inactive item cannot be added to a purchase order",
+      );
     if (!row.unit)
       throw new createError.UnprocessableEntity(
         "Assign a unit to this item before adding it to a purchase order",
@@ -83,14 +86,12 @@ export abstract class LinesService {
             ? null
             : OrderService.money(body.purchasePrice);
         const numbered = OrderService.lineNumber(body.line);
-        const currencyCode = await SystemPreferencesService.requireCurrency(db);
         const created = await db.purchaseOrderLineItem.create({
           data: {
             organizationId,
             orderId: order.id,
             itemId: item.id,
             unitCode: item.unitCode,
-            currencyCode,
             quantity,
             received: 0,
             discount: OrderService.discount(body.discount),
@@ -104,7 +105,6 @@ export abstract class LinesService {
           },
           select: lineSelect,
         });
-        await PurchaseOrdersService.recalculate(db, actor, order.id);
         return LinesFormatter.toLine(created, order.uuid);
       },
     );
@@ -135,20 +135,19 @@ export abstract class LinesService {
         // input before change detection and reuse it for the same-org lookup.
         const requestedItemUuid =
           body.itemUuid === undefined ? undefined : body.itemUuid.toLowerCase();
-        if (
+        const itemChanged =
           requestedItemUuid !== undefined &&
-          requestedItemUuid !== (existing.item?.uuid ?? null) &&
-          existing.received.gt(0)
+          requestedItemUuid !== (existing.item?.uuid ?? null);
+        if (
+          itemChanged &&
+          (existing.received.gt(0) || existing._count.receipts > 0)
         )
           throw new createError.UnprocessableEntity(
-            "Received lines cannot change item",
+            "Lines with receipt history cannot change item",
           );
         const itemUuid = requestedItemUuid ?? existing.item?.uuid ?? null;
         if (itemUuid == null)
           throw new createError.UnprocessableEntity("Line has no item");
-        const itemChanged =
-          requestedItemUuid !== undefined &&
-          requestedItemUuid !== (existing.item?.uuid ?? null);
         const item = itemChanged
           ? await LinesService.item(db, organizationId, itemUuid)
           : null;
@@ -156,7 +155,11 @@ export abstract class LinesService {
           body.quantity === undefined
             ? existing.quantity
             : OrderService.quantity(body.quantity);
-        if (quantity.lt(existing.received))
+        if (
+          body.quantity !== undefined &&
+          !quantity.equals(existing.quantity) &&
+          quantity.lt(existing.received)
+        )
           throw new createError.UnprocessableEntity(
             "Quantity cannot be lower than the received quantity",
           );
@@ -166,17 +169,6 @@ export abstract class LinesService {
             : body.purchasePrice === null
               ? null
               : OrderService.money(body.purchasePrice);
-        // A newly written price is denominated in the fixed system currency.
-        // Quantity, note and discount edits keep the stored snapshot untouched,
-        // and an echoed equal amount is not a new price.
-        const currencyCode =
-          body.purchasePrice === undefined ||
-          body.purchasePrice === null ||
-          (existing.purchasePrice !== null &&
-            purchasePrice !== null &&
-            purchasePrice.equals(existing.purchasePrice))
-            ? null
-            : await SystemPreferencesService.requireCurrency(db);
         const numbered =
           body.line === undefined ? null : OrderService.lineNumber(body.line);
         const saved = await db.purchaseOrderLineItem.update({
@@ -194,7 +186,6 @@ export abstract class LinesService {
                 }),
             quantity,
             purchasePrice,
-            ...(currencyCode === null ? {} : { currencyCode }),
             ...(body.discount === undefined
               ? {}
               : { discount: OrderService.discount(body.discount) }),
@@ -212,7 +203,6 @@ export abstract class LinesService {
           },
           select: lineSelect,
         });
-        await PurchaseOrdersService.recalculate(db, actor, order.id);
         return LinesFormatter.toLine(saved, order.uuid);
       },
     );
@@ -240,8 +230,6 @@ export abstract class LinesService {
           throw new createError.UnprocessableEntity(
             "Received lines cannot be deleted",
           );
-        // A fully reversed line has zero received quantity but immutable
-        // receipt events still reference it; reject before the FK does.
         const receipts = await db.purchaseReceipt.count({
           where: { organizationId, lineId: existing.id },
         });
@@ -254,7 +242,6 @@ export abstract class LinesService {
             organizationId_id: { organizationId, id: existing.id },
           },
         });
-        await PurchaseOrdersService.recalculate(db, actor, order.id);
         return { success: true as const };
       },
     );

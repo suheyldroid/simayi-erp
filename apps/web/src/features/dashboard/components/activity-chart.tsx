@@ -62,9 +62,9 @@ export function ActivityChart({
   })
 
   return (
-    <Card className='rounded-md shadow-none'>
-      <CardHeader className='gap-1'>
-        <CardTitle id={titleId} className='text-base'>
+    <Card className='border-border-subtle shadow-none'>
+      <CardHeader className='gap-1.5'>
+        <CardTitle id={titleId} className='text-base font-semibold'>
           {title}
         </CardTitle>
         <CardDescription id={descriptionId}>{description}</CardDescription>
@@ -73,7 +73,7 @@ export function ActivityChart({
         <figure
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className='space-y-3'
+          className='space-y-4'
         >
           {hasActivity ? (
             <>
@@ -82,7 +82,7 @@ export function ActivityChart({
                   <li key={entry.key} className='flex items-center gap-1.5'>
                     <span
                       aria-hidden='true'
-                      className='size-2.5 shrink-0 rounded-sm'
+                      className='size-2.5 shrink-0'
                       style={{ backgroundColor: entry.color }}
                     />
                     {entry.label}
@@ -97,7 +97,10 @@ export function ActivityChart({
                   barGap={2}
                   margin={{ top: 8, right: 10, bottom: 0, left: 0 }}
                 >
-                  <CartesianGrid vertical={false} stroke='var(--border)' />
+                  <CartesianGrid
+                    vertical={false}
+                    stroke='var(--border-subtle)'
+                  />
                   <XAxis
                     dataKey='month'
                     tickLine={false}
@@ -131,7 +134,7 @@ export function ActivityChart({
                       dataKey={entry.key}
                       name={entry.label}
                       fill={entry.color}
-                      radius={[2, 2, 0, 0]}
+                      radius={[0, 0, 0, 0]}
                       isAnimationActive={false}
                     />
                   ))}

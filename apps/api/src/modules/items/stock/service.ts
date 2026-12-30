@@ -242,7 +242,7 @@ export abstract class ItemStockService {
         branchId: scope.branchId,
         itemId,
         trackingType,
-        userId: scope.userId,
+        createdById: scope.userId,
         notes: ItemStockService.notes(options.notes),
         deltas: options.deltas,
         quantityBefore: before,

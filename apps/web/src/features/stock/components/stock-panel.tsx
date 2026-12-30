@@ -2,6 +2,15 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { BranchInactiveNotice } from '@/components/layout/branch-gate'
+import {
+  MetricStrip,
+  MetricTile,
+  PageEmptyState,
+  PageErrorState,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { errorMessage, stockApi } from '../api'
 import { branchStockBalanceKey } from '../cache'
 import { ItemStockActions } from './stock-actions'
@@ -28,14 +37,10 @@ export function ItemStockPanel({
   const [editingMinimum, setEditingMinimum] = useState(false)
   if (branch === null)
     return (
-      <section className='space-y-1 rounded-md border border-border p-4'>
-        <p className='text-sm font-medium'>
-          {t('catalog:stock.panel.noBranchTitle')}
-        </p>
-        <p className='text-sm text-muted-foreground'>
-          {t('catalog:stock.panel.noBranchDescription')}
-        </p>
-      </section>
+      <PageEmptyState
+        title={t('catalog:stock.panel.noBranchTitle')}
+        description={t('catalog:stock.panel.noBranchDescription')}
+      />
     )
   return (
     <BranchStockPanel
@@ -66,74 +71,89 @@ function BranchStockPanel({
   })
   const record = balance.data
   return (
-    <div className='space-y-4'>
-      <section className='space-y-1 rounded-md border border-border p-4'>
-        <div className='flex flex-wrap items-start justify-between gap-2'>
-          <div className='space-y-1'>
-            <p className='text-sm text-muted-foreground'>
-              {t('catalog:stock.panel.currentStock', { branch: branch.name })}
-              {branch.active
-                ? ''
-                : t('catalog:stock.panel.inactiveBranchSuffix')}
-            </p>
-            {record ? (
-              <>
-                <p className='text-2xl font-semibold'>
-                  {record.stock}
-                  {record.units
-                    ? ` ${record.units}`
-                    : t('catalog:stock.panel.unitUnresolvedSuffix')}
-                </p>
-                <p className='text-sm text-muted-foreground'>
-                  {t('catalog:stock.panel.minimumLine', {
-                    minimum: record.minimumStock,
-                    version: record.version,
+    <div className='space-y-8'>
+      {!branch.active && <BranchInactiveNotice branchName={branch.name} />}
+      {balance.isError && (
+        <PageErrorState
+          message={errorMessage(balance.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void balance.refetch()}
+        />
+      )}
+      {record ? (
+        <MetricStrip columns={2}>
+          <MetricTile
+            emphasis
+            label={
+              <span className='inline-flex items-center gap-2'>
+                <span>
+                  {t('catalog:stock.panel.currentStock', {
+                    branch: branch.name,
                   })}
-                </p>
-                {record.belowMinimum && (
-                  <p className='text-sm text-destructive'>
+                  {branch.active
+                    ? ''
+                    : t('catalog:stock.panel.inactiveBranchSuffix')}
+                </span>
+                {record.belowMinimum ? (
+                  <StatusBadge tone='destructive'>
                     {t('catalog:stock.panel.belowMinimum')}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p role='status'>
-                {balance.isError
-                  ? t('catalog:stock.panel.balanceUnavailable')
-                  : t('catalog:stock.panel.loadingBalance')}
+                  </StatusBadge>
+                ) : null}
+              </span>
+            }
+            value={
+              <span
+                className={record.belowMinimum ? 'text-destructive' : undefined}
+              >
+                {record.stock}
+                {record.units
+                  ? ` ${record.units}`
+                  : t('catalog:stock.panel.unitUnresolvedSuffix')}
+              </span>
+            }
+            hint={t('catalog:stock.panel.minimumLine', {
+              minimum: record.minimumStock,
+              version: record.version,
+            })}
+          />
+          <div className='flex flex-col justify-between gap-4 border border-border-subtle bg-card p-5'>
+            <div className='space-y-1'>
+              <span className='text-xs font-medium text-muted-foreground'>
+                {t('catalog:stock.columns.minimum')}
+              </span>
+              <p className='text-2xl font-semibold tracking-tight text-foreground tabular-nums'>
+                {record.minimumStock}
+                {record.units ? ` ${record.units}` : ''}
               </p>
-            )}
+            </div>
+            <div>
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                disabled={!branch.active}
+                onClick={() => onEditingMinimumChange(true)}
+              >
+                {t('catalog:stock.panel.editMinimum')}
+              </Button>
+            </div>
           </div>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={!record || !branch.active}
-            onClick={() => onEditingMinimumChange(true)}
-          >
-            {t('catalog:stock.panel.editMinimum')}
-          </Button>
-        </div>
-        {balance.isError && (
-          <p role='alert'>
-            {errorMessage(balance.error)}{' '}
-            <Button variant='outline' onClick={() => void balance.refetch()}>
-              {t('catalog:common.retry')}
-            </Button>
+        </MetricStrip>
+      ) : (
+        <SectionCard>
+          <p role='status' className='text-sm text-muted-foreground'>
+            {balance.isError
+              ? t('catalog:stock.panel.balanceUnavailable')
+              : t('catalog:stock.panel.loadingBalance')}
           </p>
-        )}
-        {!branch.active && (
-          <p role='alert' className='text-sm text-destructive'>
-            {t('catalog:stock.panel.inactiveAlert')}
-          </p>
-        )}
-      </section>
+        </SectionCard>
+      )}
       {record && <ItemStockActions balance={record} branch={branch} />}
-      <section className='space-y-2'>
-        <h3 className='font-medium'>
-          {t('catalog:stock.panel.historyHeading', { branch: branch.name })}
-        </h3>
+      <SectionCard
+        title={t('catalog:stock.panel.historyHeading', { branch: branch.name })}
+      >
         <ItemStockHistory itemUuid={itemUuid} branchUuid={branch.uuid} />
-      </section>
+      </SectionCard>
       {record && editingMinimum && (
         <StockMinimumSheet
           balance={record}

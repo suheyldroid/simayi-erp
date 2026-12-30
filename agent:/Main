@@ -1,11 +1,9 @@
-All four web blockers are closed in current source. No mismatches.
+Admin ledger form/API fixtures updated for branch assignment and typed selectors.
 
-1. Delete no longer calls GET /organization/deletion. EditOrganizationForm shows Delete when canDelete is true, and organizationApi.remove calls authClient.organization.delete. A result.error.code of ERP_REFERENCE maps to the ERP-records message. That code is what OrganizationRetention.occupied throws.
-
-2. isOrganizationMismatch now reads code from { error: { code } } and from a top-level code, and still requires HTTP 409. The axios response interceptor and the query/mutation error handlers reload on that match, so a pinned GET /me after a cross-tab switch reloads instead of keeping the last session.access.
-
-3. usersApi.list calls authClient.admin.listUsers. UserDirectory still uses usersApi.list, so the platform directory is no longer GET /users.
-
-4. organizationApi.checkSlug returns false when result.error.code is ORGANIZATION_SLUG_ALREADY_TAKEN, which is the code APIError.from sends for that organization error. Other check failures still throw. unusedSlug therefore retries the next candidate.
-
-No tests or typechecks run.
+Files changed:
+- apps/web/src/features/finance/admin-model.ts — AdminBranch + branchList
+- apps/web/src/features/finance/api.ts — financeAdminApi.branches → GET /finance/admin/branches/
+- apps/web/src/features/system-ledgers/components/ledger-form.tsx — checkbox org multi-select; current requires contact + ≥1 org; cash/bank requires owner org, optional branch from admin branches, organizationIds=[owner]; edit keeps name/active (+ allowed orgs for current); cash/bank ownership read-only
+- apps/web/src/features/system-ledgers/index.tsx — ownership column (org/branch or contact + company count)
+- apps/web/src/features/system-ledgers/show.tsx — resolved ownership names
+- apps/web/src/locales/tr/global.json — ownership/form strings

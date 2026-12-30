@@ -18,6 +18,7 @@ export const mediaPurpose = {
   itemImage: "item-image",
   supplierImage: "supplier-image",
   salesWorkbook: "sales-batch-workbook",
+  invoiceDocument: "invoice-document",
   userAvatar: "user-avatar",
 } as const;
 
@@ -59,6 +60,7 @@ const purpose = t.Union([
   t.Literal(mediaPurpose.itemImage),
   t.Literal(mediaPurpose.supplierImage),
   t.Literal(mediaPurpose.salesWorkbook),
+  t.Literal(mediaPurpose.invoiceDocument),
   t.Literal(mediaPurpose.userAvatar),
 ]);
 

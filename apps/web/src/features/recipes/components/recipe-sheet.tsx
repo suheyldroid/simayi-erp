@@ -74,8 +74,7 @@ function createRow(
             sellable: ingredient.recipe.sellable,
             version: ingredient.recipe.version,
             ingredientCount: ingredient.recipe.ingredientCount,
-            sellingPrice: ingredient.recipe.sellingPrice,
-            priceCurrencyCode: ingredient.recipe.priceCurrencyCode,
+            price: ingredient.recipe.price,
           }
         : null,
     quantity: ingredient?.quantity ?? '',
@@ -88,7 +87,7 @@ export type RecipeDraft = {
   name: string
   code: string
   description: string
-  sellingPrice: string | null
+  price: string | null
   active: boolean
   /** Direct-sale flag; a sellable recipe must carry a price. */
   sellable: boolean
@@ -124,7 +123,7 @@ export function RecipeSheet({
   const [name, setName] = useState(recipe?.name ?? '')
   const [code, setCode] = useState(recipe?.code ?? '')
   const [description, setDescription] = useState(recipe?.description ?? '')
-  const [sellingPrice, setSellingPrice] = useState(recipe?.sellingPrice ?? '')
+  const [price, setPrice] = useState(recipe?.price ?? '')
   const [active, setActive] = useState(recipe?.active ?? true)
   const [sellable, setSellable] = useState(recipe?.sellable ?? false)
   const [rows, setRows] = useState<DraftRow[]>(() =>
@@ -347,7 +346,7 @@ export function RecipeSheet({
       description,
       active,
       sellable,
-      sellingPrice: sellingPrice.trim() === '' ? null : sellingPrice,
+      price: price.trim() === '' ? null : price,
       ingredients,
     })
     if (!parsed.success) {
@@ -357,7 +356,7 @@ export function RecipeSheet({
           nextErrors.name ??= t('catalog:recipes.sheet.errors.nameRequired')
         } else if (head === 'code') {
           nextErrors.code ??= t('catalog:recipes.sheet.errors.codeLength')
-        } else if (head === 'sellingPrice') {
+        } else if (head === 'price') {
           nextErrors.price ??= issue.message
         } else if (head === 'description') {
           nextErrors.description ??= t(
@@ -386,7 +385,7 @@ export function RecipeSheet({
       name: parsed.data.name,
       code: parsed.data.code ?? '',
       description: parsed.data.description ?? '',
-      sellingPrice: parsed.data.sellingPrice ?? null,
+      price: parsed.data.price ?? null,
       active: parsed.data.active ?? active,
       sellable: parsed.data.sellable ?? sellable,
       ingredients: parsed.data.ingredients,
@@ -629,9 +628,9 @@ export function RecipeSheet({
                   </Label>
                   <Input
                     id='recipe-price'
-                    value={sellingPrice}
+                    value={price}
                     onChange={(event) => {
-                      setSellingPrice(event.target.value)
+                      setPrice(event.target.value)
                       clearFieldError('price')
                     }}
                     inputMode='decimal'
@@ -649,12 +648,7 @@ export function RecipeSheet({
                     id='recipe-price-hint'
                     className='text-xs text-muted-foreground'
                   >
-                    {recipe?.priceCurrencyCode
-                      ? t('catalog:recipes.sheet.priceHintStored', {
-                          code: recipe.priceCurrencyCode,
-                        })
-                      : t('catalog:recipes.sheet.priceHintFixed')}
-                    {t('catalog:recipes.sheet.priceHintRest')}
+                    {t('catalog:recipes.sheet.priceHint')}
                   </p>
                   {errors.price !== undefined && (
                     <p
@@ -666,12 +660,10 @@ export function RecipeSheet({
                   )}
                 </div>
               ) : (
-                sellingPrice.trim() !== '' && (
+                price.trim() !== '' && (
                   <p className='text-xs text-muted-foreground'>
                     {t('catalog:recipes.sheet.priceRetained', {
-                      price: `${sellingPrice} ${
-                        recipe?.priceCurrencyCode ?? ''
-                      }`.trim(),
+                      price: `${price} TRY`,
                     })}
                   </p>
                 )

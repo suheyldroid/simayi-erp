@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { t } from '@/lib/i18n'
-import { Button } from '@/components/ui/button'
+import {
+  MetricStrip,
+  PageErrorState,
+} from '@/components/layout/page-primitives'
 import { errorMessage } from '../api'
 import { formatCount, monthLabel, monthRangeLabel } from '../format'
 import { systemDashboardQueryOptions } from '../queries'
@@ -26,32 +29,33 @@ export function SystemOverview({ userId }: { userId: string }) {
   const totalPurchases = purchases.reduce((sum, value) => sum + value, 0)
 
   return (
-    <section aria-labelledby='platform-activity-heading' className='space-y-4'>
-      <div>
-        <h2 id='platform-activity-heading' className='text-xl font-semibold'>
+    <section aria-labelledby='platform-activity-heading' className='space-y-5'>
+      <div className='space-y-1'>
+        <h2
+          id='platform-activity-heading'
+          className='text-lg font-semibold tracking-tight text-foreground'
+        >
           {t('dashboard:systemOverview.heading')}
         </h2>
-        <p className='text-sm text-muted-foreground'>
+        <p className='text-sm leading-relaxed text-muted-foreground'>
           {t('dashboard:systemOverview.description')}
         </p>
       </div>
       {dashboard.isPending ? (
-        <p role='status'>{t('dashboard:systemOverview.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('dashboard:systemOverview.loading')}
+        </p>
       ) : null}
       {dashboard.isError ? (
-        <div role='alert' className='space-y-2'>
-          <p>
-            {t('dashboard:systemOverview.error')}{' '}
-            {errorMessage(dashboard.error)}
-          </p>
-          <Button variant='outline' onClick={() => void dashboard.refetch()}>
-            {t('dashboard:common.retry')}
-          </Button>
-        </div>
+        <PageErrorState
+          message={`${t('dashboard:systemOverview.error')} ${errorMessage(dashboard.error)}`}
+          retryLabel={t('dashboard:common.retry')}
+          onRetry={() => void dashboard.refetch()}
+        />
       ) : null}
       {dashboard.isSuccess ? (
         <>
-          <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <MetricStrip columns={4}>
             <StatCard
               label={t('dashboard:systemOverview.statUsers')}
               value={dashboard.data.totals.users}
@@ -76,8 +80,8 @@ export function SystemOverview({ userId }: { userId: string }) {
                 'dashboard:systemOverview.statPurchasesDescription'
               )}
             />
-          </div>
-          <div className='grid gap-4 lg:grid-cols-2'>
+          </MetricStrip>
+          <div className='grid gap-5 lg:grid-cols-2'>
             <ActivityChart
               title={t('dashboard:systemOverview.userChartTitle')}
               description={

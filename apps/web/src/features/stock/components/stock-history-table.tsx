@@ -18,7 +18,7 @@ const stockHistoryLabels: Record<number, string> = {
   12: t('catalog:stock.history.events.removed'),
   20: t('catalog:stock.history.events.moved'),
   70: t('catalog:stock.history.events.purchaseReceipt'),
-  71: t('catalog:stock.history.events.purchaseReversal'),
+  72: t('catalog:stock.history.events.invoiceDelivery'),
   90: t('catalog:stock.history.events.migrationBaseline'),
 }
 
@@ -42,7 +42,7 @@ export function StockHistoryTable({ rows }: { rows: StockTrackingEntry[] }) {
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.uuid}>
-            <TableCell>{row.date.replace('T', ' ').slice(0, 19)}</TableCell>
+            <TableCell>{row.createdAt.replace('T', ' ').slice(0, 19)}</TableCell>
             <TableCell>
               {stockHistoryLabels[row.trackingType] ?? row.trackingType}
             </TableCell>

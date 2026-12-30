@@ -35,8 +35,7 @@ const line = t.Object({
   discount: t.String(),
   purchasePrice: t.Nullable(t.String()),
   targetDate: t.Nullable(t.String()),
-  // Immutable receipt history: a fully reversed line has received = 0 but
-  // still cannot be deleted or have its item changed.
+  // A line with receipt history cannot be deleted or have its item changed.
   receiptEventCount: t.Integer({ minimum: 0 }),
 });
 
@@ -75,7 +74,6 @@ export const lineSelect = {
   received: true,
   discount: true,
   purchasePrice: true,
-  currencyCode: true,
   line: true,
   lineInt: true,
   reference: true,

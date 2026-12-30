@@ -1,9 +1,14 @@
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { t } from '@/lib/i18n'
 import { imageUrl } from '@/lib/image-url'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import {
+  PageEmptyState,
+  PageErrorState,
+} from '@/components/layout/page-primitives'
 import { organizationLogoPrefix } from '@/features/organization/logo-api'
 import { useOrganizationMemberships } from '@/features/organization/membership-query'
 import {
@@ -28,13 +33,14 @@ function OrganizationCard({
       <Link
         {...organizationLocation(organization.slug, null, '')}
         aria-label={t('dashboard:organizations.openAria', { name })}
-        className='flex h-full items-start gap-3 rounded-md border bg-card p-4 text-card-foreground transition-colors outline-none hover:border-ring/60 hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring/50'
+        className='group flex h-full items-center gap-3.5 border border-border-subtle bg-card p-5 text-card-foreground transition-colors outline-none hover:border-border hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-ring/50'
       >
-        <Avatar className='size-9 shrink-0 rounded-md border border-border'>
+        <Avatar className='size-10 shrink-0 border border-border-subtle'>
           {organization.logo ? (
             <AvatarImage
               src={imageUrl(organization.logo)}
               alt=''
+              className='object-contain'
               crossOrigin={
                 organization.logo.startsWith(organizationLogoPrefix)
                   ? 'use-credentials'
@@ -42,16 +48,23 @@ function OrganizationCard({
               }
             />
           ) : null}
-          <AvatarFallback className='rounded-md text-xs'>
+          <AvatarFallback className='text-xs font-medium'>
             {organizationInitials(organization)}
           </AvatarFallback>
         </Avatar>
-        <span className='flex min-w-0 flex-col gap-1 text-start'>
-          <span className='font-medium break-words'>{name}</span>
-          <span className='text-sm break-all text-muted-foreground'>
+        <span className='flex min-w-0 flex-1 flex-col gap-0.5 text-start'>
+          <span className='font-medium break-words text-foreground'>
+            {name}
+          </span>
+          <span className='text-xs break-all text-muted-foreground'>
             /{organization.slug}
           </span>
         </span>
+        <ArrowRightIcon
+          size={16}
+          aria-hidden='true'
+          className='shrink-0 text-muted-foreground transition-colors group-hover:text-foreground'
+        />
       </Link>
     </li>
   )
@@ -65,13 +78,16 @@ export function OrganizationCards() {
   const organizations = useOrganizationMemberships()
 
   return (
-    <section aria-labelledby='organizations-heading' className='space-y-4'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div>
-          <h2 id='organizations-heading' className='text-xl font-semibold'>
+    <section aria-labelledby='organizations-heading' className='space-y-5'>
+      <div className='flex flex-wrap items-end justify-between gap-3'>
+        <div className='space-y-1'>
+          <h2
+            id='organizations-heading'
+            className='text-lg font-semibold tracking-tight text-foreground'
+          >
             {t('dashboard:organizations.heading')}
           </h2>
-          <p className='text-sm text-muted-foreground'>
+          <p className='text-sm leading-relaxed text-muted-foreground'>
             {t('dashboard:organizations.description')}
           </p>
         </div>
@@ -85,29 +101,22 @@ export function OrganizationCards() {
         </div>
       </div>
       {organizations.isPending ? (
-        <p role='status'>{t('dashboard:organizations.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('dashboard:organizations.loading')}
+        </p>
       ) : null}
       {organizations.isError ? (
-        <div role='alert' className='space-y-2'>
-          <p>
-            {t('dashboard:organizations.error')}{' '}
-            {errorMessage(organizations.error)}
-          </p>
-          <Button
-            variant='outline'
-            onClick={() => void organizations.refetch()}
-          >
-            {t('dashboard:common.retry')}
-          </Button>
-        </div>
+        <PageErrorState
+          message={`${t('dashboard:organizations.error')} ${errorMessage(organizations.error)}`}
+          retryLabel={t('dashboard:common.retry')}
+          onRetry={() => void organizations.refetch()}
+        />
       ) : null}
       {organizations.isSuccess ? (
         organizations.data.length === 0 ? (
-          <p className='rounded-md border border-border p-4 text-sm text-muted-foreground'>
-            {t('dashboard:organizations.empty')}
-          </p>
+          <PageEmptyState title={t('dashboard:organizations.empty')} />
         ) : (
-          <ul className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+          <ul className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
             {organizations.data.map((organization) => (
               <OrganizationCard
                 key={organization.id}

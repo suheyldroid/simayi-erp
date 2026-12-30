@@ -3,7 +3,6 @@ import { Outlet, useLocation, useMatch } from '@tanstack/react-router'
 import { isAdministrator, sessionQuery } from '@/lib/auth'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import { t } from '@/lib/i18n'
-import { Separator } from '@/components/ui/separator'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -48,26 +47,26 @@ export function Settings({ children }: { children?: React.ReactNode }) {
         <ProfileDropdown />
       </Header>
 
-      <Main fixed>
-        <div className='space-y-0.5'>
-          <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            {t('global:settings.frame.title')}
-          </h1>
-          <p className='text-muted-foreground'>
-            {t('global:settings.frame.description')}
-          </p>
+      <Main fixed className='gap-6'>
+        <div className='flex flex-col gap-4 border-b border-border-subtle pb-5 lg:flex-row lg:items-end lg:justify-between'>
+          <div className='space-y-1'>
+            <h1 className='text-2xl font-semibold tracking-tight text-foreground'>
+              {t('global:settings.frame.title')}
+            </h1>
+            <p className='max-w-2xl text-sm leading-relaxed text-muted-foreground'>
+              {t('global:settings.frame.description')}
+            </p>
+          </div>
+          <SettingsTabs
+            category={category}
+            organizationSlug={organizationSlug}
+            branchUuid={branchUuid}
+            platformAdmin={platformAdmin}
+          />
         </div>
-        <Separator className='my-4 lg:my-6' />
-        <SettingsTabs
-          category={category}
-          organizationSlug={organizationSlug}
-          branchUuid={branchUuid}
-          platformAdmin={platformAdmin}
-        />
-        <Separator className='my-4 lg:my-6' />
-        <div className='flex flex-1 flex-col gap-6 overflow-hidden lg:flex-row lg:gap-12'>
-          <aside className='shrink-0 lg:sticky lg:top-20 lg:w-1/5 lg:self-start'>
-            <div className='max-h-[45svh] overflow-y-auto pe-1 lg:max-h-[calc(100svh-16rem)]'>
+        <div className='flex min-h-0 flex-1 flex-col gap-8 overflow-hidden lg:flex-row lg:gap-10'>
+          <aside className='shrink-0 lg:sticky lg:top-6 lg:w-56 lg:self-start'>
+            <div className='max-h-[45svh] overflow-y-auto pe-1 lg:max-h-[calc(100svh-14rem)]'>
               <SettingsCategoryNav
                 category={category}
                 organizationSlug={organizationSlug}
@@ -76,7 +75,7 @@ export function Settings({ children }: { children?: React.ReactNode }) {
               />
             </div>
           </aside>
-          <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto p-1'>
+          <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto pb-4'>
             <SettingsScopeSelection
               key={`${category}:${organizationSlug ?? 'none'}:${branchUuid ?? 'none'}`}
               category={category}

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useRouter } from '@tanstack/react-router'
+import { Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
 import { toast } from 'sonner'
 import { locale, t } from '@/lib/i18n'
 import {
@@ -11,7 +12,17 @@ import {
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  PageEmptyState,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { branchDetailQueryOptions, branchesApi, errorMessage } from './api'
 import { BranchForm } from './components/branch-form'
 import type { Branch } from './model'
@@ -31,96 +42,136 @@ export function BranchDetail() {
     ...branchDetailQueryOptions(uuid ?? ''),
     enabled: uuid !== null,
   })
+  const backLink = (
+    <Link
+      {...organizationLocation(
+        organizationSlug,
+        selectedBranchUuid,
+        '/settings/branches'
+      )}
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('catalog:branches.title')}</span>
+    </Link>
+  )
 
-  if (uuid === null) return <MissingBranch />
+  if (uuid === null) return <MissingBranch backLink={backLink} />
   if (branch.isError)
     return isNotFound(branch.error) ? (
-      <MissingBranch />
+      <MissingBranch backLink={backLink} />
     ) : (
-      <p role='alert'>
-        {errorMessage(branch.error)}{' '}
-        <Button variant='outline' onClick={() => void branch.refetch()}>
-          {t('catalog:common.retry')}
-        </Button>
-      </p>
+      <section className='space-y-6'>
+        <PageHeader
+          as='h2'
+          back={backLink}
+          title={t('catalog:branches.title')}
+        />
+        <PageErrorState
+          message={errorMessage(branch.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void branch.refetch()}
+        />
+      </section>
     )
 
   const record = branch.data
-  if (!record) return <p role='status'>{t('catalog:branches.loadingOne')}</p>
+  if (!record)
+    return (
+      <section className='space-y-6'>
+        <PageHeader
+          as='h2'
+          back={backLink}
+          title={t('catalog:branches.title')}
+        />
+        <DetailLoadingSkeleton label={t('catalog:branches.loadingOne')} />
+      </section>
+    )
 
   return (
-    <section className='space-y-6'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <div>
-          <h2 className='text-2xl font-bold'>{record.name}</h2>
-          <p className='text-muted-foreground'>
-            {t('catalog:branches.subtitle', {
-              organizationSlug,
-              version: record.version,
-            })}
+    <section className='space-y-8'>
+      <PageHeader
+        as='h2'
+        back={backLink}
+        title={record.name}
+        badge={
+          <StatusBadge tone={record.active ? 'positive' : 'neutral'}>
+            {record.active
+              ? t('catalog:common.active')
+              : t('catalog:common.inactive')}
+          </StatusBadge>
+        }
+        description={t('catalog:branches.subtitle', {
+          organizationSlug,
+          version: record.version,
+        })}
+        actions={
+          <>
+            <EditBranchAction branch={record} />
+            {record.active ? (
+              <DeactivateBranchAction branch={record} />
+            ) : (
+              <ActivateBranchAction branch={record} />
+            )}
+          </>
+        }
+      />
+
+      <SectionCard>
+        <KeyValueGrid columns={3}>
+          <KeyValueItem
+            label={t('catalog:branches.fields.status')}
+            value={
+              <StatusBadge tone={record.active ? 'positive' : 'neutral'}>
+                {record.active
+                  ? t('catalog:common.active')
+                  : t('catalog:common.inactive')}
+              </StatusBadge>
+            }
+          />
+          <KeyValueItem
+            label={t('catalog:branches.fields.version')}
+            value={record.version}
+            numeric
+          />
+          <KeyValueItem
+            label={t('catalog:branches.fields.created')}
+            value={
+              record.createdAt
+                ? new Date(record.createdAt).toLocaleString(locale)
+                : '—'
+            }
+            numeric
+          />
+          <KeyValueItem
+            label={t('catalog:branches.fields.updated')}
+            value={
+              record.updatedAt
+                ? new Date(record.updatedAt).toLocaleString(locale)
+                : '—'
+            }
+            numeric
+          />
+          <KeyValueItem
+            label={t('catalog:branches.fields.description')}
+            value={record.description ?? '—'}
+            spanFull
+          />
+        </KeyValueGrid>
+        <div className='space-y-2 border-t border-border-subtle pt-4 text-sm text-muted-foreground'>
+          <p>
+            {record.active
+              ? t('catalog:branches.activeNote')
+              : t('catalog:branches.inactiveNote')}
+          </p>
+          <p>
+            {selectedBranchUuid === record.uuid
+              ? t('catalog:branches.currentSelection')
+              : t('catalog:branches.selectHint')}{' '}
+            <NavigateToBranch branch={record} />
           </p>
         </div>
-        <div className='flex flex-wrap gap-2'>
-          <EditBranchAction branch={record} />
-          {record.active ? (
-            <DeactivateBranchAction branch={record} />
-          ) : (
-            <ActivateBranchAction branch={record} />
-          )}
-        </div>
-      </div>
-
-      <dl className='grid gap-3 text-sm sm:grid-cols-2'>
-        <Detail
-          label={t('catalog:branches.fields.status')}
-          value={
-            record.active
-              ? t('catalog:common.active')
-              : t('catalog:common.inactive')
-          }
-        />
-        <Detail
-          label={t('catalog:branches.fields.version')}
-          value={String(record.version)}
-        />
-        <Detail
-          label={t('catalog:branches.fields.description')}
-          value={record.description ?? '—'}
-        />
-        <Detail
-          label={t('catalog:branches.fields.created')}
-          value={
-            record.createdAt
-              ? new Date(record.createdAt).toLocaleString(locale)
-              : '—'
-          }
-        />
-        <Detail
-          label={t('catalog:branches.fields.updated')}
-          value={
-            record.updatedAt
-              ? new Date(record.updatedAt).toLocaleString(locale)
-              : '—'
-          }
-        />
-      </dl>
-
-      {record.active ? (
-        <p className='text-sm text-muted-foreground'>
-          {t('catalog:branches.activeNote')}
-        </p>
-      ) : (
-        <p className='text-sm text-muted-foreground'>
-          {t('catalog:branches.inactiveNote')}
-        </p>
-      )}
-
-      <p className='text-sm text-muted-foreground'>
-        {selectedBranchUuid === record.uuid
-          ? t('catalog:branches.currentSelection')
-          : t('catalog:branches.selectHint')}{' '}
-        <NavigateToBranch branch={record} />
-      </p>
+      </SectionCard>
     </section>
   )
 }
@@ -148,24 +199,18 @@ function NavigateToBranch({ branch }: { branch: Branch }) {
   )
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function MissingBranch({ backLink }: { backLink: React.ReactNode }) {
   return (
-    <div>
-      <dt className='text-muted-foreground'>{label}</dt>
-      <dd>{value}</dd>
-    </div>
-  )
-}
-
-function MissingBranch() {
-  return (
-    <section className='space-y-2'>
-      <h2 className='text-2xl font-bold'>
-        {t('catalog:branches.notFoundTitle')}
-      </h2>
-      <p className='text-muted-foreground'>
-        {t('catalog:branches.notFoundDescription')}
-      </p>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        back={backLink}
+        title={t('catalog:branches.notFoundTitle')}
+      />
+      <PageEmptyState
+        title={t('catalog:branches.notFoundTitle')}
+        description={t('catalog:branches.notFoundDescription')}
+      />
     </section>
   )
 }

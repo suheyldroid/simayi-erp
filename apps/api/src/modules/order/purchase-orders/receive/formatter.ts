@@ -15,13 +15,10 @@ export abstract class ReceiptsFormatter {
       packQuantityNative: row.packQuantityNative?.toString() ?? null,
       purchasePrice: row.purchasePrice?.toString() ?? null,
       discount: row.discount?.toString() ?? null,
-      currencyCode: row.currencyCode,
       notes: row.notes,
-      userId: row.userId,
+      createdById: row.createdById,
       occurredAt: row.occurredAt?.toISOString() ?? null,
       legacyBaseline: row.legacyBaseline,
-      reversalOfUuid: row.reversalOf?.uuid ?? null,
-      reversalUuid: row.reversal?.uuid ?? null,
     };
   }
 }

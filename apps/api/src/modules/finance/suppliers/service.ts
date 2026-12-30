@@ -1,22 +1,29 @@
 import { Prisma } from "../../../../prisma/generated/prisma/client";
-import createError from "http-errors";
 import { Decimal } from "@/lib/decimal";
 import { prisma } from "@/lib/prisma";
 import type { TenantActor } from "@/lib/tenant";
 import { FinanceFormatter } from "../formatter";
-import { moneyMovementKind } from "../model";
-import { FinanceService } from "../service";
 import {
-  supplierEntrySelect,
-  supplierLedgerKind,
-  type SupplierLedgerModel,
-} from "./model";
+  reservationStatus,
+  transactionStatus,
+  transactionSelect,
+} from "../model";
+import { FinanceService } from "../service";
+import type { SupplierLedgerModel } from "./model";
 
 export abstract class SupplierLedgerService {
   /**
-   * Paginated supplier ledger in the organization finance currency. The
-   * outstanding balance is the exact sum of every posted row, including
-   * reversals, and may legitimately stay negative for a supplier advance.
+   * The company's statement for the supplier's current account. Rows are every
+   * posted transaction of this company on that account - including manual
+   * current-account entries and entries that touch two current accounts - so
+   * two suppliers linked to one contact account always see the same balance.
+   * Amounts are payable-positive: a debit on the current account reduces what
+   * we owe (negative) and a credit increases it (positive). `outstanding` is
+   * the same account balance for this company, negated, so rows and total
+   * always describe the same posted money; drafts never appear as debt.
+   * Pending provision is the active on-hold purchase reservations of the
+   * shared current account (or of the supplier itself before it is linked);
+   * it is a read-only projection and is never posted as a statement row.
    */
   static async index(
     actor: TenantActor,
@@ -24,109 +31,105 @@ export abstract class SupplierLedgerService {
     query: SupplierLedgerModel["query"],
   ): Promise<SupplierLedgerModel["ledger"]> {
     const organizationId = actor.organizationId;
-    const supplier = await FinanceService.supplier(
-      prisma,
-      organizationId,
-      supplierUuid,
+    return prisma.$transaction(
+      async (db) => {
+        const supplier = await FinanceService.supplier(
+          db,
+          organizationId,
+          supplierUuid,
+        );
+        const ledger = supplier.currentLedger;
+        const reservationWhere: Prisma.PurchaseReservationWhereInput =
+          ledger === null
+            ? {
+                organizationId,
+                status: reservationStatus.onHold,
+                supplierId: supplier.id,
+              }
+            : {
+                organizationId,
+                status: reservationStatus.onHold,
+                supplier: { organizationId, currentLedgerId: ledger.id },
+              };
+        const provisionGroups = await db.purchaseReservation.groupBy({
+          by: ["pricingIncomplete"],
+          where: reservationWhere,
+          _sum: { amount: true },
+          _count: { _all: true },
+        });
+        let pendingProvision = new Decimal(0);
+        let pendingPricingCount = 0;
+        for (const group of provisionGroups) {
+          pendingProvision = pendingProvision.plus(
+            group._sum.amount ?? new Decimal(0),
+          );
+          if (group.pricingIncomplete) pendingPricingCount += group._count._all;
+        }
+        if (ledger === null)
+          return {
+            outstanding: "0",
+            pendingProvision: pendingProvision.toString(),
+            projectedOutstanding: pendingProvision.toString(),
+            pendingPricingCount,
+            items: [],
+            total: 0,
+            limit: query.limit,
+            offset: query.offset,
+          };
+        const where: Prisma.TransactionWhereInput = {
+          organizationId,
+          status: transactionStatus.posted,
+          OR: [{ debitLedgerId: ledger.id }, { creditLedgerId: ledger.id }],
+        };
+        const [rows, total, balance] = await Promise.all([
+          db.transaction.findMany({
+            where,
+            select: transactionSelect,
+            orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+            take: query.limit,
+            skip: query.offset,
+          }),
+          db.transaction.count({ where }),
+          // Signed balance is debit minus credit; the supplier statement is
+          // payable-positive, so the exact outstanding is its negation.
+          FinanceService.balance(db, organizationId, ledger.id),
+        ]);
+        const outstanding = new Decimal(balance.toString()).neg();
+        return {
+          outstanding: outstanding.toString(),
+          pendingProvision: pendingProvision.toString(),
+          projectedOutstanding: outstanding.plus(pendingProvision).toString(),
+          pendingPricingCount,
+          items: rows.map((row) =>
+            FinanceFormatter.toSupplierEntry(row, ledger.id),
+          ),
+          total,
+          limit: query.limit,
+          offset: query.offset,
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
-    const currencyCode = await FinanceService.currentCurrency(
-      prisma,
-      organizationId,
-    );
-    const where: Prisma.SupplierLedgerEntryWhereInput = {
-      organizationId,
-      supplierId: supplier.id,
-    };
-    const [rows, total, sum] = await prisma.$transaction([
-      prisma.supplierLedgerEntry.findMany({
-        where,
-        select: supplierEntrySelect,
-        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
-        take: query.limit,
-        skip: query.offset,
-      }),
-      prisma.supplierLedgerEntry.count({ where }),
-      prisma.supplierLedgerEntry.aggregate({
-        where,
-        _sum: { amount: true },
-      }),
-    ]);
-    const outstanding = sum._sum.amount ?? new Decimal(0);
-    return {
-      configured: currencyCode !== null,
-      currencyCode,
-      outstanding: outstanding.toString(),
-      items: rows.map((row) => FinanceFormatter.toSupplierEntry(row)),
-      total,
-      limit: query.limit,
-      offset: query.offset,
-    };
   }
 
-  /**
-   * One supplier payment: exact cash outflow plus the same exact debt
-   * reduction in one transaction. A supplier credit balance is allowed.
-   */
+  /** One explicit supplier payment; a credit (advance) balance is allowed. */
   static async storePayment(
     actor: TenantActor,
     supplierUuid: string,
-    body: SupplierLedgerModel["positiveMoneyBody"],
+    body: SupplierLedgerModel["paymentBody"],
   ): Promise<SupplierLedgerModel["entry"]> {
-    const organizationId = actor.organizationId;
-    const requestKey = FinanceService.requestKey(body.requestKey);
-    return FinanceService.write(async (db) => {
-      const supplier = await FinanceService.supplier(
-        db,
-        organizationId,
-        supplierUuid,
-      );
-      const currencyCode = await FinanceService.currency(db, organizationId);
-      const replayed = await db.supplierLedgerEntry.findFirst({
-        where: { organizationId, requestKey },
-        select: supplierEntrySelect,
-      });
-      if (replayed) {
-        if (
-          replayed.entryKind !== supplierLedgerKind.payment ||
-          replayed.supplierId !== supplier.id
-        )
-          throw new createError.Conflict(
-            "This request key belongs to a different supplier entry",
-          );
-        return FinanceFormatter.toSupplierEntry(replayed);
-      }
-      const amount = FinanceService.money(body.amount);
-      const occurredAt = FinanceService.day(body.date);
-      const note = body.note?.trim() ?? "";
-      const movement = await db.moneyMovement.create({
-        data: {
-          organizationId,
-          entryKind: moneyMovementKind.supplierPayment,
-          currencyCode,
-          amount: amount.neg(),
-          occurredAt,
-          note,
-          supplierId: supplier.id,
-          createdById: actor.userId,
-        },
-        select: { id: true },
-      });
-      const created = await db.supplierLedgerEntry.create({
-        data: {
-          organizationId,
-          supplierId: supplier.id,
-          entryKind: supplierLedgerKind.payment,
-          currencyCode,
-          amount: amount.neg(),
-          occurredAt,
-          note,
-          requestKey,
-          moneyMovementId: movement.id,
-          createdById: actor.userId,
-        },
-        select: supplierEntrySelect,
-      });
-      return FinanceFormatter.toSupplierEntry(created);
-    });
+    const created = await FinanceService.storeSupplierPayment(
+      actor,
+      supplierUuid,
+      body,
+    );
+    const supplier = await FinanceService.supplier(
+      prisma,
+      actor.organizationId,
+      supplierUuid,
+    );
+    if (supplier.currentLedger === null)
+      throw new Error("The supplier payment did not resolve a current account");
+    return FinanceFormatter.toSupplierEntry(created, supplier.currentLedger.id);
   }
 }

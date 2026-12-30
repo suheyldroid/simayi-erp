@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/logger";
 import type { TenantActor } from "@/lib/tenant";
 import { CatalogService } from "@/lib/catalog";
-import { CurrencyCatalog } from "@/lib/currencies";
 import { Decimal } from "@/lib/decimal";
 import { FinanceService } from "../../finance/service";
 import { ItemStockService } from "../../items/stock/service";
@@ -12,9 +11,8 @@ import { BranchesService } from "../../branches/service";
 import { OrderService } from "../../order/service";
 import { RecipeService } from "../../recipes/service";
 import type { EffectiveRecipe } from "../../recipes/model";
-import { SystemPreferencesService } from "../../system-preferences/service";
-import { SalesService } from "../service";
-import type { IngredientPlan } from "../model";
+import { SalesService, type SaleChannel } from "../service";
+import type { IngredientPlan, Shortage } from "../model";
 import { SalesBatchesFormatter } from "./formatter";
 import {
   batchDetailSelect,
@@ -72,7 +70,6 @@ type AnalysisRow = {
   productKey: string | null;
   quantityRaw: string;
   quantity: number | null;
-  channelId: number | null;
   channelUuid: string | null;
   channelName: string | null;
   recipeUuid: string | null;
@@ -80,7 +77,16 @@ type AnalysisRow = {
   unitPrice: string | null;
   lineTotal: string | null;
   issues: RowIssue[];
-  recipe: EffectiveRecipe | null;
+  requirements: IngredientPlan[];
+};
+
+type PlannedSaleRow = {
+  row: number;
+  channelValue: string;
+  productValue: string;
+  channel: SaleChannel;
+  quantity: number;
+  recipe: EffectiveRecipe;
   requirements: IngredientPlan[];
 };
 
@@ -95,7 +101,6 @@ type Analysis = {
   productCodeColumn: string | null;
   excludedRows: number[];
   modpos: SalesBatchesModel["preview"]["modpos"];
-  currencyCode: string | null;
   grid: { row: number; cells: string[] }[];
   gridTruncated: boolean;
   cellsTruncated: boolean;
@@ -111,7 +116,8 @@ type Analysis = {
   saleQuantity: number;
   blockingIssueCount: number;
   channelIds: number[];
-  aggregate: { item: IngredientPlan["item"]; required: Prisma.Decimal }[];
+  shortages: Shortage[];
+  planned: PlannedSaleRow[];
 };
 
 const gridRowLimit = maximumWorkbookRows;
@@ -927,33 +933,18 @@ export abstract class SalesBatchesService {
               },
             },
           );
-        const balances = await ItemStockService.balances(
-          db,
-          organizationId,
-          batch.branchId,
-          analysis.aggregate.map((entry) => entry.item.id),
-        );
-        const shortages = SalesService.shortagesFor(
-          analysis.aggregate.map((entry) => ({
-            item: entry.item,
-            required: entry.required,
-            unitCode: entry.item.unit?.code ?? "",
-          })),
-          balances,
-        );
-        if (shortages.length > 0) throw SalesService.shortage(shortages);
+        if (analysis.shortages.length > 0)
+          throw SalesService.shortage(analysis.shortages);
 
         const resolvedChannels = new Map<
           string,
           { channelId: number; sourceValue: string }
         >();
-        for (const row of analysis.allRows) {
-          if (row.included && row.channelValue !== "" && row.channelId !== null)
-            resolvedChannels.set(row.channelValue, {
-              channelId: row.channelId,
-              sourceValue: row.channelValue,
-            });
-        }
+        for (const row of analysis.planned)
+          resolvedChannels.set(row.channelValue, {
+            channelId: row.channel.id,
+            sourceValue: row.channelValue,
+          });
         for (const resolved of resolvedChannels.values()) {
           await db.salesBatchChannel.upsert({
             where: {
@@ -992,15 +983,6 @@ export abstract class SalesBatchesService {
           select: { name: true },
         });
         const createdByName = createdBy?.name ?? "";
-        const saleRows = analysis.allRows.filter(
-          (row) =>
-            row.included &&
-            row.quantity !== null &&
-            row.recipe !== null &&
-            row.channelId !== null &&
-            row.channelUuid !== null &&
-            row.channelName !== null,
-        );
         // References are preallocated once under the catalog lock instead of
         // running an aggregate per row.
         const nextReference =
@@ -1014,34 +996,15 @@ export abstract class SalesBatchesService {
           "BUILDORDER_REFERENCE_PATTERN",
         );
         let referenceOffset = 0;
-        for (const row of saleRows) {
-          const recipe = row.recipe;
-          const quantity = row.quantity;
-          const channelId = row.channelId;
-          const channelUuid = row.channelUuid;
-          const channelName = row.channelName;
-          if (
-            recipe === null ||
-            quantity === null ||
-            channelId === null ||
-            channelUuid === null ||
-            channelName === null
-          )
-            throw new createError.InternalServerError(
-              "Sale batch row was not planned",
-            );
+        for (const row of analysis.planned) {
           await SalesService.create(db, actor, {
             organizationId,
             branchId: batch.branchId,
-            recipe,
+            recipe: row.recipe,
             requirements: row.requirements,
-            quantity,
+            quantity: row.quantity,
             requestKey: `batch:${batch.uuid}:${row.row}`,
-            channel: {
-              id: channelId,
-              uuid: channelUuid,
-              name: channelName,
-            },
+            channel: row.channel,
             businessDate: batch.businessDate,
             createdByName,
             batch: {
@@ -1096,164 +1059,33 @@ export abstract class SalesBatchesService {
     const organizationId = actor.organizationId;
     await prisma.$transaction(
       async (db) => {
-        // Branch lifecycle guard first; reversal writes back into the batch
-        // branch only.
+        // Processing and draft writes take the same catalog lock.
         const branch = await BranchesService.requireActor(db, actor, {
           active: true,
         });
         await CatalogService.lockItem(db);
-        await RecipeService.lock(db);
-        await ItemStockService.lock(db);
-        // Finance is locked after stock so a concurrent receipt and this batch
-        // operation cannot interleave.
-        await FinanceService.lock(db);
 
         const batch = await db.salesBatch.findFirst({
           where: { organizationId, uuid, branchId: branch.branchId },
-          select: {
-            id: true,
-            uuid: true,
-            branchId: true,
-            reference: true,
-            status: true,
-            _count: { select: { zReports: true } },
-            builds: {
-              select: {
-                id: true,
-                uuid: true,
-                branchId: true,
-                reference: true,
-                receipts: { select: { uuid: true } },
-                consumptions: {
-                  select: {
-                    buildId: true,
-                    itemId: true,
-                    itemUuidRef: true,
-                    quantity: true,
-                    buildComponent: { select: { componentName: true } },
-                  },
-                },
-              },
-            },
-          },
+          select: { id: true, uuid: true, status: true },
         });
         if (!batch) throw new createError.NotFound("Sales batch was not found");
-
-        // Financial history is never deleted. Any receipt history on a sale of
-        // this batch permanently blocks deletion, even when the receipt was
-        // reversed afterwards: reversal rows stay as immutable history and the
-        // build FK is RESTRICT.
-        const receiptSales = batch.builds.filter(
-          (build) => build.receipts.length > 0,
-        );
-        if (receiptSales.length > 0)
-          throw Object.assign(
-            new createError.UnprocessableEntity(
-              "This batch's sales have receipt history and the batch cannot be deleted",
-            ),
-            {
-              apiCode: "SALES_BATCH_RECEIPTS",
-              details: {
-                sales: receiptSales.map((build) => ({
-                  uuid: build.uuid,
-                  reference: build.reference,
-                })),
-              },
-            },
+        if (batch.status !== salesBatchStatus.draft)
+          throw new createError.Conflict(
+            "Only a draft sales batch can be deleted",
           );
 
-        // Bank POS Z reports are reconciliation evidence that must be detached
-        // deliberately. The composite RESTRICT foreign key is the authoritative
-        // guard against a concurrent attach; this early check avoids reversing
-        // stock only to roll the whole transaction back.
-        if (batch._count.zReports > 0)
-          throw Object.assign(
-            new createError.Conflict(
-              "This batch has linked bank POS Z reports and cannot be deleted; detach those reports first",
-            ),
-            {
-              apiCode: "SALES_BATCH_Z_REPORTS",
-              details: { reportCount: batch._count.zReports },
-            },
-          );
-
-        if (batch.status === salesBatchStatus.processed) {
-          const consumptions = batch.builds.flatMap((build) =>
-            build.consumptions.map((consumption) => ({
-              ...consumption,
-              buildBranchId: build.branchId,
-              buildReference: build.reference,
-              buildUuid: build.uuid,
-            })),
-          );
-          const missing = consumptions.filter(
-            (consumption) => consumption.itemId === null,
-          );
-          if (missing.length > 0)
-            throw Object.assign(
-              new createError.UnprocessableEntity(
-                "The original stock consumption cannot be reversed because an item no longer exists",
-              ),
-              {
-                apiCode: "SALES_BATCH_REVERSAL_BLOCKED",
-                details: {
-                  items: missing.map((consumption) => ({
-                    componentName: consumption.buildComponent.componentName,
-                    itemUuid: consumption.itemUuidRef,
-                    quantity: consumption.quantity.toString(),
-                  })),
-                },
-              },
-            );
-          for (const consumption of consumptions) {
-            if (consumption.itemId === null)
-              throw new createError.InternalServerError(
-                "Sale batch reversal plan is inconsistent",
-              );
-            await ItemStockService.change(
-              db,
-              {
-                organizationId,
-                branchId: consumption.buildBranchId,
-                userId: actor.userId,
-              },
-              consumption.itemId,
-              "add",
-              consumption.quantity,
-              {
-                notes: `Reversed sale ${consumption.buildReference} (batch ${batch.reference})`,
-                deltas: {
-                  kind: "sale-batch-reversal",
-                  salesBatchUuid: batch.uuid,
-                  salesBatchReference: batch.reference,
-                  buildReference: consumption.buildReference,
-                  saleUuid: consumption.buildUuid,
-                  itemUuid: consumption.itemUuidRef,
-                },
-              },
-            );
-          }
-
-          // BuildConsumption.buildComponent is ON DELETE NO ACTION, so the
-          // child rows are removed explicitly before their parents/host sale.
-          const buildIds = batch.builds.map((build) => build.id);
-          await db.buildConsumption.deleteMany({
-            where: { organizationId, buildId: { in: buildIds } },
-          });
-          await db.buildComponent.deleteMany({
-            where: { organizationId, buildId: { in: buildIds } },
-          });
-          await db.build.deleteMany({
-            where: { organizationId, id: { in: buildIds } },
-          });
-        }
-
-        await db.salesBatchChannel.deleteMany({
-          where: { organizationId, batchId: batch.id },
+        const deleted = await db.salesBatch.deleteMany({
+          where: {
+            organizationId,
+            id: batch.id,
+            status: salesBatchStatus.draft,
+          },
         });
-        await db.salesBatch.delete({
-          where: { organizationId_id: { organizationId, id: batch.id } },
-        });
+        if (deleted.count !== 1)
+          throw new createError.Conflict(
+            "This batch changed; reload and retry",
+          );
         // The file bytes stay until deferred cleanup; only the binding is
         // released, and only if this transaction commits.
         await MediaFilesService.releaseWorkbook(db, organizationId, batch.uuid);
@@ -1399,7 +1231,6 @@ export abstract class SalesBatchesService {
       return {
         configured: false,
         ...base,
-        currencyCode: null,
         rows: [],
         allRows: [],
         rowsTruncated: false,
@@ -1412,41 +1243,10 @@ export abstract class SalesBatchesService {
         saleQuantity: 0,
         blockingIssueCount: 0,
         channelIds: [],
-        aggregate: [],
+        shortages: [],
+        planned: [],
       };
     }
-
-    // The preview must use exactly the currency a write would capture: the
-    // fixed system currency. A stored finance row in another code, or a stored
-    // code the catalog no longer accepts, blocks every included row instead of
-    // previewing prices under an alternate currency. Reads never create a row.
-    const currencyCode = await SystemPreferencesService.defaultCurrency(db);
-    const financeCurrency = await FinanceService.currentCurrency(
-      db,
-      organizationId,
-    );
-    const financeInactive =
-      currencyCode !== null && !CurrencyCatalog.active(currencyCode);
-    const financeConflict =
-      currencyCode !== null &&
-      financeCurrency !== null &&
-      financeCurrency !== currencyCode;
-    const financeIssue: RowIssue | null =
-      currencyCode === null
-        ? null
-        : financeInactive
-          ? {
-              code: "FINANCE_CURRENCY_INACTIVE",
-              message: `The system currency ${currencyCode} is not an active ISO 4217 code; no sales can be recorded in it`,
-              blocking: true,
-            }
-          : financeConflict
-            ? {
-                code: "FINANCE_CURRENCY_CONFLICT",
-                message: `This organization records money in ${financeCurrency}, but the fixed system currency is ${currencyCode}; new sales cannot mix currencies`,
-                blocking: true,
-              }
-            : null;
 
     const headerRow = config.headerRow as number;
     const channelColumn = config.channelColumn;
@@ -1652,6 +1452,7 @@ export abstract class SalesBatchesService {
     }
 
     const analysisRows: AnalysisRow[] = [];
+    const planned: PlannedSaleRow[] = [];
     const aggregate = new Map<
       number,
       { item: IngredientPlan["item"]; required: Prisma.Decimal }
@@ -1675,7 +1476,6 @@ export abstract class SalesBatchesService {
           productKey: raw.productKey,
           quantityRaw: raw.quantityRaw,
           quantity: raw.quantity,
-          channelId: null,
           channelUuid: null,
           channelName: null,
           recipeUuid: null,
@@ -1683,7 +1483,6 @@ export abstract class SalesBatchesService {
           unitPrice: null,
           lineTotal: null,
           issues: [],
-          recipe: null,
           requirements: [],
         });
         continue;
@@ -1696,7 +1495,6 @@ export abstract class SalesBatchesService {
       if (raw.quantity !== null) saleQuantity += raw.quantity;
 
       const issues: RowIssue[] = [...raw.lengthIssues];
-      if (financeIssue !== null) issues.push(financeIssue);
       const channel =
         raw.channelValue === ""
           ? null
@@ -1821,30 +1619,15 @@ export abstract class SalesBatchesService {
       // so its missing price is not reported and no amount is computed; the
       // ingredient-only definitions used as nested children stay valid.
       if (recipe !== null && recipe.sellable && raw.quantity !== null) {
-        if (recipe.sellingPrice === null || recipe.priceCurrencyCode === null) {
+        if (recipe.price === null) {
           issues.push({
             code: "RECIPE_UNPRICED",
             message: `Recipe ${recipe.name} has no selling price`,
             blocking: true,
           });
-        } else if (currencyCode === null) {
-          issues.push({
-            code: "FINANCE_CURRENCY_UNKNOWN",
-            message: "Set the system currency before recording priced sales",
-            blocking: true,
-          });
-        } else if (financeIssue !== null) {
-          // Already blocking; never compute a price while the finance
-          // currency is unusable or differs from the fixed system currency.
-        } else if (recipe.priceCurrencyCode !== currencyCode) {
-          issues.push({
-            code: "PRICE_CURRENCY_MISMATCH",
-            message: `Recipe ${recipe.name} is priced in ${recipe.priceCurrencyCode}, but this batch records money in ${currencyCode}`,
-            blocking: true,
-          });
         } else {
-          unitPrice = recipe.sellingPrice.toString();
-          lineTotal = recipe.sellingPrice
+          unitPrice = recipe.price.toString();
+          lineTotal = recipe.price
             .mul(raw.quantity)
             .toDecimalPlaces(6)
             .toString();
@@ -1855,6 +1638,20 @@ export abstract class SalesBatchesService {
       if (recipe !== null && raw.quantity !== null && issues.length === 0) {
         try {
           requirements = SalesService.plan(recipe, recipes, raw.quantity);
+          if (channel !== null && channel.active)
+            planned.push({
+              row: raw.row,
+              channelValue: raw.channelValue,
+              productValue: raw.productValue,
+              channel: {
+                id: channel.id,
+                uuid: channel.uuid,
+                name: channel.name,
+              },
+              quantity: raw.quantity,
+              recipe,
+              requirements,
+            });
         } catch (error) {
           const message =
             error instanceof Error ? error.message : "Recipe cannot be sold";
@@ -1891,7 +1688,6 @@ export abstract class SalesBatchesService {
         productKey: raw.productKey,
         quantityRaw: raw.quantityRaw,
         quantity: raw.quantity,
-        channelId: channel?.id ?? null,
         channelUuid: channel?.uuid ?? null,
         channelName: channel?.name ?? null,
         recipeUuid: recipe?.uuid ?? null,
@@ -1899,7 +1695,6 @@ export abstract class SalesBatchesService {
         unitPrice,
         lineTotal,
         issues,
-        recipe,
         requirements,
       });
     }
@@ -1969,23 +1764,33 @@ export abstract class SalesBatchesService {
     const orderedAggregate = [...aggregate.values()].sort(
       (left, right) => left.item.id - right.item.id,
     );
-    // Preview availability is the batch branch's exact balance, the same
-    // source processing uses for its shortage check.
+    // One balance read per analysis: the preview requirements, the process
+    // shortage result and each row's shortfall warning share these balances.
     const balances = await ItemStockService.balances(
       db,
       organizationId,
       config.branchId,
       orderedAggregate.map((entry) => entry.item.id),
     );
-    // The same one-read aggregate decides both the requirement summary and the
-    // per-row shortfall warning. Each otherwise-valid row that contributes one
-    // of the short items reports it, so a shared ingredient is compared once
-    // against the summed demand instead of once per row. A row that is already
-    // blocking keeps only its own issues.
+    // The same one-read aggregate decides the requirement summary, shortage
+    // result and per-row shortfall warning. Each otherwise-valid row that
+    // contributes one of the short items reports it, so a shared ingredient is
+    // compared once against the summed demand instead of once per row. A row
+    // that is already blocking keeps only its own issues.
     const shortItemIds = new Set<number>();
-    for (const { item, required } of orderedAggregate)
-      if ((balances.get(item.id) ?? new Decimal(0)).lt(required))
-        shortItemIds.add(item.id);
+    const shortages: Shortage[] = [];
+    for (const { item, required } of orderedAggregate) {
+      const available = balances.get(item.id) ?? new Decimal(0);
+      if (!available.lt(required)) continue;
+      shortItemIds.add(item.id);
+      shortages.push({
+        componentName: item.name,
+        componentUnits: item.unit?.code ?? "",
+        required: required.toString(),
+        available: available.toString(),
+        missing: required.sub(available).toString(),
+      });
+    }
     if (shortItemIds.size > 0)
       for (const row of analysisRows) {
         if (!row.included || row.requirements.length === 0) continue;
@@ -2008,7 +1813,6 @@ export abstract class SalesBatchesService {
     return {
       configured: true,
       ...base,
-      currencyCode,
       rows: analysisRows.slice(0, dataRowLimit),
       allRows: analysisRows,
       rowsTruncated: analysisRows.length > dataRowLimit,
@@ -2021,7 +1825,9 @@ export abstract class SalesBatchesService {
       saleQuantity,
       blockingIssueCount,
       channelIds: [...channelIds],
-      aggregate: orderedAggregate,
+      shortages,
+      // A blocked batch has no executable plan, not a partially valid one.
+      planned: blockingIssueCount === 0 ? planned : [],
     };
   }
 
@@ -2041,7 +1847,6 @@ export abstract class SalesBatchesService {
       productCodeColumn: analysis.productCodeColumn,
       excludedRows: analysis.excludedRows,
       modpos: analysis.modpos,
-      currencyCode: analysis.currencyCode,
       grid: analysis.grid,
       gridTruncated: analysis.gridTruncated,
       rows: analysis.rows.map((row) => ({

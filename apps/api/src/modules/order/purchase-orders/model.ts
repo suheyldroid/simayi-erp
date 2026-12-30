@@ -51,11 +51,9 @@ const order = t.Object({
     "status",
     "supplierId",
     "branchId",
-    "responsibleId",
     "totalPrice",
     "startDate",
     "targetDate",
-    "creationDate",
     "issueDate",
     "completeDate",
     "version",
@@ -74,11 +72,9 @@ const order = t.Object({
   ),
   supplierUuid: t.Nullable(resourceUuid),
   supplier: t.Nullable(supplier),
-  responsibleUuid: t.Nullable(resourceUuid),
   totalPrice: t.Nullable(t.String()),
   startDate: t.Nullable(t.String()),
   targetDate: t.Nullable(t.String()),
-  creationDate: t.Nullable(t.String()),
   issueDate: t.Nullable(t.String()),
   completeDate: t.Nullable(t.String()),
   version: OrderModel.version,
@@ -95,7 +91,6 @@ const writable = t.Partial(
       ...PurchaseOrderPlain.properties.supplierReference,
       maxLength: 64,
     }),
-    responsibleUuid: t.Nullable(resourceUuid),
     startDate: t.Nullable(OrderModel.day),
     targetDate: t.Nullable(OrderModel.day),
     barcodeData: t.String({
@@ -117,7 +112,7 @@ export const purchaseOrderSelect = {
   totalPrice: true,
   startDate: true,
   targetDate: true,
-  creationDate: true,
+  createdAt: true,
   issueDate: true,
   completeDate: true,
   createdById: true,
@@ -126,16 +121,12 @@ export const purchaseOrderSelect = {
   barcodeHash: true,
   version: true,
   supplierId: true,
+  branchId: true,
   branch: {
     select: {
       uuid: true,
       name: true,
       active: true,
-    },
-  },
-  responsible: {
-    select: {
-      uuid: true,
     },
   },
   supplier: {

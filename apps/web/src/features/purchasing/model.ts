@@ -1,6 +1,8 @@
 import { z } from 'zod'
+import { isPositiveDecimal, subtractDecimalStrings } from '@/lib/decimal-string'
 import { t } from '@/lib/i18n'
 import { resourceUuid } from '@/lib/resource-uuid'
+import type { StatusTone } from '@/components/ui/status-badge'
 
 const id = z.number().int().positive()
 const paging = {
@@ -53,11 +55,10 @@ const order = z.object({
   supplierUuid: resourceUuid.nullable(),
   supplier: supplier.nullable(),
   supplierReference: z.string(),
-  responsibleUuid: resourceUuid.nullable(),
   totalPrice: decimal.nullable(),
   startDate: z.string().nullable(),
   targetDate: z.string().nullable(),
-  creationDate: z.string().nullable(),
+  createdAt: z.string(),
   issueDate: z.string().nullable(),
   completeDate: z.string().nullable(),
   createdById: z.string().nullable(),
@@ -81,11 +82,10 @@ const line = z.object({
   unitCode: z.string().nullable(),
   quantity: decimal,
   received: decimal,
-  /** Receipt/reversal event count; a reversed receipt still counts. */
+  /** Number of immutable receipt events. */
   receiptEventCount: z.number().int().nonnegative(),
   discount: decimal,
   purchasePrice: decimal.nullable(),
-  currencyCode: z.string().nullable(),
   line: z.string(),
   lineInt: z.number().int(),
   reference: z.string(),
@@ -100,7 +100,6 @@ const extra = z.object({
   quantity: decimal,
   discount: decimal,
   price: decimal.nullable(),
-  currencyCode: z.string().nullable(),
   line: z.string(),
   lineInt: z.number().int(),
   reference: z.string(),
@@ -138,13 +137,10 @@ const receipt = z.object({
   purchasePrice: decimal.nullable(),
   /** Gross-price discount percentage snapshot; null only on legacy baselines. */
   discount: decimal.nullable(),
-  currencyCode: z.string().nullable(),
   notes: z.string().nullable(),
-  userId: z.string().nullable(),
+  createdById: z.string().nullable(),
   occurredAt: z.string().nullable(),
   legacyBaseline: z.boolean(),
-  reversalOfUuid: resourceUuid.nullable(),
-  reversalUuid: resourceUuid.nullable(),
 })
 
 export const PurchasingModel = {
@@ -200,16 +196,13 @@ export const PurchasingModel = {
   }),
   receipt,
   receipts: list(receipt),
-  reverseInput: z.object({
-    version: z.number().int().nonnegative(),
-    notes: z.string().max(512).optional(),
-    requestKey: requestKey.optional(),
-  }),
-  reverseResult: z.object({
-    orderVersion: z.number().int().nonnegative(),
-    receipt,
-  }),
 }
+/** Remaining plan quantity, never negative when receipts exceed the order. */
+export function remainingQuantity(quantity: string, received: string): string {
+  const remaining = subtractDecimalStrings(quantity, received)
+  return isPositiveDecimal(remaining) ? remaining : '0'
+}
+
 /** Display label per stored status value; the value itself is never changed. */
 const statusLabels: Readonly<Record<number, string>> = {
   10: 'status.10',
@@ -226,6 +219,14 @@ export function purchaseOrderStatusLabel(status: number): string {
   return key === undefined ? String(status) : t(`operations:purchasing.${key}`)
 }
 
+export function purchaseOrderStatusTone(status: number): StatusTone {
+  if (status === 30) return 'positive'
+  if (status === 20) return 'info'
+  if (status === 10 || status === 25) return 'warning'
+  if (status === 40 || status === 50 || status === 60) return 'destructive'
+  return 'neutral'
+}
+
 export type PurchaseOrder = z.infer<typeof order>
 export type PurchaseLine = z.infer<typeof line>
 export type PurchaseExtra = z.infer<typeof extra>
@@ -234,4 +235,3 @@ export type LineInput = z.infer<typeof PurchasingModel.lineInput>
 export type ExtraInput = z.infer<typeof PurchasingModel.extraInput>
 export type ReceiveInput = z.infer<typeof PurchasingModel.receiveInput>
 export type PurchaseReceipt = z.infer<typeof receipt>
-export type ReverseInput = z.infer<typeof PurchasingModel.reverseInput>

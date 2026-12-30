@@ -2,9 +2,10 @@ import { type ComponentType } from 'react'
 import { Link, useLocation, useRouter } from '@tanstack/react-router'
 import { BookOpenIcon } from '@animateicons/react/lucide/book-open-icon'
 import { Building2Icon } from '@animateicons/react/lucide/building-2-icon'
-import { CoinsIcon } from '@animateicons/react/lucide/coins-icon'
 import { RulerIcon } from '@animateicons/react/lucide/ruler-icon'
 import { UsersIcon } from '@animateicons/react/lucide/users-icon'
+import { UsersRoundIcon } from '@animateicons/react/lucide/users-round-icon'
+import { WalletIcon } from '@animateicons/react/lucide/wallet-icon'
 import { t } from '@/lib/i18n'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { cn } from '@/lib/utils'
@@ -16,7 +17,8 @@ import type { SettingsCategory } from '../settings-category'
 type StaticSettingsPath =
   | '/settings/system/users'
   | '/settings/system/units'
-  | '/settings/system/currency'
+  | '/settings/system/contacts'
+  | '/settings/system/ledgers'
 
 const systemEntries: readonly {
   title: string
@@ -36,9 +38,16 @@ const systemEntries: readonly {
     matchChildren: true,
   },
   {
-    title: t('global:settings.nav.currency'),
-    to: '/settings/system/currency',
-    icon: CoinsIcon,
+    title: t('global:settings.nav.contacts'),
+    to: '/settings/system/contacts',
+    icon: UsersRoundIcon,
+    matchChildren: true,
+  },
+  {
+    title: t('global:settings.nav.ledgers'),
+    to: '/settings/system/ledgers',
+    icon: WalletIcon,
+    matchChildren: true,
   },
 ]
 
@@ -55,8 +64,10 @@ function isActivePath(pathname: string, href: string, matchChildren = false) {
 function navLinkClassName(active: boolean) {
   return cn(
     buttonVariants({ variant: 'ghost', size: 'sm' }),
-    'w-full justify-start',
-    active ? 'bg-muted hover:bg-accent' : 'hover:bg-accent hover:underline'
+    'h-9 w-full justify-start gap-2.5 border-s-2 px-3 font-normal',
+    active
+      ? 'border-primary bg-card font-medium text-foreground hover:bg-card'
+      : 'border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground'
   )
 }
 

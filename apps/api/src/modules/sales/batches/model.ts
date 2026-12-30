@@ -242,7 +242,6 @@ const preview = t.Object(
     productCodeColumn: nullableColumn,
     excludedRows: t.Array(t.Integer({ minimum: 1 })),
     modpos: t.Nullable(modposReport),
-    currencyCode: t.Nullable(t.String({ pattern: "^[A-Z]{3}$" })),
     grid: t.Array(gridRow),
     gridTruncated: t.Boolean(),
     rows: t.Array(previewRow),

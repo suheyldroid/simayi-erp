@@ -7,9 +7,8 @@ import {
   isBranchScopeCurrent,
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
-import { isPositiveDecimal, subtractDecimalStrings } from '@/lib/decimal-string'
+import { isPositiveDecimal } from '@/lib/decimal-string'
 import { t } from '@/lib/i18n'
-import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,8 +29,10 @@ import {
   type ItemOption,
 } from '@/features/items/components/item-select'
 import { errorMessage, purchasingApi } from '../api'
+import { invalidatePurchaseMutationCaches } from '../cache'
 import {
   PurchasingModel,
+  remainingQuantity,
   type LineInput,
   type PurchaseLine,
   type PurchaseOrder,
@@ -39,14 +40,12 @@ import {
 
 function PurchaseLineForm({
   version,
-  systemCurrency,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
   version: number
-  systemCurrency: string | null
   pending: boolean
   error: unknown
   onClose: () => void
@@ -76,7 +75,7 @@ function PurchaseLineForm({
           </DialogTitle>
           <DialogDescription>
             {t('operations:purchasing.lines.createDescription', {
-              currency: systemCurrency ?? t('operations:common.notConfigured'),
+              currency: 'TRY',
             })}
           </DialogDescription>
         </DialogHeader>
@@ -117,7 +116,6 @@ function PurchaseLineForm({
               <ItemSelect
                 label={t('operations:purchasing.lines.item')}
                 value={item}
-                activeOnly={false}
                 disabled={pending}
                 onChange={setItem}
               />
@@ -142,9 +140,7 @@ function PurchaseLineForm({
                 field={{
                   name: 'purchasePrice',
                   label: t('operations:purchasing.lines.unitPrice', {
-                    currency:
-                      systemCurrency ??
-                      t('operations:purchasing.systemCurrency'),
+                    currency: 'TRY',
                   }),
                 }}
               />
@@ -177,7 +173,6 @@ function PurchaseLineForm({
 export function OrderLines({
   order,
   lines,
-  systemCurrency,
   pending,
   error,
   editable,
@@ -185,7 +180,6 @@ export function OrderLines({
 }: {
   order: PurchaseOrder
   lines: PurchaseLine[]
-  systemCurrency: string | null
   pending: boolean
   error: unknown
   editable: boolean
@@ -196,15 +190,11 @@ export function OrderLines({
   const [adding, setAdding] = useState(false)
   const [removeLine, setRemoveLine] = useState<PurchaseLine | null>(null)
   const save = useMutation({
-    mutationFn: (input: {
-      body: LineInput
-      scope: string
-      ui: CapturedBranchScope
-    }) => purchasingApi.addLine(order.uuid, input.body),
+    mutationFn: (input: { body: LineInput; ui: CapturedBranchScope }) =>
+      purchasingApi.addLine(order.uuid, input.body),
     onSuccess: async (_line, input) => {
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
       // The line write refreshes the finance reservation of the order.
-      await client.invalidateQueries({ queryKey: ['finance', input.scope] })
+      await invalidatePurchaseMutationCaches(client, input.ui)
       if (!isBranchScopeCurrent(input.ui)) return
       setAdding(false)
       toast.success(t('operations:purchasing.lines.added'))
@@ -214,15 +204,11 @@ export function OrderLines({
     },
   })
   const remove = useMutation({
-    mutationFn: (input: {
-      line: PurchaseLine
-      scope: string
-      ui: CapturedBranchScope
-    }) => purchasingApi.removeLine(order.uuid, input.line.uuid, order.version),
+    mutationFn: (input: { line: PurchaseLine; ui: CapturedBranchScope }) =>
+      purchasingApi.removeLine(order.uuid, input.line.uuid, order.version),
     onSuccess: async (_result, input) => {
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
       // The line write refreshes the finance reservation of the order.
-      await client.invalidateQueries({ queryKey: ['finance', input.scope] })
+      await invalidatePurchaseMutationCaches(client, input.ui)
       if (!isBranchScopeCurrent(input.ui)) return
       setRemoveLine(null)
       toast.success(t('operations:purchasing.lines.deleted'))
@@ -231,8 +217,6 @@ export function OrderLines({
       if (isBranchScopeCurrent(input.ui)) toast.error(errorMessage(caught))
     },
   })
-  // A line with any receipt or reversal event cannot be deleted, even when its
-  // net received quantity is back to zero.
   const canRemoveLine =
     removeLine !== null &&
     editable &&
@@ -278,7 +262,7 @@ export function OrderLines({
       enableSorting: false,
       meta: { numeric: true },
       cell: ({ row }) =>
-        subtractDecimalStrings(row.original.quantity, row.original.received),
+        remainingQuantity(row.original.quantity, row.original.received),
     },
     {
       id: 'unit',
@@ -294,10 +278,7 @@ export function OrderLines({
       cell: ({ row }) =>
         row.original.purchasePrice == null
           ? '—'
-          : `${row.original.purchasePrice} ${
-              row.original.currencyCode ??
-              t('operations:common.unknownCurrency')
-            }`,
+          : `${row.original.purchasePrice} TRY`,
     },
     {
       id: 'actions',
@@ -357,14 +338,12 @@ export function OrderLines({
       {editable && adding && (
         <PurchaseLineForm
           version={order.version}
-          systemCurrency={systemCurrency}
           pending={save.isPending}
           error={save.error}
           onClose={() => setAdding(false)}
           onSubmit={(body) =>
             save.mutate({
               body,
-              scope: organizationCacheScope(),
               ui: captureBranchScope(selectedBranch?.branch.uuid ?? null),
             })
           }
@@ -391,7 +370,6 @@ export function OrderLines({
             return
           remove.mutate({
             line: removeLine,
-            scope: organizationCacheScope(),
             ui: captureBranchScope(selectedBranch?.branch.uuid ?? null),
           })
         }}

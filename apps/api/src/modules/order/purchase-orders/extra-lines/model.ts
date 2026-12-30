@@ -63,7 +63,6 @@ export const extraLineSelect = {
   quantity: true,
   discount: true,
   price: true,
-  currencyCode: true,
   line: true,
   lineInt: true,
   reference: true,

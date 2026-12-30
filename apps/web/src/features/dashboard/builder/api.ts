@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { errorMessage } from '@/lib/api-error'
 import { api, branchApi, globalApi } from '@/lib/auth'
+import { getBranchRequestSignal } from '@/lib/branch-scope'
 import {
   dashboardCatalogSchema,
   dashboardDataSchema,
@@ -68,6 +69,9 @@ export const dashboardBuilderApi = {
             { widgets },
             {
               branchUuid: scope.branchUuid,
+              // Organization dashboard data is a POST read; keep branch
+              // transition cancellation without touching saved drafts.
+              signal: getBranchRequestSignal(),
             }
           )
         : client(scope).post<unknown>(path, { widgets })

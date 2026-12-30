@@ -29,6 +29,7 @@ export function branchInUse(details: {
   openPurchaseOrders: number;
   draftSalesBatches: number;
   activePosDevices: number;
+  openAssetAssignments: number;
 }): createError.HttpError {
   const error = new createError.Conflict(
     "Branch still has stock or unresolved operational work",

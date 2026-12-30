@@ -1,5 +1,4 @@
 import { useId, useMemo, useState } from 'react'
-import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import {
   keepPreviousData,
   useMutation,
@@ -7,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
@@ -27,14 +27,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
 import { FlagInput } from '@/components/flag-input'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { errorMessage, purchasingApi } from '../api'
+import { invalidatePurchaseMutationCaches } from '../cache'
 import {
   purchaseOrderStatusLabel,
+  purchaseOrderStatusTone,
   type OrderInput,
   type PurchaseOrder,
 } from '../model'
@@ -48,7 +52,11 @@ function purchaseOrderColumns(
       id: 'reference',
       header: t('operations:purchasing.list.columns.reference'),
       accessorFn: (order) => order.reference || order.referenceInt,
-      cell: ({ getValue }) => String(getValue() ?? ''),
+      cell: ({ getValue }) => (
+        <span className='font-medium text-foreground'>
+          {String(getValue() ?? '')}
+        </span>
+      ),
     },
     {
       id: 'supplier',
@@ -68,19 +76,29 @@ function purchaseOrderColumns(
       id: 'status',
       header: t('operations:purchasing.list.columns.status'),
       accessorFn: (order) => purchaseOrderStatusLabel(order.status),
-      cell: ({ row }) => purchaseOrderStatusLabel(row.original.status),
+      cell: ({ row }) => (
+        <StatusBadge tone={purchaseOrderStatusTone(row.original.status)}>
+          {purchaseOrderStatusLabel(row.original.status)}
+        </StatusBadge>
+      ),
     },
     {
       id: 'total',
       header: t('operations:purchasing.list.columns.total'),
       accessorFn: (order) => order.totalPrice ?? '',
       enableSorting: false,
-      cell: ({ row }) => row.original.totalPrice ?? '—',
+      meta: { numeric: true },
+      cell: ({ row }) => (
+        <span className='font-medium text-foreground'>
+          {row.original.totalPrice ?? '—'}
+        </span>
+      ),
     },
     {
       id: 'target',
       header: t('operations:purchasing.list.columns.target'),
       accessorFn: (order) => order.targetDate ?? '',
+      meta: { numeric: true },
       cell: ({ row }) => row.original.targetDate ?? '—',
     },
     {
@@ -122,6 +140,8 @@ type OrdersDirectoryProps = {
    */
   supplier?: PurchaseOrderSupplier
   emptyMessage?: string
+  /** When provided, renders a top-level PageHeader with the create action. */
+  title?: string
 }
 
 /**
@@ -137,6 +157,7 @@ export function OrdersDirectory(props: OrdersDirectoryProps) {
 function OrdersDirectoryContent({
   supplier,
   emptyMessage = t('operations:purchasing.list.empty'),
+  title,
 }: OrdersDirectoryProps) {
   const organizationSlug = useOrganizationSlug()
   const branchContext = useOptionalBranch()
@@ -199,13 +220,8 @@ function OrdersDirectoryContent({
       // Creation is not aborted by a branch switch (company client), so the
       // settlement only touches the company caches it was captured against and
       // never closes, toasts, or navigates the newly selected branch's UI.
-      await client.invalidateQueries({
-        queryKey: ['purchasing', input.captured.organizationScope],
-      })
       // Creation writes the finance reservation of the new order.
-      await client.invalidateQueries({
-        queryKey: ['finance', input.captured.organizationScope],
-      })
+      await invalidatePurchaseMutationCaches(client, input.captured)
       if (!isBranchScopeCurrent(input.captured)) return
       setCreating(false)
       toast.success(t('operations:purchasing.list.created'))
@@ -226,29 +242,35 @@ function OrdersDirectoryContent({
     },
   })
   const data = orders.data
+  const createButton = (
+    <Button
+      type='button'
+      onClick={() => {
+        creation.reset()
+        setCreating(true)
+      }}
+    >
+      {t('operations:purchasing.list.create')}
+    </Button>
+  )
   return (
-    <div className='space-y-4'>
-      <div className='flex justify-end'>
-        <Button
-          type='button'
-          onClick={() => {
-            creation.reset()
-            setCreating(true)
-          }}
-        >
-          {t('operations:purchasing.list.create')}
-        </Button>
-      </div>
+    <div className={title ? 'space-y-6' : 'space-y-4'}>
+      {title ? (
+        <PageHeader title={title} actions={createButton} />
+      ) : (
+        <div className='flex justify-end'>{createButton}</div>
+      )}
       {orders.isPending && (
-        <p role='status'>{t('operations:purchasing.list.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('operations:purchasing.list.loading')}
+        </p>
       )}
       {orders.isError && (
-        <p role='alert'>
-          {errorMessage(orders.error)}{' '}
-          <Button variant='outline' onClick={() => void orders.refetch()}>
-            {t('operations:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(orders.error)}
+          retryLabel={t('operations:common.retry')}
+          onRetry={() => void orders.refetch()}
+        />
       )}
       <SortableDataTable
         data={data?.items ?? []}

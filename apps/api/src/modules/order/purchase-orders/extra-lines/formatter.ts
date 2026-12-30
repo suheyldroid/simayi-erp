@@ -14,7 +14,6 @@ export abstract class ExtraLinesFormatter {
       quantity: row.quantity.toString(),
       discount: row.discount.toString(),
       price: row.price?.toString() ?? null,
-      currencyCode: row.currencyCode,
       line: row.line,
       lineInt: row.lineInt,
       reference: row.reference,

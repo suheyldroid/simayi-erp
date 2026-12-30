@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import {
   captureBranchScope,
   isBranchScopeCurrent,
@@ -24,6 +25,7 @@ import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { errorMessage, itemCategoryApi } from './api'
 import { CategoryForm } from './components/category-form'
 import type { Category } from './model'
@@ -31,22 +33,9 @@ import type { Category } from './model'
 const PAGE_SIZE = 20
 
 type Scope = 'all' | 'roots'
-type Kind = 'all' | 'structural' | 'items'
 
 export function ItemCategories() {
-  return (
-    <section className='space-y-6'>
-      <div>
-        <h2 className='text-2xl font-bold'>
-          {t('catalog:itemCategories.title')}
-        </h2>
-        <p className='text-muted-foreground'>
-          {t('catalog:itemCategories.description')}
-        </p>
-      </div>
-      <CategoryDirectory />
-    </section>
-  )
+  return <CategoryDirectory />
 }
 
 function CreateCategoryAction() {
@@ -94,7 +83,6 @@ function CategoryDirectory() {
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState<Scope>('all')
-  const [kind, setKind] = useState<Kind>('all')
   const categories = useQuery({
     queryKey: [
       'item-category',
@@ -105,15 +93,12 @@ function CategoryDirectory() {
       pageSize,
       search,
       scope,
-      kind,
     ],
     queryFn: () =>
       itemCategoryApi.categories({
         page,
         search,
         roots: scope === 'roots' ? true : undefined,
-        structural:
-          kind === 'structural' ? true : kind === 'items' ? false : undefined,
         limit: pageSize,
       }),
     placeholderData: keepPreviousData,
@@ -124,21 +109,16 @@ function CategoryDirectory() {
         id: 'name',
         header: t('catalog:itemCategories.columns.name'),
         accessorFn: (category) => category.name,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'pathstring',
         header: t('catalog:itemCategories.columns.path'),
         accessorFn: (category) => category.pathstring,
-        cell: ({ getValue }) => String(getValue() ?? ''),
-      },
-      {
-        id: 'kind',
-        header: t('catalog:itemCategories.columns.kind'),
-        accessorFn: (category) =>
-          category.structural
-            ? t('catalog:itemCategories.kind.structural')
-            : t('catalog:itemCategories.kind.items'),
         cell: ({ getValue }) => String(getValue() ?? ''),
       },
       {
@@ -159,42 +139,48 @@ function CategoryDirectory() {
         id: 'actions',
         header: t('catalog:common.actions'),
         enableSorting: false,
-        meta: { label: t('catalog:common.actions'), width: 110 },
+        meta: { label: t('catalog:common.actions'), width: 72 },
         cell: ({ row }) => (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/settings/item-categories/$categoryId',
-              { categoryId: row.original.uuid }
-            )}
-            aria-label={t('catalog:itemCategories.viewDetails', {
-              name: row.original.pathstring || row.original.name,
-            })}
-            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:common.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                branchUuid,
+                '/settings/item-categories/$categoryId',
+                { categoryId: row.original.uuid }
+              )}
+              aria-label={t('catalog:itemCategories.viewDetails', {
+                name: row.original.pathstring || row.original.name,
+              })}
+              title={t('catalog:common.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       },
     ],
     [organizationSlug, branchUuid]
   )
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <CreateCategoryAction />
-      </div>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        title={t('catalog:itemCategories.title')}
+        description={t('catalog:itemCategories.description')}
+        actions={<CreateCategoryAction />}
+      />
       {categories.isPending && (
-        <p role='status'>{t('catalog:itemCategories.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:itemCategories.loading')}
+        </p>
       )}
       {categories.isError && (
-        <p role='alert'>
-          {errorMessage(categories.error)}{' '}
-          <Button variant='outline' onClick={() => void categories.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(categories.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void categories.refetch()}
+        />
       )}
       <SortableDataTable
         data={categories.data?.items ?? []}
@@ -212,10 +198,9 @@ function CategoryDirectory() {
           },
         }}
         filter={{
-          active: scope !== 'all' || kind !== 'all',
+          active: scope !== 'all',
           onReset: () => {
             setScope('all')
-            setKind('all')
             setPage(0)
           },
           children: (
@@ -244,37 +229,6 @@ function CategoryDirectory() {
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <Select
-                value={kind}
-                onValueChange={(value) => {
-                  if (
-                    value === 'all' ||
-                    value === 'structural' ||
-                    value === 'items'
-                  ) {
-                    setKind(value)
-                    setPage(0)
-                  }
-                }}
-              >
-                <SelectTrigger
-                  className='w-full'
-                  aria-label={t('catalog:itemCategories.filters.kindLabel')}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>
-                    {t('catalog:itemCategories.filters.kindAll')}
-                  </SelectItem>
-                  <SelectItem value='structural'>
-                    {t('catalog:itemCategories.filters.kindStructural')}
-                  </SelectItem>
-                  <SelectItem value='items'>
-                    {t('catalog:itemCategories.filters.kindItems')}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
             </>
           ),
         }}
@@ -287,6 +241,6 @@ function CategoryDirectory() {
           onPageSizeChange: setPageSize,
         }}
       />
-    </div>
+    </section>
   )
 }

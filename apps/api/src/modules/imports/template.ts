@@ -68,7 +68,7 @@ const instructions: readonly (readonly [string, string])[] = [
   ],
   [
     "Metin ve sayılar",
-    "Kod, IPN ve ondalık değerleri (miktar, satış fiyatı) metin biçiminde yazın; böylece baştaki sıfırlar ve ondalık basamaklar aynen korunur. Boş hücre, FALSE ve 0 birbirinden farklıdır.",
+    "Kod, IPN ve ondalık değerleri (miktar, fiyat) metin biçiminde yazın; böylece baştaki sıfırlar ve ondalık basamaklar aynen korunur. Boş hücre, FALSE ve 0 birbirinden farklıdır.",
   ],
   [
     "Mantıksal değerler",
@@ -84,7 +84,7 @@ const instructions: readonly (readonly [string, string])[] = [
   ],
   [
     "Stok ve fiyat",
-    "Malzeme oluşturmak stok yazmaz; stok yalnızca stok işlemleriyle değişir. Satış fiyatı sabit sistem para biriminde kaydedilir ve para birimi çalışma kitabından değiştirilemez.",
+    "Malzeme oluşturmak stok yazmaz; stok yalnızca stok işlemleriyle değişir. Price sütunundaki fiyatlar Türk lirası (TRY) olarak kaydedilir.",
   ],
   [
     "Referans sayfaları",

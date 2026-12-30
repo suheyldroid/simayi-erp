@@ -3,7 +3,7 @@ import { BookOpenIcon } from '@animateicons/react/lucide/book-open-icon'
 import { BoxesIcon } from '@animateicons/react/lucide/boxes-icon'
 import { Building2Icon } from '@animateicons/react/lucide/building-2-icon'
 import { BuildingIcon } from '@animateicons/react/lucide/building-icon'
-import { CreditCardIcon } from '@animateicons/react/lucide/credit-card-icon'
+import { ContactRoundIcon } from '@animateicons/react/lucide/contact-round-icon'
 import { GitBranchIcon } from '@animateicons/react/lucide/git-branch-icon'
 import { LayoutDashboardIcon } from '@animateicons/react/lucide/layout-dashboard-icon'
 import { LayoutGridIcon } from '@animateicons/react/lucide/layout-grid-icon'
@@ -44,33 +44,47 @@ export const systemSidebarData: SidebarData = {
   ],
 }
 
+type WorkspaceLeafTarget = Extract<
+  OrganizationTarget,
+  | ''
+  | '/supplier'
+  | '/stock'
+  | '/assets'
+  | '/purchasing'
+  | '/sales'
+  | '/personnel'
+  | '/finance'
+  | '/finance/ledgers'
+  | '/finance/transactions'
+  | '/finance/invoices'
+  | '/finance/pos-devices'
+>
+
+export type OrganizationNavChild = {
+  title: string
+  target: WorkspaceLeafTarget
+  matchChildren?: boolean
+}
+
 export type OrganizationNavEntry = {
   title: string
   /**
-   * Organization-relative target. The shell resolves it for the verified scope
-   * (company or branch path) through `organizationLocation`, never by string
-   * concatenation.
+   * Organization-relative target for a leaf entry. Collapsible finance uses
+   * `children` instead and has no direct target of its own.
    */
-  target: Extract<
-    OrganizationTarget,
-    | ''
-    | '/supplier'
-    | '/stock'
-    | '/purchasing'
-    | '/sales'
-    | '/pos-devices'
-    | '/finance'
-  >
+  target?: WorkspaceLeafTarget
   icon: ElementType
   /** Overview already is this workspace; it is not repeated as a section card. */
   overview?: boolean
   /** List entries stay active on their detail routes. */
   matchChildren?: boolean
+  children?: readonly OrganizationNavChild[]
 }
 
 /**
  * Business navigation. Rendered only by the organization detail layout, after
- * the slug/session boundary matched.
+ * the slug/session boundary matched. Standalone POS is gone: devices live under
+ * the finance group with overview, accounts and transactions.
  */
 export const organizationNavEntries: readonly OrganizationNavEntry[] = [
   {
@@ -91,6 +105,12 @@ export const organizationNavEntries: readonly OrganizationNavEntry[] = [
     matchChildren: true,
   },
   {
+    title: t('common:navigation.assets'),
+    target: '/assets',
+    icon: BoxesIcon,
+    matchChildren: true,
+  },
+  {
     title: t('common:navigation.purchasing'),
     target: '/purchasing',
     icon: ShoppingCartIcon,
@@ -101,16 +121,40 @@ export const organizationNavEntries: readonly OrganizationNavEntry[] = [
     icon: ReceiptIcon,
   },
   {
-    title: t('common:navigation.posDevices'),
-    target: '/pos-devices',
-    icon: CreditCardIcon,
+    title: t('common:navigation.personnel'),
+    target: '/personnel',
+    icon: ContactRoundIcon,
     matchChildren: true,
   },
   {
     title: t('common:navigation.finance'),
-    target: '/finance',
     icon: WalletIcon,
-    matchChildren: true,
+    children: [
+      {
+        title: t('common:navigation.financeOverview'),
+        target: '/finance',
+      },
+      {
+        title: t('common:navigation.financeLedgers'),
+        target: '/finance/ledgers',
+        matchChildren: true,
+      },
+      {
+        title: t('common:navigation.financeTransactions'),
+        target: '/finance/transactions',
+        matchChildren: true,
+      },
+      {
+        title: t('common:navigation.financeInvoices'),
+        target: '/finance/invoices',
+        matchChildren: true,
+      },
+      {
+        title: t('common:navigation.posDevices'),
+        target: '/finance/pos-devices',
+        matchChildren: true,
+      },
+    ],
   },
 ]
 

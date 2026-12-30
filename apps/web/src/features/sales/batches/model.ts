@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { t } from '@/lib/i18n'
 import { resourceUuid } from '@/lib/resource-uuid'
+import type { StatusTone } from '@/components/ui/status-badge'
 
 const id = z.number().int().positive()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -140,10 +141,6 @@ const preview = z.object({
   productCodeColumn: column.nullable(),
   excludedRows: z.array(z.number().int().positive()),
   modpos: modposReport.nullable(),
-  currencyCode: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
-    .nullable(),
   grid: z.array(previewGridRow),
   gridTruncated: z.boolean(),
   rows: z.array(previewRow),
@@ -175,6 +172,12 @@ const statusKeys: Readonly<Record<number, string>> = {
 export function batchStatusLabel(status: number): string {
   const key = statusKeys[status]
   return key === undefined ? String(status) : t(`operations:batches.${key}`)
+}
+
+export function batchStatusTone(status: number): StatusTone {
+  if (status === 20) return 'positive'
+  if (status === 10) return 'warning'
+  return 'neutral'
 }
 
 export type BatchPatch = {

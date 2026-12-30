@@ -3,125 +3,212 @@ import type {
   Prisma,
   PrismaClient,
 } from "../../../prisma/generated/prisma/client";
-import { MoneyMovementPlain } from "../../../prisma/generated/typebox/MoneyMovement";
+import { LedgerPlain } from "../../../prisma/generated/typebox/Ledger";
+import { TransactionPlain } from "../../../prisma/generated/typebox/Transaction";
 import { pageQuery, resourceParams, resourceUuid } from "@/lib/dto";
 
 export type Database = Prisma.TransactionClient | PrismaClient;
 
 /**
- * Money movement entry kinds stored in `money_movement.entry_kind`. Reversal
- * rows carry their own kind and a unique reversal link, so an original row is
- * reversed at most once and net sums stay exact.
+ * Stored ledger kinds. `income`, `expense` and `purchase` are internal
+ * counterpart accounts; `deposit_paid` (asset) and `deposit_held` (liability)
+ * are internal deposit counterpart accounts created only by invoice posting;
+ * `legacy` is the clearly labelled cash account that receives migrated cash
+ * whose old bank or branch was never recorded.
  */
-export const moneyMovementKind = {
+export const ledgerKind = {
+  current: "current",
+  cash: "cash",
+  bank: "bank",
+  income: "income",
+  expense: "expense",
+  purchase: "purchase",
+  /** Refundable deposits we paid; an asset consumed by an invoice offset. */
+  depositPaid: "deposit_paid",
+  /** Refundable deposits we hold; a liability consumed by an invoice offset. */
+  depositHeld: "deposit_held",
+  legacy: "legacy",
+} as const;
+
+export type LedgerKind = (typeof ledgerKind)[keyof typeof ledgerKind];
+
+const ledgerKindNames: Record<string, LedgerKind> = {
+  current: "current",
+  cash: "cash",
+  bank: "bank",
+  income: "income",
+  expense: "expense",
+  purchase: "purchase",
+  deposit_paid: "deposit_paid",
+  deposit_held: "deposit_held",
+  legacy: "legacy",
+};
+
+/** Every stored kind is known; an unknown value is a data defect. */
+export function ledgerKindName(value: string): LedgerKind {
+  const name = ledgerKindNames[value];
+  if (name === undefined) throw new Error(`Unknown ledger kind ${value}`);
+  return name;
+}
+
+/** Accounts that hold spendable cash (the migrated legacy cash included). */
+export const cashLedgerKinds: readonly LedgerKind[] = [
+  ledgerKind.cash,
+  ledgerKind.bank,
+  ledgerKind.legacy,
+];
+
+/** Stored transaction kinds. */
+export const transactionKind = {
   income: 20,
   expense: 30,
   supplierPayment: 40,
   saleReceipt: 50,
   purchase: 60,
-  reversal: 90,
+  purchaseInvoice: 61,
+  saleInvoice: 62,
+  purchaseReturn: 63,
+  saleReturn: 64,
+  depositOffset: 65,
+  transfer: 70,
 } as const;
 
-export type MoneyMovementKind =
+export type TransactionKind =
   | "income"
   | "expense"
   | "supplier_payment"
   | "sale_receipt"
   | "purchase"
-  | "reversal";
+  | "purchase_invoice"
+  | "sale_invoice"
+  | "purchase_return"
+  | "sale_return"
+  | "deposit_offset"
+  | "transfer";
 
-const kindNames: Record<number, MoneyMovementKind> = {
-  [moneyMovementKind.income]: "income",
-  [moneyMovementKind.expense]: "expense",
-  [moneyMovementKind.supplierPayment]: "supplier_payment",
-  [moneyMovementKind.saleReceipt]: "sale_receipt",
-  [moneyMovementKind.purchase]: "purchase",
-  [moneyMovementKind.reversal]: "reversal",
+const transactionKindNames: Record<number, TransactionKind> = {
+  [transactionKind.income]: "income",
+  [transactionKind.expense]: "expense",
+  [transactionKind.supplierPayment]: "supplier_payment",
+  [transactionKind.saleReceipt]: "sale_receipt",
+  [transactionKind.purchase]: "purchase",
+  [transactionKind.purchaseInvoice]: "purchase_invoice",
+  [transactionKind.saleInvoice]: "sale_invoice",
+  [transactionKind.purchaseReturn]: "purchase_return",
+  [transactionKind.saleReturn]: "sale_return",
+  [transactionKind.depositOffset]: "deposit_offset",
+  [transactionKind.transfer]: "transfer",
 };
 
-/** Every stored kind is known; an unknown value is a data defect, not a reversal. */
-export function moneyMovementKindName(value: number): MoneyMovementKind {
-  const name = kindNames[value];
-  if (name === undefined)
-    throw new Error(`Unknown money movement entry kind ${value}`);
+/** Every stored kind is known; an unknown value is a data defect. */
+export function transactionKindName(value: number): TransactionKind {
+  const name = transactionKindNames[value];
+  if (name === undefined) throw new Error(`Unknown transaction kind ${value}`);
   return name;
 }
 
-/**
- * Reservation lifecycle of the one purchase row per order. Every other kind is
- * posted: a reserved row only moves the cash it anticipates, never the balance.
- */
-export const movementStatus = {
-  onHold: 10,
+/** 10 draft, 20 posted, 30 cancelled. Only manual transfers use 10 and 30. */
+export const transactionStatus = {
+  draft: 10,
   posted: 20,
   cancelled: 30,
 } as const;
 
-export type MovementStatus = "on_hold" | "posted" | "cancelled";
+export type TransactionStatus = "draft" | "posted" | "cancelled";
 
-const statusNames: Record<number, MovementStatus> = {
-  [movementStatus.onHold]: "on_hold",
-  [movementStatus.posted]: "posted",
-  [movementStatus.cancelled]: "cancelled",
+const transactionStatusNames: Record<number, TransactionStatus> = {
+  [transactionStatus.draft]: "draft",
+  [transactionStatus.posted]: "posted",
+  [transactionStatus.cancelled]: "cancelled",
 };
 
 /** Every stored status is known; an unknown value is a data defect. */
-export function movementStatusName(value: number): MovementStatus {
-  const name = statusNames[value];
+export function transactionStatusName(value: number): TransactionStatus {
+  const name = transactionStatusNames[value];
   if (name === undefined)
-    throw new Error(`Unknown money movement status ${value}`);
+    throw new Error(`Unknown transaction status ${value}`);
   return name;
 }
 
-/**
- * Rows read for one money movement. The reversal links keep the immutable
- * original and its single linked reversal visible without a stored `reversed`
- * flag.
- */
-export const movementSelect = {
+/** The single reservation lifecycle: on hold until released or completed. */
+export const reservationStatus = {
+  onHold: 10,
+  cancelled: 30,
+} as const;
+
+/** Stored invoice statuses: 10 draft, 20 posted, 30 cancelled. */
+export const invoiceStatus = {
+  draft: 10,
+  posted: 20,
+  cancelled: 30,
+} as const;
+
+export const ledgerSelect = {
   id: true,
   uuid: true,
-  entryKind: true,
+  name: true,
+  kind: true,
+  active: true,
+  version: true,
+  ownerOrganizationId: true,
+  ownerContactId: true,
+  ownerBranchId: true,
+  createdAt: true,
+  updatedAt: true,
+  ownerContact: { select: { uuid: true, displayName: true } },
+  ownerBranch: { select: { uuid: true, name: true } },
+} satisfies Prisma.LedgerSelect;
+
+export type LedgerRecord = Prisma.LedgerGetPayload<{
+  select: typeof ledgerSelect;
+}>;
+
+export const adminLedgerSelect = {
+  ...ledgerSelect,
+  organizations: { select: { id: true } },
+} satisfies Prisma.LedgerSelect;
+
+export type AdminLedgerRecord = Prisma.LedgerGetPayload<{
+  select: typeof adminLedgerSelect;
+}>;
+
+export const transactionSelect = {
+  id: true,
+  uuid: true,
+  kind: true,
   status: true,
-  currencyCode: true,
   amount: true,
   occurredAt: true,
   note: true,
+  version: true,
   createdAt: true,
   createdById: true,
+  branchId: true,
+  debitLedgerId: true,
+  creditLedgerId: true,
   buildId: true,
   supplierId: true,
   purchaseOrderId: true,
-  pricingIncomplete: true,
-  pricingIssueCount: true,
-  reversalOf: { select: { uuid: true } },
-  reversal: { select: { uuid: true } },
+  invoiceId: true,
+  debitLedger: { select: { uuid: true, name: true, kind: true } },
+  creditLedger: { select: { uuid: true, name: true, kind: true } },
+  branch: { select: { uuid: true, name: true } },
   supplier: { select: { uuid: true, name: true } },
-  build: {
-    select: {
-      uuid: true,
-      reference: true,
-      branch: { select: { uuid: true, name: true } },
-    },
-  },
+  build: { select: { uuid: true, reference: true } },
   purchaseOrder: {
     select: {
       uuid: true,
       reference: true,
-      branch: { select: { uuid: true, name: true } },
     },
   },
-} satisfies Prisma.MoneyMovementSelect;
+  invoice: { select: { uuid: true } },
+} satisfies Prisma.TransactionSelect;
 
-export type MovementRecord = Prisma.MoneyMovementGetPayload<{
-  select: typeof movementSelect;
+export type TransactionRecord = Prisma.TransactionGetPayload<{
+  select: typeof transactionSelect;
 }>;
 
 export const dayString = t.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" });
-export const currencyCodeString = t.String({
-  pattern: "^[A-Z]{3}$",
-  minLength: 3,
-});
 // Exact decimal strings; Prismabox types Decimal as Number. A positive amount
 // never carries a sign or a zero value, and at most 13 integer digits with 6
 // fraction digits fit DECIMAL(19,6).
@@ -130,7 +217,7 @@ export const positiveMoney = t.String({
   maxLength: 20,
 });
 const note = {
-  ...MoneyMovementPlain.properties.note,
+  ...TransactionPlain.properties.note,
   maxLength: 500,
 };
 const requestKey = t.String({
@@ -139,9 +226,10 @@ const requestKey = t.String({
   pattern: "\\S",
 });
 
-/** Money in one direction with an explicit calendar date. */
-export const positiveMoneyBody = t.Object(
+/** A cash-moving convenience action names the cash or bank account it hits. */
+export const cashMoneyBody = t.Object(
   {
+    cashLedgerUuid: resourceUuid,
     amount: positiveMoney,
     date: dayString,
     note: t.Optional(note),
@@ -150,10 +238,52 @@ export const positiveMoneyBody = t.Object(
   { additionalProperties: false },
 );
 
-/** Exact balance string: signed total of posted rows or the positive hold. */
+/** Signed balance string: posted debits minus credits, or the positive hold. */
 const balance = t.String();
 
-const movement = t.Object({
+const ledgerKinds = t.Union([
+  t.Literal("current"),
+  t.Literal("cash"),
+  t.Literal("bank"),
+  t.Literal("income"),
+  t.Literal("expense"),
+  t.Literal("purchase"),
+  t.Literal("deposit_paid"),
+  t.Literal("deposit_held"),
+  t.Literal("legacy"),
+]);
+
+const ledger = t.Object({
+  uuid: resourceUuid,
+  name: { ...LedgerPlain.properties.name, maxLength: 100 },
+  kind: ledgerKinds,
+  active: LedgerPlain.properties.active,
+  version: LedgerPlain.properties.version,
+  contactUuid: t.Nullable(resourceUuid),
+  contactName: t.Nullable(t.String({ maxLength: 200 })),
+  ownerOrganizationId: t.Nullable(t.String()),
+  ownerBranchUuid: t.Nullable(resourceUuid),
+  ownerBranchName: t.Nullable(t.String({ maxLength: 100 })),
+  /** Signed balance of this organization's posted rows: debit minus credit. */
+  balance,
+});
+
+const adminLedger = t.Object({
+  uuid: resourceUuid,
+  name: { ...LedgerPlain.properties.name, maxLength: 100 },
+  kind: ledgerKinds,
+  active: LedgerPlain.properties.active,
+  version: LedgerPlain.properties.version,
+  contactUuid: t.Nullable(resourceUuid),
+  contactName: t.Nullable(t.String({ maxLength: 200 })),
+  ownerOrganizationId: t.Nullable(t.String()),
+  ownerBranchUuid: t.Nullable(resourceUuid),
+  ownerBranchName: t.Nullable(t.String({ maxLength: 100 })),
+  /** Native organization ids allowed to use this current account. */
+  organizationIds: t.Array(t.String()),
+});
+
+const transaction = t.Object({
   uuid: resourceUuid,
   kind: t.Union([
     t.Literal("income"),
@@ -161,57 +291,95 @@ const movement = t.Object({
     t.Literal("supplier_payment"),
     t.Literal("sale_receipt"),
     t.Literal("purchase"),
-    t.Literal("reversal"),
+    t.Literal("purchase_invoice"),
+    t.Literal("sale_invoice"),
+    t.Literal("purchase_return"),
+    t.Literal("sale_return"),
+    t.Literal("deposit_offset"),
+    t.Literal("transfer"),
   ]),
   status: t.Union([
-    t.Literal("on_hold"),
+    t.Literal("draft"),
     t.Literal("posted"),
     t.Literal("cancelled"),
   ]),
-  currencyCode: MoneyMovementPlain.properties.currencyCode,
   amount: t.String(),
   occurredAt: dayString,
   note,
-  supplierUuid: t.Nullable(resourceUuid),
-  supplierName: t.Nullable(t.String({ maxLength: 100 })),
-  purchaseOrderUuid: t.Nullable(resourceUuid),
-  purchaseOrderReference: t.Nullable(t.String({ maxLength: 64 })),
-  pricingIncomplete: t.Boolean(),
-  pricingIssueCount: t.Integer({ minimum: 0 }),
-  saleUuid: t.Nullable(resourceUuid),
-  saleReference: t.Nullable(t.String({ maxLength: 64 })),
-  // Provenance of the linked document, never the current request context: a
-  // sale receipt reports the branch of the sale, a purchase reports the order
-  // origin (never a receipt destination), and manual money has no branch.
+  debitLedgerUuid: resourceUuid,
+  debitLedgerName: t.String({ maxLength: 100 }),
+  debitLedgerKind: ledgerKinds,
+  creditLedgerUuid: resourceUuid,
+  creditLedgerName: t.String({ maxLength: 100 }),
+  creditLedgerKind: ledgerKinds,
   branchUuid: t.Nullable(resourceUuid),
   branchName: t.Nullable(t.String({ maxLength: 100 })),
-  reversalOfUuid: t.Nullable(resourceUuid),
-  reversed: t.Boolean(),
-  reversible: t.Boolean(),
-  createdAt: MoneyMovementPlain.properties.createdAt,
-  createdById: MoneyMovementPlain.properties.createdById,
+  supplierUuid: t.Nullable(resourceUuid),
+  supplierName: t.Nullable(t.String({ maxLength: 100 })),
+  saleUuid: t.Nullable(resourceUuid),
+  saleReference: t.Nullable(t.String({ maxLength: 64 })),
+  purchaseOrderUuid: t.Nullable(resourceUuid),
+  purchaseOrderReference: t.Nullable(t.String({ maxLength: 64 })),
+  invoiceUuid: t.Nullable(resourceUuid),
+  version: t.Integer({ minimum: 0 }),
+  createdAt: TransactionPlain.properties.createdAt,
+  createdById: TransactionPlain.properties.createdById,
 });
 
 export const FinanceModel = {
   params: resourceParams,
   query: pageQuery,
-  positiveMoneyBody,
+  cashMoneyBody,
+  ledger,
+  adminLedger,
+  transaction,
   summary: t.Object({
-    configured: t.Boolean(),
-    currencyCode: t.Nullable(currencyCodeString),
     balance,
     onHold: balance,
     availableBalance: balance,
     movementCount: t.Integer({ minimum: 0 }),
     pendingPricingCount: t.Integer({ minimum: 0 }),
   }),
-  movement,
   list: t.Object({
-    items: t.Array(movement),
+    items: t.Array(transaction),
     total: t.Integer(),
     limit: t.Integer(),
     offset: t.Integer(),
   }),
+  ledgerList: t.Object({
+    items: t.Array(ledger),
+    total: t.Integer(),
+    limit: t.Integer(),
+    offset: t.Integer(),
+  }),
+  /** Manual two-account entry, optionally left as a draft. */
+  storeBody: t.Object(
+    {
+      debitLedgerUuid: resourceUuid,
+      creditLedgerUuid: resourceUuid,
+      amount: positiveMoney,
+      date: dayString,
+      note: t.Optional(note),
+      requestKey,
+      status: t.Union([t.Literal("draft"), t.Literal("posted")]),
+    },
+    { additionalProperties: false },
+  ),
+  patchBody: t.Object(
+    {
+      version: t.Integer({ minimum: 0 }),
+      debitLedgerUuid: t.Optional(resourceUuid),
+      creditLedgerUuid: t.Optional(resourceUuid),
+      amount: t.Optional(positiveMoney),
+      date: t.Optional(dayString),
+      note: t.Optional(note),
+    },
+    { additionalProperties: false },
+  ),
+  versionBody: t.Object(
+    { version: t.Integer({ minimum: 0 }) },
+    { additionalProperties: false },
+  ),
 } as const;
 export type FinanceModel = {
   [K in keyof typeof FinanceModel]: UnwrapSchema<(typeof FinanceModel)[K]>;

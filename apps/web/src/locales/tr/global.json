@@ -485,7 +485,9 @@
       "previousPage": "Önceki sayfa",
       "nextPage": "Sonraki sayfa",
       "pageStatus": "Sayfa {{page}} / {{total}}",
-      "cancel": "Vazgeç"
+      "cancel": "Vazgeç",
+      "contacts": "Kişiler",
+      "ledgers": "Hesaplar"
     },
     "profile": {
       "title": "Profil",
@@ -509,6 +511,105 @@
     "validation": {
       "nameRequired": "Bir ad girin.",
       "nameTooLong": "Ad 150 karakterden uzun olamaz."
+    }
+  },
+  "contacts": {
+    "title": "Kişiler",
+    "description": "Platform genelinde paylaşılan kişi kimlikleri. Finans geçmişi şirket sınırında kalır; burada yalnızca kimlik ve bağlantı yönetilir.",
+    "new": "Yeni kişi",
+    "loading": "Kişiler yükleniyor…",
+    "caption": "Kişiler",
+    "empty": "Henüz kişi yok.",
+    "emptySearch": "Bu aramayla eşleşen kişi yok.",
+    "searchLabel": "Kişilerde ara",
+    "searchPlaceholder": "Ada veya e-postaya göre ara",
+    "viewDetails": "{{name}} kişisinin detayları",
+    "back": "Kişilere dön",
+    "detailTitle": "Kişi",
+    "detailLoading": "Kişi yükleniyor…",
+    "notFound": "Kişi bulunamadı.",
+    "fields": {
+      "kind": "Tür",
+      "displayName": "Görünen ad",
+      "legalName": "Yasal ad",
+      "taxId": "Vergi numarası",
+      "phone": "Telefon",
+      "email": "E-posta",
+      "status": "Durum",
+      "active": "Etkin",
+      "updated": "Güncellendi"
+    },
+    "kind": {
+      "individual": "Bireysel",
+      "business": "Kurumsal",
+      "unknown": "Bilinmiyor (eski kayıt)"
+    },
+    "form": {
+      "createTitle": "Kişi oluştur",
+      "editTitle": "Kişiyi düzenle",
+      "description": "Yeni kişilerde tür zorunludur. Silme yoktur; pasife alınır.",
+      "createdToast": "Kişi oluşturuldu.",
+      "updatedToast": "Kişi güncellendi.",
+      "checkEntry": "Kişi kaydını kontrol edin."
+    },
+    "link": {
+      "title": "Tedarikçi bağlantısı",
+      "description": "Bir şirket tedarikçisini bu kişiye bağlayın. Geçmiş yeniden sınıflandırılmaz; yalnızca yeni cari hesabı bağlar.",
+      "loading": "Tedarikçiler yükleniyor…",
+      "placeholder": "Tedarikçi seçin",
+      "submit": "Tedarikçiyi bağla",
+      "saved": "Tedarikçi bağlandı."
+    }
+  },
+  "ledgers": {
+    "title": "Hesaplar",
+    "description": "Platform yöneticisi kasa, banka ve cari hesap meta verisini ve izin verilen şirket bağlantılarını yönetir. İşlem geçmişi burada yoktur.",
+    "new": "Yeni hesap",
+    "loading": "Hesaplar yükleniyor…",
+    "caption": "Hesaplar",
+    "empty": "Henüz hesap yok.",
+    "emptySearch": "Bu aramayla eşleşen hesap yok.",
+    "searchLabel": "Hesaplarda ara",
+    "searchPlaceholder": "Hesap adı ara",
+    "viewDetails": "{{name}} hesabının detayları",
+    "back": "Hesaplara dön",
+    "detailTitle": "Hesap",
+    "detailLoading": "Hesap yükleniyor…",
+    "notFound": "Hesap bulunamadı.",
+    "adminHint": "Para birimi sistem varsayılanından gelir. Finansal sahip ve para birimi hesap kullanıldıktan sonra değiştirilemez.",
+    "fields": {
+      "name": "Ad",
+      "kind": "Tür",
+      "currency": "Para birimi",
+      "organizations": "İzin verilen şirketler",
+      "ownerOrganization": "Sahip şirket",
+      "ownerBranch": "Sahip şube",
+      "contact": "Kişi",
+      "status": "Durum",
+      "active": "Etkin",
+      "ownership": "Sahiplik"
+    },
+    "form": {
+      "createTitle": "Hesap oluştur",
+      "editTitle": "Hesabı düzenle",
+      "description": "Kasa/banka tek şirkete aittir; cari hesap birden fazla şirkete açılabilir. Para birimi istemciden gelmez.",
+      "createdToast": "Hesap oluşturuldu.",
+      "updatedToast": "Hesap güncellendi.",
+      "checkEntry": "Hesap kaydını kontrol edin.",
+      "orgPlaceholder": "Sahip şirket seçin",
+      "contactPlaceholder": "Kişi seçin",
+      "branchPlaceholder": "Şube seçin (isteğe bağlı)",
+      "branchNone": "Şube yok",
+      "branchOptionalHint": "Boş bırakılırsa hesap şirket geneli kalır.",
+      "organizationsEmpty": "Listelenecek şirket yok.",
+      "organizationsRequired": "En az bir izin verilen şirket seçin.",
+      "contactRequired": "Bir kişi seçin.",
+      "ownerOrganizationRequired": "Sahip şirketi seçin."
+    },
+    "ownership": {
+      "current": "{{contact}} · {{count}} şirket",
+      "cashBank": "{{org}} · {{branch}}",
+      "noBranch": "Şube yok (şirket geneli)"
     }
   }
 }

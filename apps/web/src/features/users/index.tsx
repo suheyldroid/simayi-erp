@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { isAdministrator, sessionQuery } from '@/lib/auth'
 import { t } from '@/lib/i18n'
-import { Button } from '@/components/ui/button'
+import {
+  PageEmptyState,
+  PageErrorState,
+  PageHeader,
+} from '@/components/layout/page-primitives'
 import { UserDirectory } from './components/user-directory'
 
 /**
@@ -13,34 +17,32 @@ export function Users() {
   const session = useQuery(sessionQuery)
   const platformAdmin = session.isSuccess && isAdministrator(session.data?.user)
   const adminId = session.data?.user.id
+  if (platformAdmin && adminId) {
+    // Remount on an identity boundary so pending directory and sheet
+    // state can never carry over to another administrator.
+    return <UserDirectory key={adminId} />
+  }
   return (
     <section className='space-y-6'>
-      <div>
-        <h2 className='text-2xl font-bold'>
-          {t('global:users.directory.title')}
-        </h2>
-        <p className='text-muted-foreground'>
-          {t('global:users.directory.description')}
-        </p>
-      </div>
+      <PageHeader
+        as='h2'
+        title={t('global:users.directory.title')}
+        description={t('global:users.directory.description')}
+      />
       {session.isPending ? (
-        <p role='status'>{t('global:shared.accountLoading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('global:shared.accountLoading')}
+        </p>
       ) : null}
       {session.isError ? (
-        <p role='alert'>
-          {t('global:shared.accountLoadFailed')}{' '}
-          <Button variant='outline' onClick={() => void session.refetch()}>
-            {t('global:shared.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('global:shared.accountLoadFailed')}
+          retryLabel={t('global:shared.retry')}
+          onRetry={() => void session.refetch()}
+        />
       ) : null}
       {session.isSuccess && session.data && !platformAdmin ? (
-        <p>{t('global:users.directory.adminOnly')}</p>
-      ) : null}
-      {platformAdmin && adminId ? (
-        // Remount on an identity boundary so pending directory and sheet
-        // state can never carry over to another administrator.
-        <UserDirectory key={adminId} />
+        <PageEmptyState title={t('global:users.directory.adminOnly')} />
       ) : null}
     </section>
   )

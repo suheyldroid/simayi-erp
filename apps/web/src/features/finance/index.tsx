@@ -1,13 +1,17 @@
-import { useMemo, useState } from 'react'
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { toast } from 'sonner'
 import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
+import { CreditCardIcon } from '@animateicons/react/lucide/credit-card-icon'
+import { FileTextIcon } from '@animateicons/react/lucide/file-text-icon'
+import { ReceiptIcon } from '@animateicons/react/lucide/receipt-icon'
+import { WalletIcon } from '@animateicons/react/lucide/wallet-icon'
+import { toast } from 'sonner'
+import {
+  captureBranchScope,
+  isBranchScopeCurrent,
+  type CapturedBranchScope,
+} from '@/lib/branch-scope'
 import { t } from '@/lib/i18n'
 import {
   organizationLocation,
@@ -15,109 +19,22 @@ import {
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
-import {
-  SortableDataTable,
-  type SortableColumn,
-} from '@/components/data-table/sortable-data-table'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import {
+  DetailLoadingSkeleton,
+  MetricStrip,
+  MetricTile,
+  PageErrorState,
+  PageHeader,
+} from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { errorMessage, financeApi } from './api'
+import { invalidateFinanceEntryCaches } from './cache'
 import { MoneyForm } from './components/money-form'
-import {
-  movementKindLabel,
-  movementStatusLabel,
-  type MoneyInput,
-  type MoneyMovement,
-} from './model'
+import type { MoneyInput } from './model'
 
 type EntryForm = 'income' | 'expense'
-
-function movementColumns(
-  organizationSlug: string,
-  branchUuid: string | null
-): SortableColumn<MoneyMovement>[] {
-  return [
-    {
-      id: 'date',
-      header: t('operations:finance.list.columns.date'),
-      accessorFn: (movement) => movement.occurredAt,
-      cell: ({ getValue }) => String(getValue() ?? ''),
-    },
-    {
-      id: 'type',
-      header: t('operations:finance.list.columns.type'),
-      accessorFn: (movement) => movementKindLabel(movement.kind),
-      cell: ({ row }) => movementKindLabel(row.original.kind),
-    },
-    {
-      id: 'amount',
-      header: t('operations:finance.list.columns.amount'),
-      accessorFn: (movement) => movement.amount,
-      cell: ({ row }) => `${row.original.amount} ${row.original.currencyCode}`,
-    },
-    {
-      id: 'supplier',
-      header: t('operations:finance.list.columns.supplier'),
-      accessorFn: (movement) => movement.supplierName ?? '',
-      cell: ({ getValue }) => String(getValue() ?? '') || '—',
-    },
-    {
-      id: 'branch',
-      header: t('operations:finance.list.columns.branch'),
-      accessorFn: (movement) => movement.branchName ?? '',
-      cell: ({ getValue }) =>
-        String(getValue() ?? '') || t('operations:finance.companyWide'),
-    },
-    {
-      id: 'purchase',
-      header: t('operations:finance.list.columns.purchaseOrder'),
-      accessorFn: (movement) => movement.purchaseOrderReference ?? '',
-      cell: ({ getValue }) => String(getValue() ?? '') || '—',
-    },
-    {
-      id: 'sale',
-      header: t('operations:finance.list.columns.sale'),
-      accessorFn: (movement) => movement.saleReference ?? '',
-      cell: ({ getValue }) => String(getValue() ?? '') || '—',
-    },
-    {
-      id: 'note',
-      header: t('operations:finance.list.columns.note'),
-      accessorFn: (movement) => movement.note,
-      cell: ({ getValue }) => String(getValue() ?? '') || '—',
-    },
-    {
-      id: 'status',
-      header: t('operations:finance.list.columns.status'),
-      accessorFn: (movement) => movementStatusLabel(movement),
-      cell: ({ row }) => movementStatusLabel(row.original),
-    },
-    {
-      id: 'actions',
-      header: t('operations:finance.list.columns.actions'),
-      enableSorting: false,
-      cell: ({ row }) => (
-        <Button asChild size='icon' variant='ghost'>
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/finance/$movementId',
-              { movementId: row.original.uuid }
-            )}
-            aria-label={t('operations:finance.list.detailsLabel', {
-              uuid: row.original.uuid,
-            })}
-            title={t('operations:finance.list.details')}
-          >
-            <ArrowRightIcon size={16} aria-hidden='true' />
-          </Link>
-        </Button>
-      ),
-    },
-  ]
-}
 
 export function FinancePage() {
   return (
@@ -125,188 +42,197 @@ export function FinancePage() {
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold'>
-            {t('operations:finance.index.title')}
-          </h1>
-        </div>
-        <FinanceDirectory />
+      <Main className='space-y-8'>
+        <FinanceOverview />
       </Main>
     </>
   )
 }
 
-function FinanceDirectory() {
+function FinanceOverview() {
   const { organizationSlug, branchUuid } = useOrganizationScope()
   const client = useQueryClient()
   const scope = organizationCacheScope()
-  const [page, setPage] = useState(0)
-  const [pageSize, setPageSize] = useState(20)
-  const [search, setSearch] = useState('')
   const [form, setForm] = useState<EntryForm | null>(null)
-  const columns = useMemo(
-    () => movementColumns(organizationSlug, branchUuid),
-    [organizationSlug, branchUuid]
-  )
   const summary = useQuery({
     queryKey: ['finance', scope, 'summary'],
     queryFn: () => financeApi.summary(),
   })
-  const movements = useQuery({
-    queryKey: ['finance', scope, 'list', page, pageSize, search],
-    queryFn: () => financeApi.movements({ page, search, pageSize }),
-    placeholderData: keepPreviousData,
-  })
-  const invalidateFinance = async () => {
-    await client.invalidateQueries({ queryKey: ['finance', scope] })
-  }
   const income = useMutation({
-    mutationFn: (input: { body: MoneyInput; scope: string }) =>
-      financeApi.income(input.body),
-    onSuccess: async (_movement, input) => {
+    mutationFn: (input: { body: MoneyInput; captured: CapturedBranchScope }) =>
+      financeApi.income(input.body, input.captured.branchUuid),
+    onSuccess: async (_row, input) => {
+      await invalidateFinanceEntryCaches(client, input.captured)
+      if (!isBranchScopeCurrent(input.captured)) return
       setForm(null)
-      await client.invalidateQueries({ queryKey: ['finance', input.scope] })
       toast.success(t('operations:finance.list.incomeRecorded'))
     },
-    onError: (caught) => toast.error(errorMessage(caught)),
+    onError: (caught, input) => {
+      if (isBranchScopeCurrent(input.captured))
+        toast.error(errorMessage(caught))
+    },
   })
   const expense = useMutation({
-    mutationFn: (input: { body: MoneyInput; scope: string }) =>
-      financeApi.expense(input.body),
-    onSuccess: async (_movement, input) => {
+    mutationFn: (input: { body: MoneyInput; captured: CapturedBranchScope }) =>
+      financeApi.expense(input.body, input.captured.branchUuid),
+    onSuccess: async (_row, input) => {
+      await invalidateFinanceEntryCaches(client, input.captured)
+      if (!isBranchScopeCurrent(input.captured)) return
       setForm(null)
-      await client.invalidateQueries({ queryKey: ['finance', input.scope] })
       toast.success(t('operations:finance.list.expenseRecorded'))
     },
-    onError: (caught) => toast.error(errorMessage(caught)),
+    onError: (caught, input) => {
+      if (isBranchScopeCurrent(input.captured))
+        toast.error(errorMessage(caught))
+    },
   })
   const summaryData = summary.data
-  const data = movements.data
   const activeMutation = form === 'income' ? income : expense
   const pending = income.isPending || expense.isPending
+
+  const sections = [
+    {
+      target: '/finance/ledgers' as const,
+      title: t('operations:finance.overview.openLedgers'),
+      description: t('operations:finance.ledgers.description'),
+      icon: WalletIcon,
+    },
+    {
+      target: '/finance/transactions' as const,
+      title: t('operations:finance.overview.openTransactions'),
+      description: t('operations:finance.transactions.description'),
+      icon: ReceiptIcon,
+    },
+    {
+      target: '/finance/invoices' as const,
+      title: t('operations:finance.overview.openInvoices'),
+      description: t('operations:finance.invoices.description'),
+      icon: FileTextIcon,
+    },
+    {
+      target: '/finance/pos-devices' as const,
+      title: t('operations:finance.overview.openPos'),
+      description: t('operations:posDevices.index.companyDescription'),
+      icon: CreditCardIcon,
+    },
+  ]
+
   return (
-    <div className='space-y-4'>
-      <section className='space-y-2 rounded-md border border-border p-4'>
-        <h2 className='text-xl font-semibold'>
-          {t('operations:finance.summary.title')}
-        </h2>
-        <p className='text-sm text-muted-foreground'>
-          {t('operations:finance.summary.description')}
-        </p>
-        {summary.isPending && (
-          <p role='status'>{t('operations:finance.summary.loading')}</p>
-        )}
-        {summary.isError && (
-          <p role='alert'>
-            {errorMessage(summary.error)}{' '}
-            <Button variant='outline' onClick={() => void summary.refetch()}>
-              {t('operations:common.retry')}
+    <div className='space-y-8'>
+      <PageHeader
+        title={t('operations:finance.index.title')}
+        description={t('operations:finance.index.description')}
+        actions={
+          <>
+            <Button
+              type='button'
+              variant='outline'
+              onClick={() => {
+                income.reset()
+                setForm('income')
+              }}
+            >
+              {t('operations:finance.list.addIncome')}
             </Button>
-          </p>
-        )}
-        {summaryData && !summaryData.configured && (
-          <div className='space-y-1 text-sm'>
-            <p>{t('operations:finance.summary.notConfigured')}</p>
-            <p className='text-muted-foreground'>
-              {t('operations:finance.summary.notConfiguredHint')}
-            </p>
-          </div>
-        )}
-        {summaryData && (
-          <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-            <dt>{t('operations:finance.summary.fields.currency')}</dt>
-            <dd>
-              {summaryData.currencyCode ??
-                t('operations:finance.notConfigured')}
-            </dd>
-            <dt>{t('operations:finance.summary.fields.balance')}</dt>
-            <dd className='font-medium'>
-              {summaryData.balance}
-              {summaryData.currencyCode ? ` ${summaryData.currencyCode}` : ''}
-            </dd>
-            <dt>{t('operations:finance.summary.fields.onHold')}</dt>
-            <dd>
-              {summaryData.onHold}
-              {summaryData.currencyCode ? ` ${summaryData.currencyCode}` : ''}
-            </dd>
-            <dt>{t('operations:finance.summary.fields.available')}</dt>
-            <dd className='font-medium'>
-              {summaryData.availableBalance}
-              {summaryData.currencyCode ? ` ${summaryData.currencyCode}` : ''}
-            </dd>
-            <dt>{t('operations:finance.summary.fields.postedEntries')}</dt>
-            <dd>{summaryData.movementCount}</dd>
-            <dt>{t('operations:finance.summary.fields.pendingPricing')}</dt>
-            <dd>{summaryData.pendingPricingCount}</dd>
-          </dl>
-        )}
-        {summaryData && summaryData.pendingPricingCount > 0 && (
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:finance.summary.pendingPricingHint')}
-          </p>
-        )}
-      </section>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <Button
-          type='button'
-          variant='outline'
-          onClick={() => {
-            income.reset()
-            setForm('income')
-          }}
-        >
-          {t('operations:finance.list.addIncome')}
-        </Button>
-        <Button
-          type='button'
-          onClick={() => {
-            expense.reset()
-            setForm('expense')
-          }}
-        >
-          {t('operations:finance.list.addExpense')}
-        </Button>
-      </div>
-      {movements.isPending && (
-        <p role='status'>{t('operations:finance.list.loading')}</p>
-      )}
-      {movements.isError && (
-        <p role='alert'>
-          {errorMessage(movements.error)}{' '}
-          <Button variant='outline' onClick={() => void movements.refetch()}>
-            {t('operations:common.retry')}
-          </Button>
-        </p>
-      )}
-      <SortableDataTable
-        data={data?.items ?? []}
-        columns={columns}
-        getRowId={(movement) => movement.uuid}
-        caption={t('operations:finance.list.caption')}
-        emptyMessage={
-          search
-            ? t('operations:finance.list.emptySearch')
-            : t('operations:finance.list.empty')
+            <Button
+              type='button'
+              onClick={() => {
+                expense.reset()
+                setForm('expense')
+              }}
+            >
+              {t('operations:finance.list.addExpense')}
+            </Button>
+          </>
         }
-        search={{
-          label: t('operations:finance.list.searchLabel'),
-          placeholder: t('operations:finance.list.searchPlaceholder'),
-          value: search,
-          onChange: (value) => {
-            setSearch(value)
-            setPage(0)
-          },
-        }}
-        pagination={{
-          pageIndex: page,
-          pageSize,
-          total: data?.total ?? 0,
-          loading: movements.isFetching,
-          onPageChange: setPage,
-          onPageSizeChange: setPageSize,
-        }}
       />
+
+      {summary.isPending && (
+        <DetailLoadingSkeleton
+          label={t('operations:finance.summary.loading')}
+        />
+      )}
+      {summary.isError && (
+        <PageErrorState
+          message={errorMessage(summary.error)}
+          retryLabel={t('operations:common.retry')}
+          onRetry={() => void summary.refetch()}
+        />
+      )}
+
+      {summaryData && (
+        <div className='space-y-4'>
+          <MetricStrip columns={4}>
+            <MetricTile
+              emphasis
+              label={t('operations:finance.summary.fields.balance')}
+              value={`${summaryData.balance} TRY`}
+            />
+            <MetricTile
+              label={t('operations:finance.summary.fields.onHold')}
+              value={`${summaryData.onHold} TRY`}
+              hint={
+                summaryData.pendingPricingCount > 0
+                  ? `${t('operations:finance.summary.fields.pendingPricing')}: ${summaryData.pendingPricingCount}`
+                  : undefined
+              }
+            />
+            <MetricTile
+              label={t('operations:finance.summary.fields.available')}
+              value={`${summaryData.availableBalance} TRY`}
+            />
+            <MetricTile
+              label={t('operations:finance.summary.fields.postedEntries')}
+              value={summaryData.movementCount}
+            />
+          </MetricStrip>
+          <p className='text-sm text-muted-foreground'>
+            {t('operations:finance.summary.description')}
+          </p>
+          {summaryData.pendingPricingCount > 0 && (
+            <p className='border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-status-warning'>
+              {t('operations:finance.summary.pendingPricingHint')}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className='grid gap-4 sm:grid-cols-2'>
+        {sections.map((section) => {
+          const Icon = section.icon
+          return (
+            <Link
+              key={section.target}
+              {...organizationLocation(
+                organizationSlug,
+                branchUuid,
+                section.target
+              )}
+              className='group flex flex-col justify-between gap-4 border border-border-subtle bg-card p-6 transition-colors hover:border-border hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+            >
+              <div className='flex items-start justify-between gap-4'>
+                <div className='flex items-center gap-3'>
+                  <span className='flex size-9 shrink-0 items-center justify-center border border-border-subtle bg-background text-muted-foreground group-hover:text-foreground'>
+                    <Icon size={18} aria-hidden='true' />
+                  </span>
+                  <h2 className='text-base font-semibold text-foreground'>
+                    {section.title}
+                  </h2>
+                </div>
+                <ArrowRightIcon
+                  size={16}
+                  aria-hidden='true'
+                  className='mt-1 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground'
+                />
+              </div>
+              <p className='text-sm leading-relaxed text-muted-foreground'>
+                {section.description}
+              </p>
+            </Link>
+          )
+        })}
+      </div>
+
       {form !== null && (
         <MoneyForm
           title={
@@ -319,7 +245,6 @@ function FinanceDirectory() {
               ? t('operations:finance.list.incomeDescription')
               : t('operations:finance.list.expenseDescription')
           }
-          currencyCode={summaryData?.currencyCode ?? null}
           submitLabel={
             form === 'income'
               ? t('operations:finance.list.addIncome')
@@ -328,14 +253,13 @@ function FinanceDirectory() {
           pending={pending}
           error={activeMutation.error}
           onClose={() => {
-            if (!pending) {
-              setForm(null)
-              void invalidateFinance()
-            }
+            if (!pending) setForm(null)
           }}
-          onSubmit={(input) => {
-            if (form === 'income') income.mutate({ body: input, scope })
-            else expense.mutate({ body: input, scope })
+          onSubmit={(body) => {
+            activeMutation.mutate({
+              body,
+              captured: captureBranchScope(branchUuid),
+            })
           }}
         />
       )}

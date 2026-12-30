@@ -12,16 +12,18 @@ import { useShellReset } from './use-shell-reset'
 /** Routes whose pages, sheets and drafts belong to one branch. */
 const branchOperationalPrefixes = [
   'stock',
+  'assets',
   'purchasing',
   'sales',
-  'pos-devices',
+  'personnel',
+  'finance/pos-devices',
 ] as const
 
 /**
  * Organization workspace shell, mounted by the company route
  * (`/o/<slug>`) and the branch route (`/o/<slug>/b/<uuid>`) alike. Renders the
  * business sidebar, the company or branch switcher and the command menu for
- * overview, suppliers, stock, purchasing and sales. The slug boundary above has
+ * overview, suppliers, stock, assets, purchasing, sales, personnel and finance. The slug boundary above has
  * already verified membership and the active session; the branch boundary has
  * verified the branch UUID for this company.
  *

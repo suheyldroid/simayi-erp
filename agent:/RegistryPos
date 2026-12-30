@@ -1,0 +1,1 @@
+FinanceWeb routes/API now use `/finance/pos-devices` (company+branch mirrors) and features live under `features/finance/pos-devices`. app.ts still does not mount POS; finance/controller.ts also does not `.use` the moved pos-devices controller. Please register POS under finance so those paths resolve.

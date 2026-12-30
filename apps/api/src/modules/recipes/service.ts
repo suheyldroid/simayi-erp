@@ -3,7 +3,6 @@ import createError from "http-errors";
 import { prisma } from "@/lib/prisma";
 import { CatalogService } from "@/lib/catalog";
 import type { TenantActor } from "@/lib/tenant";
-import { SystemPreferencesService } from "../system-preferences/service";
 import { BranchesService } from "../branches/service";
 import { decimal } from "@/lib/decimal";
 import { RecipesFormatter } from "./formatter";
@@ -100,28 +99,12 @@ export abstract class RecipeService {
     return branch.branchId;
   }
 
-  /**
-   * A recipe price is quoted in the fixed system currency. Existing price
-   * snapshots are never rewritten; a sale still requires the recorded money
-   * currency to match, so a legacy finance mismatch fails clearly instead of
-   * recording a price in a currency the organization no longer uses.
-   */
-  static async price(
-    db: Prisma.TransactionClient,
-    value: string | null,
-  ): Promise<{
-    sellingPrice: Prisma.Decimal | null;
-    priceCurrencyCode: string | null;
-  }> {
-    if (value === null) return { sellingPrice: null, priceCurrencyCode: null };
+  static price(value: string | null): Prisma.Decimal | null {
+    if (value === null) return null;
     const amount = decimal(value.trim(), 6, 13);
     if (amount.lt(0))
-      throw new createError.UnprocessableEntity(
-        "Selling price cannot be negative",
-      );
-    const priceCurrencyCode =
-      await SystemPreferencesService.requireCurrency(db);
-    return { sellingPrice: amount, priceCurrencyCode };
+      throw new createError.UnprocessableEntity("Price cannot be negative");
+    return amount;
   }
 
   /**
@@ -129,24 +112,16 @@ export abstract class RecipeService {
    * persist is checked, not only the request fields: marking a recipe sellable
    * while it has no price, or clearing the price of an already sellable recipe,
    * fails before anything is written. Zero is an explicit valid price, so only
-   * a missing amount or currency blocks it. Turning sellability off keeps any
-   * stored price and currency untouched.
+   * a missing amount blocks it. Turning sellability off keeps any stored price
+   * untouched.
    */
   private static sellable(
     value: boolean,
-    price: {
-      sellingPrice: Prisma.Decimal | null;
-      priceCurrencyCode: string | null;
-    },
+    price: Prisma.Decimal | null,
   ): boolean {
-    if (
-      value &&
-      (price.sellingPrice === null || price.priceCurrencyCode === null)
-    )
+    if (value && price === null)
       throw Object.assign(
-        new createError.UnprocessableEntity(
-          "Sellable recipes require a selling price",
-        ),
+        new createError.UnprocessableEntity("Sellable recipes require a price"),
         { apiCode: "RECIPE_PRICE_REQUIRED" },
       );
     return value;
@@ -197,8 +172,7 @@ export abstract class RecipeService {
       sellable: effectiveRow.sellable,
       version: effectiveRow.version,
       branch: root.branchId === null ? null : root.branch,
-      sellingPrice: effectiveRow.sellingPrice,
-      priceCurrencyCode: effectiveRow.priceCurrencyCode,
+      price: effectiveRow.price,
       sourceVersion: definition?.sourceVersion ?? null,
       sourceActive: root.active,
       activation:
@@ -910,10 +884,7 @@ export abstract class RecipeService {
       null,
       body.ingredients,
     );
-    const price =
-      body.sellingPrice === undefined || body.sellingPrice === null
-        ? { sellingPrice: null, priceCurrencyCode: null }
-        : await RecipeService.price(db, body.sellingPrice);
+    const price = RecipeService.price(body.price ?? null);
     // A new recipe is not sellable unless it says so, and a sellable one
     // must already carry its price.
     const sellable = RecipeService.sellable(body.sellable ?? false, price);
@@ -926,7 +897,7 @@ export abstract class RecipeService {
         description: body.description?.trim() ?? "",
         active: body.active ?? true,
         sellable,
-        ...price,
+        price,
       },
       select: { id: true, uuid: true },
     });
@@ -1035,32 +1006,16 @@ export abstract class RecipeService {
                 root.id,
                 body.ingredients,
               );
-        // A form echoes the stored amount on every save. Keeping the stored
-        // snapshot for an equal amount means a legacy price currency is never
-        // relabelled by a name or ingredient edit; only a genuinely new amount
-        // captures the fixed system currency.
         const price =
-          body.sellingPrice === undefined
+          body.price === undefined
             ? undefined
-            : body.sellingPrice !== null &&
-                definition.sellingPrice !== null &&
-                decimal(body.sellingPrice.trim(), 6, 13).equals(
-                  definition.sellingPrice,
-                )
-              ? {
-                  sellingPrice: definition.sellingPrice,
-                  priceCurrencyCode: definition.priceCurrencyCode,
-                }
-              : await RecipeService.price(db, body.sellingPrice);
+            : RecipeService.price(body.price);
         // The merged persisted state decides, so a patch cannot mark the
         // recipe sellable without a price or clear the price of one that is
         // already sellable. An omitted sellable value keeps the current one.
         const sellable = RecipeService.sellable(
           body.sellable ?? definition.sellable,
-          price ?? {
-            sellingPrice: definition.sellingPrice,
-            priceCurrencyCode: definition.priceCurrencyCode,
-          },
+          price === undefined ? definition.price : price,
         );
         await db.recipe.update({
           where: {
@@ -1081,7 +1036,7 @@ export abstract class RecipeService {
                 : RecipeService.code(body.code),
             active: definition.id === root.id ? body.active : undefined,
             sellable,
-            ...price,
+            price,
             version: { increment: 1 },
           },
         });
@@ -1395,12 +1350,7 @@ export abstract class RecipeService {
           ),
         );
       const price =
-        body.sellingPrice === undefined
-          ? {
-              sellingPrice: root.sellingPrice,
-              priceCurrencyCode: root.priceCurrencyCode,
-            }
-          : await RecipeService.price(db, body.sellingPrice);
+        body.price === undefined ? root.price : RecipeService.price(body.price);
       // The copy starts from the company definition's sellability and pins the
       // requested value, so a later company edit never changes it; it still
       // has to end up priced when it is sellable.
@@ -1421,7 +1371,7 @@ export abstract class RecipeService {
           description: body.description?.trim() ?? root.description,
           active: root.active,
           sellable,
-          ...price,
+          price,
         },
         select: { id: true },
       });

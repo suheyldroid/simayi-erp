@@ -272,16 +272,16 @@ erDiagram
     SUPPLIER_LEDGER_ENTRY o|--o| SUPPLIER_LEDGER_ENTRY : ters_kayit
 ```
 
-Sipariş kaynağı `PurchaseOrder.branchId` ile şirket (`null`) veya tek şubedir; teslim hedefi ayrıdır ve her `PurchaseReceipt` satırı hedef şubeyi, miktarı ve fiyat/para birimi anlık görüntüsünü taşır. Teslim olayı değişmezdir; düzeltme ters kayıtla yapılır ve eski toplamlar fiyat/aktör/zaman uydurulmadan `legacyBaseline` işaretlenir.
+Sipariş kaynağı şirket (`null`) veya tek şubedir; teslim hedefi ayrıdır. Her `PurchaseReceipt` satırı hedef şubeyi, miktarı ve fiyat anlık görüntüsünü taşır. Teslim olayı değişmez; eski toplamlar fiyat, aktör veya zaman uydurulmadan `legacyBaseline` ile işaretlenir.
 
 Burada **iki ayrı finansal bakiye** vardır:
 
 - **Kasa bakiyesi:** `MoneyMovement.amount` toplamı. Pozitif giriş, negatif çıkış.
 - **Tedarikçi carisi:** `SupplierLedgerEntry.amount` toplamı. Pozitif borcu artırır; negatif ödeme/avans borcu azaltır.
 
-Bakiye, sürekli güncellenen ayrı bir para alanı olarak değil, **kaydedilmiş hareketlerin toplamı** olarak hesaplanır. Finansal düzeltme, orijinal kaydı silmek yerine ters işaretli bağlı kayıtla yapılır.
+Bakiye, ayrı bir para alanı olarak değil, **kesinleşmiş hareketlerin toplamı** olarak hesaplanır. Kesinleşmiş hareketler değişmez.
 
-Finans şirket kapsamındadır: kasa, borç ve para birimi şube başına bölünmez, hedef şubeli teslim olayları sipariş başına tek rezervasyon/tamamlama/ödeme yaşam döngüsünü çoğaltmaz. Hareket DTO'su bağlı belgenin kaynak şubesini (`branchUuid`/`branchName`) taşır; satış tahsilatı orijinal satış şubesini, satın alma satırı siparişin kaynak şubesini gösterir ve ters kayıt bu bağı korur.
+Finans şirket kapsamındadır; hedef şubeler siparişin tek rezervasyon, tamamlama ve ödeme sürecini çoğaltmaz. Hareket DTO'su bağlı belgenin kaynak şubesini (`branchUuid` / `branchName`) taşır.
 
 **Satış `Receipt` tablosu yoktur:** Satış tahsilatı, satışa bağlı bir `MoneyMovement` kaydıdır. `PurchaseReceipt` finansal tahsilat değil, hedef şubeli fiziksel teslim olayıdır.
 
@@ -301,7 +301,7 @@ Kaynak: [finans modelleri](../apps/api/prisma/schema.prisma#L1121).
    - Stok, hareket geçmişi, sipariş satırının `received` değeri ve değişmez `PurchaseReceipt` olayı aynı transaction’da yazılır; istek anahtarı tekrarı engeller.
 4. **Sipariş tamamlama**, gerekli fiyat/tedarikçi/para birimi kontrollerinden sonra tedarikçi borcunu kaydeder; hedef şubeler bu tek şirket finans yaşam döngüsünü çoğaltmaz.
 5. **Tedarikçiye ödeme** ayrı işlemdir; aynı transaction’da kasa çıkışı ve cari borç azalması oluşturur.
-6. **Teslim düzeltmesi** orijinali silmez: aynı satır/hedef şubeye bağlı tek ters kayıt yazılır; tüketilmiş veya negatife inecek bakiye reddedilir.
+6. **Mal kabul** kaydedildikten sonra değişmez. Stok sayımı şube bakiyesini düzeltebilir ancak siparişin kabul miktarını değiştirmez.
 
 > **Mal kabul ≠ sipariş tamamlama ≠ ödeme.** Üçü farklı iş olayıdır.
 
@@ -313,7 +313,7 @@ Kaynaklar: [mal kabul](../apps/api/src/modules/order/purchase-orders/receive/ser
 2. Etkin reçete tanımı (şirket şablonu/uyarlama/yerel) o şube için çözülür; fiyat, para birimi, malzemeler ve **hedef şubenin** stok yeterliliği kontrol edilir. Satılabilir olmayan kök reçete `RECIPE_NOT_SELLABLE` ile reddedilir.
 3. Satış, etkin tanım provenance'ı ve malzeme snapshot’ları oluşturulur.
 4. Stok yalnız hedef şubeden düşülür; tüketim ve stok hareketleri aynı transaction’da kaydedilir.
-5. Tahsilat daha sonra ayrı istekle yapılır; kalan tutarı aşamaz. Finans kaydı şirket defterindedir; istek şube bağlamı taşıyorsa satışın kendi şubesiyle eşleşmeyen tahsilat kapalıdır ve ters kayıt orijinal satış şubesini korur.
+5. Tahsilat daha sonra ayrı istekle yapılır ve kalan tutarı aşamaz. Finans kaydı şirket defterindedir; varsa istek şubesi satışın kendi şubesiyle eşleşmelidir. İşlenmiş satış partisi silinemez.
 
 `requestKey`, aynı satış isteğinin tekrar gönderilmesinde ikinci kez stok düşülmesini önlemek için kullanılır.
 
@@ -400,8 +400,8 @@ Migration’larda ayrıca şunlar tanımlıdır:
 - Organizasyonlar arası ilişki tutarlılığı için ek foreign key’ler; şube kapsamlı FK’ler aynı şirkete bağlıdır.
 - Global kişisel dashboard için koşullu tekillik.
 - Satın alma borcunun sipariş başına tekrar yazılmasını engelleyen koşullu indeks (hedef şubeli teslimler bunu çoğaltmaz).
-- Finansal ters kayıt tekilliği ve değişmez teslim olayı/tek ters kayıt kısıtları.
-- Şube kapsamı trigger/check’leri: reçete kaynak/uyarlama tutarlılığı, `PurchaseReceipt` değişmezliği ve ters kayıt eşleşmesi, operasyonel siparişte kaynak şube değişmezliği, `build.branch_id = sales_batch.branch_id`, satış parti eşlemesi reçetesinin şirket/aynı şube olması, raporu olan POS cihazının şube değişmezliği ve Z raporu partisinin cihaz şubesiyle eşitliği.
+- Pozitif mal kabul miktarı ve değişmez teslim olayı kısıtları.
+- Şube kapsamı trigger/check’leri: reçete kaynak/uyarlama tutarlılığı, `PurchaseReceipt` değişmezliği ve sipariş/satır eşleşmesi, operasyonel siparişte kaynak şube değişmezliği, `build.branch_id = sales_batch.branch_id`, satış parti eşlemesi reçetesinin şirket/aynı şube olması, raporu olan POS cihazının şube değişmezliği ve Z raporu partisinin cihaz şubesiyle eşitliği.
 - Logo ve avatar dosyalarını native hesap/organizasyon yazmasına bağlayan trigger’lar.
 
 Bu nedenle yalnız `schema.prisma` üzerinden çıkarılan bir ER diyagramı, bütün DB kurallarını göstermez. Bu kuralların migration dosyalarında bulunması, canlı DB’ye uygulanmış olduklarını tek başına kanıtlamaz.

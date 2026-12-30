@@ -1,22 +1,10 @@
 import { useMemo, useState } from 'react'
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
-import { toast } from 'sonner'
 import { useOptionalBranch, type BranchContext } from '@/lib/branch-boundary'
-import {
-  branchCacheScope,
-  captureBranchScope,
-  isBranchScopeCurrent,
-  type CapturedBranchScope,
-} from '@/lib/branch-scope'
+import { branchCacheScope } from '@/lib/branch-scope'
 import { locale, t } from '@/lib/i18n'
-import { invalidateBranchStockCaches } from '@/lib/item-stock-cache'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
@@ -27,10 +15,10 @@ import {
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { errorMessage, salesApi } from './api'
-import { SaleForm } from './components/sale-create'
-import type { SaleInput, SaleSummary } from './model'
+import type { SaleSummary } from './model'
 
 /**
  * Company context lists every branch's sales; a branch path filters exactly
@@ -39,17 +27,31 @@ import type { SaleInput, SaleSummary } from './model'
  */
 export function SalesPage() {
   const branch = useOptionalBranch()
+  const organizationSlug = useOrganizationSlug()
+  const branchUuid = branch?.branchUuid ?? null
   return (
     <>
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold'>
-            {t('operations:sales.index.title')}
-          </h1>
-        </div>
+      <Main className='space-y-8'>
+        <PageHeader
+          title={t('operations:sales.index.title')}
+          description={t('operations:sales.index.importNote')}
+          actions={
+            <Button asChild>
+              <Link
+                {...organizationLocation(
+                  organizationSlug,
+                  branchUuid,
+                  '/sales/batches'
+                )}
+              >
+                {t('operations:sales.list.import')}
+              </Link>
+            </Button>
+          }
+        />
         {branch !== null && !branch.branch.active && (
           <BranchInactiveNotice branchName={branch.branch.name} />
         )}
@@ -68,7 +70,11 @@ function saleColumns(
       id: 'reference',
       header: t('operations:sales.list.columns.reference'),
       accessorFn: (sale) => sale.reference || sale.referenceInt,
-      cell: ({ getValue }) => String(getValue() ?? ''),
+      cell: ({ getValue }) => (
+        <span className='font-medium text-foreground'>
+          {String(getValue() ?? '')}
+        </span>
+      ),
     },
     ...(companyMode
       ? [
@@ -91,27 +97,34 @@ function saleColumns(
       id: 'version',
       header: t('operations:sales.list.columns.version'),
       accessorFn: (sale) => sale.recipeVersion,
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? ''),
     },
     {
       id: 'quantity',
       header: t('operations:sales.list.columns.quantity'),
       accessorFn: (sale) => sale.quantity,
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? ''),
     },
     {
       id: 'total',
       header: t('operations:sales.list.columns.total'),
       accessorFn: (sale) => sale.totalPrice ?? '',
-      cell: ({ row }) =>
-        row.original.totalPrice === null
-          ? '—'
-          : `${row.original.totalPrice} ${row.original.currencyCode ?? ''}`.trim(),
+      meta: { numeric: true },
+      cell: ({ row }) => (
+        <span className='font-medium text-foreground'>
+          {row.original.totalPrice === null
+            ? '—'
+            : `${row.original.totalPrice} TRY`}
+        </span>
+      ),
     },
     {
       id: 'ingredients',
       header: t('operations:sales.list.columns.ingredients'),
       accessorFn: (sale) => sale.ingredientCount,
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? ''),
     },
     {
@@ -124,12 +137,14 @@ function saleColumns(
       id: 'businessDate',
       header: t('operations:sales.list.columns.businessDate'),
       accessorFn: (sale) => sale.businessDate ?? '',
+      meta: { numeric: true },
       cell: ({ getValue }) => String(getValue() ?? '') || '—',
     },
     {
       id: 'recorded',
       header: t('operations:sales.list.columns.recorded'),
       accessorFn: (sale) => new Date(sale.createdAt).getTime(),
+      meta: { numeric: true },
       cell: ({ row }) =>
         new Date(row.original.createdAt).toLocaleString(locale),
     },
@@ -169,19 +184,12 @@ function saleColumns(
 
 function SalesDirectory({ branch }: { branch: BranchContext | null }) {
   const organizationSlug = useOrganizationSlug()
-  const client = useQueryClient()
-  const navigate = useNavigate()
   const branchUuid = branch?.branchUuid ?? null
   const companyMode = branchUuid === null
   const scopeKey = branchCacheScope(branchUuid)
-  // A company page records into a branch chosen in the form; a branch page
-  // records into its own route branch and stays disabled while it is inactive.
-  const writable = branch === null || branch.branch.active
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState('')
-  const [createCapture, setCreateCapture] =
-    useState<CapturedBranchScope | null>(null)
   const columns = useMemo(
     () => saleColumns(organizationSlug, companyMode),
     [organizationSlug, companyMode]
@@ -191,83 +199,20 @@ function SalesDirectory({ branch }: { branch: BranchContext | null }) {
     queryFn: () => salesApi.list(branchUuid, { page, search, pageSize }),
     placeholderData: keepPreviousData,
   })
-  const creation = useMutation({
-    mutationFn: (input: {
-      body: SaleInput
-      branchUuid: string
-      captured: CapturedBranchScope
-    }) => salesApi.record(input.branchUuid, input.body),
-    onSuccess: async (sale, input) => {
-      // A sale writes one destination branch, even when the opening page is the
-      // company aggregate. Both that branch list and the company aggregate of
-      // the captured organization go stale together; settlement never re-reads
-      // the current selection.
-      const destination: CapturedBranchScope = {
-        organizationScope: input.captured.organizationScope,
-        branchUuid: input.branchUuid,
-        scope: `${input.captured.organizationScope}::${input.branchUuid}`,
-      }
-      const companyScope = `${input.captured.organizationScope}::company`
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['sales', destination.scope] }),
-        client.invalidateQueries({ queryKey: ['sales', companyScope] }),
-        invalidateBranchStockCaches(client, destination),
-      ])
-      if (!isBranchScopeCurrent(input.captured)) return
-      setCreateCapture(null)
-      toast.success(t('operations:sales.list.recorded'))
-      // A company sale opens its company detail; a branch sale keeps the
-      // branch that recorded it.
-      await navigate(
-        organizationLocation(
-          organizationSlug,
-          input.captured.branchUuid,
-          '/sales/$saleId',
-          { saleId: sale.uuid }
-        )
-      )
-    },
-    onError: (caught, input) => {
-      if (!isBranchScopeCurrent(input.captured)) return
-      toast.error(errorMessage(caught))
-    },
-  })
   const data = sales.data
   return (
     <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <Button variant='outline' asChild>
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/sales/batches'
-            )}
-          >
-            {t('operations:sales.list.batches')}
-          </Link>
-        </Button>
-        <Button
-          type='button'
-          disabled={!writable}
-          onClick={() => {
-            creation.reset()
-            setCreateCapture(captureBranchScope(branchUuid))
-          }}
-        >
-          {t('operations:sales.list.record')}
-        </Button>
-      </div>
       {sales.isPending && (
-        <p role='status'>{t('operations:sales.list.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('operations:sales.list.loading')}
+        </p>
       )}
       {sales.isError && (
-        <p role='alert'>
-          {errorMessage(sales.error)}{' '}
-          <Button variant='outline' onClick={() => void sales.refetch()}>
-            {t('operations:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(sales.error)}
+          retryLabel={t('operations:common.retry')}
+          onRetry={() => void sales.refetch()}
+        />
       )}
       <SortableDataTable
         data={data?.items ?? []}
@@ -305,33 +250,6 @@ function SalesDirectory({ branch }: { branch: BranchContext | null }) {
           onPageSizeChange: setPageSize,
         }}
       />
-      {createCapture !== null && (
-        <SaleForm
-          fixedBranch={
-            branch === null
-              ? null
-              : {
-                  uuid: branch.branchUuid,
-                  name: branch.branch.name,
-                  active: branch.branch.active,
-                }
-          }
-          pending={creation.isPending}
-          error={creation.error}
-          onClose={() => {
-            setCreateCapture(null)
-            creation.reset()
-          }}
-          onTargetChange={() => creation.reset()}
-          onSubmit={({ body, branchUuid: destination }) =>
-            creation.mutate({
-              body,
-              branchUuid: destination,
-              captured: createCapture,
-            })
-          }
-        />
-      )}
     </div>
   )
 }

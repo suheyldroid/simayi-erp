@@ -94,19 +94,17 @@
       "ipn": "IPN {{ipn}}",
       "version": "sürüm {{version}}"
     },
-    "receiptsLock": "Bu malzemenin satın alma fişi geçmişi olduğu için silinemiyor. Ters kaydedilen fişler bu geçmişi korur.",
+    "receiptsLock": "Bu malzemenin mal kabul geçmişi olduğu için silinemiyor.",
     "deleteTitle": "Malzemeyi sil",
-    "deleteDescription": "Bu işlem malzemeyi kalıcı olarak siler. Bir reçetede kullanılan malzemeler silinemez.",
+    "deleteDescription": "Bu işlem malzemeyi kalıcı olarak siler. Stok, mal kabul geçmişi, reçete veya bekleyen satınalma teslimi silmeyi engelleyebilir. Yeni seçimleri durdurmak için malzemeyi pasifleştirebilirsiniz.",
     "deletedToast": "Malzeme silindi",
     "fields": {
       "category": "Kategori",
       "unit": "Birim",
-      "defaultExpiry": "Varsayılan son kullanma",
       "image": "Görsel",
       "status": "Durum",
       "created": "Oluşturulma"
     },
-    "expiryDays": "{{days}} gün",
     "unresolvedLegacy": "Çözümlenemedi (eski kayıt)",
     "inactiveSuffix": " · pasif",
     "stockHeading": "Stok",
@@ -116,7 +114,6 @@
       "description": "Malzemeler şirketin paylaşılan katalog kayıtlarıdır. Her malzeme global birim listesinden tek bir katalog birimi taşır; stok bakiyeleri ve minimum seviyeler bir şubeye aittir ve stok kayıtlarından yönetilir.",
       "nameLabel": "Ad",
       "ipnLabel": "IPN",
-      "defaultExpiryLabel": "Varsayılan son kullanma (gün)",
       "descriptionLabel": "Açıklama",
       "activeLabel": "Aktif",
       "imageAlt": "Malzeme görseli önizlemesi",
@@ -164,30 +161,19 @@
     "columns": {
       "name": "Ad",
       "path": "Yol",
-      "kind": "Tür",
       "items": "Malzeme",
       "children": "Alt kategori"
-    },
-    "kind": {
-      "structural": "Yapısal",
-      "items": "Malzeme"
     },
     "filters": {
       "scopeLabel": "Kategori kapsamı",
       "scopeAll": "Tüm kategoriler",
-      "scopeRoots": "Kök kategoriler",
-      "kindLabel": "Kategori türü",
-      "kindAll": "Her tür",
-      "kindStructural": "Yapısal",
-      "kindItems": "Malzeme kategorileri"
+      "scopeRoots": "Kök kategoriler"
     },
     "back": "Malzeme kategorilerine dön",
     "detailTitle": "Kategori detayları",
     "notFound": "Kategori bulunamadı.",
     "loadingOne": "Kategori yükleniyor…",
     "loadError": "Bu kategori yüklenemedi.",
-    "metaStructural": "yapısal",
-    "metaItems": "malzeme",
     "metaCounts": "{{items}} malzeme · {{children}} alt kategori",
     "parent": "Üst kategori",
     "addChild": "Alt kategori ekle",
@@ -206,11 +192,10 @@
       "createChildTitle": "Yeni alt kategori",
       "createTitle": "Yeni kategori",
       "fallbackTitle": "Kategori",
-      "description": "Yapısal kategoriler ağacı düzenler ve doğrudan malzeme içeremez. Bir kategori kendi alt kategorisinin altına taşınamaz.",
+      "description": "Kategoriler malzemeleri bir ağaç içinde düzenler. Bir kategori kendi alt kategorisinin altına taşınamaz.",
       "nameLabel": "Ad",
       "descriptionLabel": "Açıklama",
       "parentLabel": "Üst kategori",
-      "structuralLabel": "Yapısal",
       "updatedToast": "Kategori güncellendi",
       "createdToast": "Kategori oluşturuldu"
     }
@@ -294,7 +279,7 @@
         "branchActivation": "Şube etkinleştirmesi",
         "companyTemplate": "Şirket şablonu",
         "version": "Sürüm",
-        "sellingPrice": "Satış fiyatı",
+        "price": "Satış fiyatı",
         "sellable": "Satılabilir",
         "ingredients": "Malzeme",
         "created": "Oluşturulma",
@@ -383,11 +368,9 @@
       "addRecipe": "Reçete ekle",
       "noIngredientsTitle": "Henüz malzeme yok",
       "noIngredientsDescription": "Bir reçete biriminin neye ihtiyaç duyduğunu belirtmek için bir malzeme veya iç içe reçete ekleyin.",
-      "priceLabel": "Satış fiyatı",
+      "priceLabel": "Satış fiyatı (TRY)",
       "pricePlaceholder": "ör. 12.50 veya 12,50",
-      "priceHintStored": "{{code}} cinsinden saklanır; tutarı değiştirmeden bırakmak onu korur, değişen tutar sabit sistem para birimini kullanır. ",
-      "priceHintFixed": "Sabit sistem para biriminde tutulur. ",
-      "priceHintRest": "Satılabilir bir reçete için zorunludur; sıfır da geçerli bir fiyattır. Ondalıklar virgül veya nokta kabul eder, en fazla 6 basamak.",
+      "priceHint": "TRY cinsindedir. Satılabilir bir reçete için zorunludur; sıfır da geçerli bir fiyattır. Ondalıklar virgül veya nokta kabul eder, en fazla 6 basamak.",
       "sellableLabel": "Satılabilir",
       "sellableHint": "Doğrudan satış yalnızca satılabilir reçetelerde yapılır ve bu durumda satış fiyatı zorunludur. Aktiflik ve şube etkinleştirmesinden bağımsızdır; malzeme olarak kullanılan iç içe reçetelerin satılabilir olması gerekmez.",
       "priceRetained": "Satış fiyatı korunuyor: {{price}}. Satılabilir açıldığında kullanılır.",
@@ -503,7 +486,7 @@
         "removed": "Çıkarıldı",
         "moved": "Taşındı",
         "purchaseReceipt": "Satın alma fişi",
-        "purchaseReversal": "Satın alma fişi ters kaydı",
+        "invoiceDelivery": "Fatura teslimi (eski kayıt)",
         "migrationBaseline": "Geçiş başlangıç değeri"
       }
     },

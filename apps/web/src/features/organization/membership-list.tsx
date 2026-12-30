@@ -1,9 +1,12 @@
 import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { t } from '@/lib/i18n'
 import { imageUrl } from '@/lib/image-url'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
@@ -47,7 +50,7 @@ export function MembershipOrganizationsTable({
         cell: ({ row }) => {
           const organization = row.original
           return (
-            <Avatar className='size-8 rounded-md border border-border'>
+            <Avatar className='size-8 border border-border-subtle'>
               {organization.logo ? (
                 <AvatarImage
                   key={organization.logo}
@@ -61,7 +64,7 @@ export function MembershipOrganizationsTable({
                   }
                 />
               ) : null}
-              <AvatarFallback className='rounded-md text-xs'>
+              <AvatarFallback className='text-xs'>
                 {organizationInitials(organization)}
               </AvatarFallback>
             </Avatar>
@@ -73,14 +76,20 @@ export function MembershipOrganizationsTable({
         header: t('global:organizations.columns.name'),
         accessorFn: (organization) => organizationName(organization),
         cell: ({ row }) => (
-          <span className='font-medium'>{organizationName(row.original)}</span>
+          <span className='font-medium text-foreground'>
+            {organizationName(row.original)}
+          </span>
         ),
       },
       {
         id: 'slug',
         header: t('global:organizations.columns.slug'),
         accessorFn: (organization) => organization.slug,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='text-muted-foreground'>
+            /{String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'status',
@@ -89,25 +98,36 @@ export function MembershipOrganizationsTable({
           organization.id === activeOrganizationId
             ? t('global:organizations.statusActive')
             : t('global:organizations.statusMember'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => {
+          const active = row.original.id === activeOrganizationId
+          return (
+            <StatusBadge tone={active ? 'info' : 'neutral'}>
+              {active
+                ? t('global:organizations.statusActive')
+                : t('global:organizations.statusMember')}
+            </StatusBadge>
+          )
+        },
       },
       {
         id: 'actions',
         header: t('global:organizations.columns.actions'),
         enableSorting: false,
-        meta: { label: t('global:organizations.columns.actions') },
+        meta: { label: t('global:organizations.columns.actions'), width: 72 },
         cell: ({ row }) => {
           const organization = row.original
           const name = organizationName(organization)
           if (!organization.slug) return null
           return (
-            <Link
-              {...organizationLocation(organization.slug, null, '')}
-              aria-label={t('global:organizations.detailsLabel', { name })}
-              className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-            >
-              {t('global:organizations.details')}
-            </Link>
+            <Button asChild size='icon' variant='ghost'>
+              <Link
+                {...organizationLocation(organization.slug, null, '')}
+                aria-label={t('global:organizations.detailsLabel', { name })}
+                title={t('global:organizations.details')}
+              >
+                <ArrowRightIcon size={16} aria-hidden='true' />
+              </Link>
+            </Button>
           )
         },
       },

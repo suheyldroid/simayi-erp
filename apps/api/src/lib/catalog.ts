@@ -60,11 +60,6 @@ export abstract class CatalogService {
     return path;
   }
 
-  static day(value: Date | null): string | null {
-    if (value == null) return null;
-    return value.toISOString().slice(0, 10);
-  }
-
   static async lockItem(db: Prisma.TransactionClient): Promise<void> {
     // Advisory locks take no result row: pg_advisory_xact_lock returns void,
     // and the Prisma PostgreSQL adapter cannot deserialize a void column.
@@ -144,15 +139,9 @@ export abstract class CatalogService {
       where: { organizationId_id: { organizationId, id: categoryId } },
       select: {
         id: true,
-        structural: true,
-        defaultKeywords: true,
       },
     });
     if (!row) throw new createError.NotFound("Category was not found");
-    if (row.structural)
-      throw new createError.UnprocessableEntity(
-        "Structural categories cannot contain items",
-      );
     return row;
   }
 }

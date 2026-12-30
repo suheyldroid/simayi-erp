@@ -22,7 +22,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import {
+  PageEmptyState,
+  PageErrorState,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { organizationApi, organizationErrorMessage } from './api'
 import type { OrgMember, OrgTeam } from './model'
 
@@ -106,12 +112,11 @@ export function TeamsPanel({
   }
 
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <p className='max-w-xl text-sm text-muted-foreground'>
-          {t('global:organizationTeams.intro')}
-        </p>
-        {canCreate ? (
+    <SectionCard
+      title={t('global:organizationTeams.heading')}
+      description={t('global:organizationTeams.intro')}
+      actions={
+        canCreate ? (
           <Sheet
             open={createOpen}
             onOpenChange={(next) => {
@@ -135,7 +140,7 @@ export function TeamsPanel({
                     {t('global:organizationTeams.createDescription')}
                   </SheetDescription>
                 </SheetHeader>
-                <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4'>
+                <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4'>
                   <div className='space-y-2'>
                     <Label htmlFor='team-name'>
                       {t('global:organizationTeams.nameLabel')}
@@ -150,7 +155,11 @@ export function TeamsPanel({
                   </div>
                 </div>
                 <SheetFooter>
-                  {error ? <p role='alert'>{error}</p> : null}
+                  {error ? (
+                    <p role='alert' className='text-sm text-destructive'>
+                      {error}
+                    </p>
+                  ) : null}
                   <Button disabled={pending || name.trim().length === 0}>
                     {pending
                       ? t('global:shared.creating')
@@ -160,39 +169,43 @@ export function TeamsPanel({
               </form>
             </SheetContent>
           </Sheet>
-        ) : null}
-      </div>
+        ) : undefined
+      }
+    >
       {teams.isPending ? (
-        <p role='status'>{t('global:organizationTeams.loading')}</p>
-      ) : null}
-      {teams.isError ? (
-        <p role='alert'>
-          {t('global:organizationTeams.loadFailed')}{' '}
-          <Button variant='outline' onClick={() => void teams.refetch()}>
-            {t('global:shared.retry')}
-          </Button>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('global:organizationTeams.loading')}
         </p>
       ) : null}
+      {teams.isError ? (
+        <PageErrorState
+          message={t('global:organizationTeams.loadFailed')}
+          retryLabel={t('global:shared.retry')}
+          onRetry={() => void teams.refetch()}
+        />
+      ) : null}
       {teams.data && teams.data.length === 0 ? (
-        <p>{t('global:organizationTeams.empty')}</p>
+        <PageEmptyState title={t('global:organizationTeams.empty')} />
       ) : null}
       {teams.data && teams.data.length > 0 && selected ? (
-        <div className='space-y-2'>
-          <Label htmlFor='team-select'>
-            {t('global:organizationTeams.selectLabel')}
-          </Label>
-          <Select value={selected.id} onValueChange={setSelectedId}>
-            <SelectTrigger id='team-select' className='max-w-md'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {teams.data.map((team) => (
-                <SelectItem key={team.id} value={team.id}>
-                  {team.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className='space-y-5'>
+          <div className='space-y-2'>
+            <Label htmlFor='team-select'>
+              {t('global:organizationTeams.selectLabel')}
+            </Label>
+            <Select value={selected.id} onValueChange={setSelectedId}>
+              <SelectTrigger id='team-select' className='max-w-md'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {teams.data.map((team) => (
+                  <SelectItem key={team.id} value={team.id}>
+                    {team.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <TeamDetail
             key={selected.id}
             organizationId={organizationId}
@@ -209,7 +222,7 @@ export function TeamsPanel({
           />
         </div>
       ) : null}
-    </div>
+    </SectionCard>
   )
 }
 
@@ -348,90 +361,106 @@ function TeamDetail({
   }
 
   return (
-    <div className='space-y-4 rounded-md border p-4'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
-        <h2 className='font-semibold'>{team.name}</h2>
-        {canUpdate ? (
-          <Sheet
-            open={editOpen}
-            onOpenChange={(next) => {
-              setEditOpen(next)
-              if (next) setError('')
-            }}
-          >
-            <SheetTrigger asChild>
-              <Button variant='outline'>
-                {t('global:organizationTeams.editTrigger')}
-              </Button>
-            </SheetTrigger>
-            <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
-              <form
-                className='flex min-h-0 flex-1 flex-col'
-                onSubmit={(event) => void rename(event)}
-              >
-                <SheetHeader>
-                  <SheetTitle>
-                    {t('global:organizationTeams.editTitle')}
-                  </SheetTitle>
-                  <SheetDescription>
-                    {t('global:organizationTeams.editDescription')}
-                  </SheetDescription>
-                </SheetHeader>
-                <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4'>
-                  <div className='space-y-2'>
-                    <Label htmlFor={`team-rename-${team.id}`}>
-                      {t('global:organizationTeams.displayNameLabel')}
-                    </Label>
-                    <Input
-                      id={`team-rename-${team.id}`}
-                      required
-                      maxLength={100}
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                    />
-                  </div>
-                </div>
-                <SheetFooter>
-                  {error ? <p role='alert'>{error}</p> : null}
-                  <Button
-                    disabled={
-                      pending ||
-                      name.trim().length === 0 ||
-                      name.trim() === team.name
-                    }
-                  >
-                    {pending
-                      ? t('global:shared.saving')
-                      : t('global:organizationTeams.save')}
-                  </Button>
-                </SheetFooter>
-              </form>
-            </SheetContent>
-          </Sheet>
-        ) : null}
-      </div>
-      <div className='flex flex-wrap gap-2'>
-        <Button
-          type='button'
-          variant='outline'
-          disabled={pending}
-          onClick={() => void toggleActiveTeam()}
-        >
-          {active
-            ? t('global:organizationTeams.clearActive')
-            : t('global:organizationTeams.useActive')}
-        </Button>
-        {canDelete ? (
+    <div className='space-y-5 border border-border-subtle bg-background/40 p-5'>
+      <div className='flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4'>
+        <div className='flex flex-wrap items-center gap-2.5'>
+          <h3 className='text-base font-semibold text-foreground'>
+            {team.name}
+          </h3>
+          {active ? (
+            <StatusBadge tone='info'>
+              {t('global:organizations.statusActive')}
+            </StatusBadge>
+          ) : null}
+        </div>
+        <div className='flex flex-wrap items-center gap-2'>
           <Button
             type='button'
-            variant='destructive'
+            variant='outline'
+            size='sm'
             disabled={pending}
-            onClick={() => setConfirmDelete(true)}
+            onClick={() => void toggleActiveTeam()}
           >
-            {t('global:organizationTeams.deleteTrigger')}
+            {active
+              ? t('global:organizationTeams.clearActive')
+              : t('global:organizationTeams.useActive')}
           </Button>
-        ) : null}
+          {canUpdate ? (
+            <Sheet
+              open={editOpen}
+              onOpenChange={(next) => {
+                setEditOpen(next)
+                if (next) setError('')
+              }}
+            >
+              <SheetTrigger asChild>
+                <Button variant='outline' size='sm'>
+                  {t('global:organizationTeams.editTrigger')}
+                </Button>
+              </SheetTrigger>
+              <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
+                <form
+                  className='flex min-h-0 flex-1 flex-col'
+                  onSubmit={(event) => void rename(event)}
+                >
+                  <SheetHeader>
+                    <SheetTitle>
+                      {t('global:organizationTeams.editTitle')}
+                    </SheetTitle>
+                    <SheetDescription>
+                      {t('global:organizationTeams.editDescription')}
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4'>
+                    <div className='space-y-2'>
+                      <Label htmlFor={`team-rename-${team.id}`}>
+                        {t('global:organizationTeams.displayNameLabel')}
+                      </Label>
+                      <Input
+                        id={`team-rename-${team.id}`}
+                        required
+                        maxLength={100}
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <SheetFooter>
+                    {error ? (
+                      <p role='alert' className='text-sm text-destructive'>
+                        {error}
+                      </p>
+                    ) : null}
+                    <Button
+                      disabled={
+                        pending ||
+                        name.trim().length === 0 ||
+                        name.trim() === team.name
+                      }
+                    >
+                      {pending
+                        ? t('global:shared.saving')
+                        : t('global:organizationTeams.save')}
+                    </Button>
+                  </SheetFooter>
+                </form>
+              </SheetContent>
+            </Sheet>
+          ) : null}
+          {canDelete ? (
+            <Button
+              type='button'
+              variant='destructive'
+              size='sm'
+              disabled={pending}
+              onClick={() => setConfirmDelete(true)}
+            >
+              {t('global:organizationTeams.deleteTrigger')}
+            </Button>
+          ) : null}
+        </div>
       </div>
+
       <ConfirmDialog
         open={confirmDelete && canDelete}
         onOpenChange={setConfirmDelete}
@@ -442,73 +471,13 @@ function TeamDetail({
         isLoading={pending}
         handleConfirm={() => void removeTeam()}
       />
-      <div className='space-y-2'>
-        <h3 className='font-medium'>
-          {t('global:organizationTeams.membersHeading')}
-        </h3>
-        {roster.isPending ? (
-          <p role='status'>{t('global:organizationTeams.membersLoading')}</p>
-        ) : null}
-        {roster.isError ? (
-          <div className='space-y-2'>
-            <p role='alert'>{organizationErrorMessage(roster.error)}</p>
-            <p className='text-sm text-muted-foreground'>
-              {t('global:organizationTeams.membersLoadHint')}
-            </p>
-            {canAddMember ? (
-              <Button
-                type='button'
-                disabled={pending}
-                onClick={() => void changeMembership(currentUserId, true)}
-              >
-                {t('global:organizationTeams.addMe')}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-        {roster.data ? (
-          <ul className='space-y-2'>
-            {roster.data.map((entry) => {
-              const member = names.get(entry.userId)
-              return (
-                <li
-                  key={entry.id}
-                  className='flex flex-wrap items-center gap-2'
-                >
-                  <span>
-                    {member
-                      ? `${member.user.name} (${member.user.email})`
-                      : entry.userId}
-                  </span>
-                  {canRemoveMember ? (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={pending}
-                      onClick={() =>
-                        setPendingRemoval({
-                          userId: entry.userId,
-                          label: member ? member.user.name : entry.userId,
-                        })
-                      }
-                    >
-                      {t('global:organizationTeams.remove')}
-                    </Button>
-                  ) : null}
-                </li>
-              )
-            })}
-            {roster.data.length === 0 ? (
-              <li>{t('global:organizationTeams.noMembers')}</li>
-            ) : null}
-          </ul>
-        ) : null}
-        {canAddMember && roster.data ? (
-          membersError ? (
-            <p role='alert'>
-              {t('global:organizationTeams.memberPickerFailed')}
-            </p>
-          ) : (
+
+      <div className='space-y-3'>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <h4 className='text-sm font-medium text-foreground'>
+            {t('global:organizationTeams.membersHeading')}
+          </h4>
+          {canAddMember && roster.data && !membersError ? (
             <Sheet
               open={addOpen}
               onOpenChange={(next) => {
@@ -517,7 +486,7 @@ function TeamDetail({
               }}
             >
               <SheetTrigger asChild>
-                <Button type='button'>
+                <Button type='button' size='sm' variant='outline'>
                   {t('global:organizationTeams.addMemberTrigger')}
                 </Button>
               </SheetTrigger>
@@ -531,7 +500,7 @@ function TeamDetail({
                       {t('global:organizationTeams.addMemberDescription')}
                     </SheetDescription>
                   </SheetHeader>
-                  <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pb-4'>
+                  <div className='min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-4'>
                     <div className='space-y-2'>
                       <Label htmlFor={`team-add-${team.id}`}>
                         {t('global:organizationTeams.memberLabel')}
@@ -569,7 +538,11 @@ function TeamDetail({
                     </div>
                   </div>
                   <SheetFooter>
-                    {addOpen && error ? <p role='alert'>{error}</p> : null}
+                    {addOpen && error ? (
+                      <p role='alert' className='text-sm text-destructive'>
+                        {error}
+                      </p>
+                    ) : null}
                     <Button
                       type='button'
                       disabled={pending || userId.length === 0}
@@ -583,11 +556,80 @@ function TeamDetail({
                 </div>
               </SheetContent>
             </Sheet>
+          ) : null}
+        </div>
+        {roster.isPending ? (
+          <p role='status' className='text-sm text-muted-foreground'>
+            {t('global:organizationTeams.membersLoading')}
+          </p>
+        ) : null}
+        {roster.isError ? (
+          <div className='space-y-3'>
+            <PageErrorState message={organizationErrorMessage(roster.error)} />
+            <p className='text-sm text-muted-foreground'>
+              {t('global:organizationTeams.membersLoadHint')}
+            </p>
+            {canAddMember ? (
+              <Button
+                type='button'
+                size='sm'
+                disabled={pending}
+                onClick={() => void changeMembership(currentUserId, true)}
+              >
+                {t('global:organizationTeams.addMe')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {roster.data ? (
+          roster.data.length === 0 ? (
+            <p className='text-sm text-muted-foreground'>
+              {t('global:organizationTeams.noMembers')}
+            </p>
+          ) : (
+            <ul className='divide-y divide-border-subtle text-sm'>
+              {roster.data.map((entry) => {
+                const member = names.get(entry.userId)
+                return (
+                  <li
+                    key={entry.id}
+                    className='flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0'
+                  >
+                    <span>
+                      {member
+                        ? `${member.user.name} (${member.user.email})`
+                        : entry.userId}
+                    </span>
+                    {canRemoveMember ? (
+                      <Button
+                        type='button'
+                        variant='outline'
+                        size='sm'
+                        disabled={pending}
+                        onClick={() =>
+                          setPendingRemoval({
+                            userId: entry.userId,
+                            label: member ? member.user.name : entry.userId,
+                          })
+                        }
+                      >
+                        {t('global:organizationTeams.remove')}
+                      </Button>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
           )
+        ) : null}
+        {canAddMember && roster.data && membersError ? (
+          <PageErrorState
+            message={t('global:organizationTeams.memberPickerFailed')}
+          />
         ) : null}
       </div>
       {!editOpen && !addOpen && !pendingRemoval && error ? (
-        <p role='alert'>{error}</p>
+        <PageErrorState message={error} />
       ) : null}
       <ConfirmDialog
         open={pendingRemoval !== null && canRemoveMember}
@@ -604,7 +646,11 @@ function TeamDetail({
         isLoading={pending}
         handleConfirm={() => void confirmRemoveMember()}
       >
-        {pendingRemoval && error ? <p role='alert'>{error}</p> : null}
+        {pendingRemoval && error ? (
+          <p role='alert' className='text-sm text-destructive'>
+            {error}
+          </p>
+        ) : null}
       </ConfirmDialog>
     </div>
   )

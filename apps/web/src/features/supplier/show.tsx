@@ -2,6 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
 import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
 import { imageUrl } from '@/lib/image-url'
@@ -13,9 +14,18 @@ import {
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { OrdersDirectory } from '@/features/purchasing/components/orders-directory'
 import { errorMessage, supplierApi } from './api'
@@ -82,150 +92,171 @@ export function SupplierDetail() {
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
+  const backLink = (
+    <Link
+      {...organizationLocation(organizationSlug, branchUuid, '/supplier')}
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('operations:supplier.detail.back')}</span>
+    </Link>
+  )
   return (
     <>
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <Link
-            {...organizationLocation(organizationSlug, branchUuid, '/supplier')}
-            className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('operations:supplier.detail.back')}
-          </Link>
-          <h1 className='mt-2 text-2xl font-bold'>
-            {t('operations:supplier.detail.title')}
-          </h1>
-        </div>
-        {uuid === null && (
-          <p role='alert'>{t('operations:supplier.detail.notFound')}</p>
-        )}
-        {uuid !== null && details.isPending && (
-          <p role='status'>{t('operations:supplier.detail.loading')}</p>
-        )}
-        {details.isError && detailStatus === 404 && (
-          <p role='alert'>{t('operations:supplier.detail.notFound')}</p>
-        )}
-        {details.isError && detailStatus !== 404 && (
-          <p role='alert'>
-            {t('operations:supplier.detail.loadError')}{' '}
-            <Button variant='outline' onClick={() => void details.refetch()}>
-              {t('operations:common.retry')}
-            </Button>
-          </p>
-        )}
-        {eligibleRead && supplier ? (
-          <section className='space-y-4 rounded-md border border-border p-4'>
-            <div className='flex flex-wrap items-start justify-between gap-3'>
-              <div className='flex items-start gap-4'>
-                {supplier.image ? (
-                  failedImage === supplier.image ? (
-                    <span className='flex size-24 shrink-0 items-center justify-center rounded-md border border-border bg-muted px-2 text-center text-xs text-muted-foreground'>
-                      {t('operations:supplier.detail.imageUnavailable')}
-                    </span>
-                  ) : (
-                    <img
-                      src={imageUrl(supplier.image)}
-                      alt={t('operations:supplier.detail.imageAlt', {
-                        name: supplier.name,
-                      })}
-                      className='size-24 shrink-0 rounded-md border border-border bg-muted object-contain'
-                      crossOrigin={
-                        supplier.image.startsWith(supplierImagePrefix)
-                          ? 'use-credentials'
-                          : undefined
-                      }
-                      onError={() => setFailedImage(supplier.image)}
-                    />
-                  )
-                ) : null}
-                <div>
-                  <h2 className='text-xl font-semibold'>{supplier.name}</h2>
-                  <p className='text-sm text-muted-foreground'>
-                    {supplier.description}
-                  </p>
-                  <p className='text-sm text-muted-foreground'>
-                    {supplier.active
-                      ? t('operations:supplier.detail.active')
-                      : t('operations:supplier.detail.inactive')}
-                    {supplier.taxId
-                      ? t('operations:supplier.detail.taxIdSuffix', {
-                          taxId: supplier.taxId,
-                        })
-                      : ''}
-                  </p>
-                </div>
-              </div>
-              <div className='flex flex-wrap gap-2'>
+      <Main className='space-y-8'>
+        <PageHeader
+          back={backLink}
+          title={
+            eligibleRead && supplier
+              ? supplier.name
+              : t('operations:supplier.detail.title')
+          }
+          badge={
+            eligibleRead && supplier ? (
+              <StatusBadge tone={supplier.active ? 'positive' : 'neutral'}>
+                {supplier.active
+                  ? t('operations:supplier.detail.active')
+                  : t('operations:supplier.detail.inactive')}
+              </StatusBadge>
+            ) : undefined
+          }
+          description={
+            eligibleRead && supplier
+              ? [
+                  supplier.description || null,
+                  supplier.taxId
+                    ? t('operations:supplier.detail.taxIdSuffix', {
+                        taxId: supplier.taxId,
+                      }).replace(/^\s*·\s*/, '')
+                    : null,
+                ]
+                  .filter((part): part is string => Boolean(part))
+                  .join(' · ') || undefined
+              : undefined
+          }
+          actions={
+            eligibleRead && supplier ? (
+              <>
                 <Button variant='outline' onClick={() => setEditing(supplier)}>
                   {t('operations:supplier.detail.edit')}
                 </Button>
-                <Button variant='outline' onClick={() => setDeleting(supplier)}>
+                <Button
+                  variant='destructive'
+                  onClick={() => setDeleting(supplier)}
+                >
                   {t('operations:supplier.detail.delete')}
                 </Button>
-              </div>
+              </>
+            ) : undefined
+          }
+        />
+        {uuid === null && (
+          <PageErrorState message={t('operations:supplier.detail.notFound')} />
+        )}
+        {uuid !== null && details.isPending && (
+          <DetailLoadingSkeleton
+            label={t('operations:supplier.detail.loading')}
+          />
+        )}
+        {details.isError && detailStatus === 404 && (
+          <PageErrorState message={t('operations:supplier.detail.notFound')} />
+        )}
+        {details.isError && detailStatus !== 404 && (
+          <PageErrorState
+            message={t('operations:supplier.detail.loadError')}
+            retryLabel={t('operations:common.retry')}
+            onRetry={() => void details.refetch()}
+          />
+        )}
+        {eligibleRead && supplier ? (
+          <SectionCard>
+            <div className='flex flex-col gap-6 sm:flex-row sm:items-start'>
+              {supplier.image ? (
+                failedImage === supplier.image ? (
+                  <span className='flex size-24 shrink-0 items-center justify-center border border-border-subtle bg-muted px-2 text-center text-xs text-muted-foreground'>
+                    {t('operations:supplier.detail.imageUnavailable')}
+                  </span>
+                ) : (
+                  <img
+                    src={imageUrl(supplier.image)}
+                    alt={t('operations:supplier.detail.imageAlt', {
+                      name: supplier.name,
+                    })}
+                    className='size-24 shrink-0 border border-border-subtle bg-muted object-contain'
+                    crossOrigin={
+                      supplier.image.startsWith(supplierImagePrefix)
+                        ? 'use-credentials'
+                        : undefined
+                    }
+                    onError={() => setFailedImage(supplier.image)}
+                  />
+                )
+              ) : null}
+              <KeyValueGrid columns={3} className='flex-1'>
+                <KeyValueItem
+                  label={t('operations:supplier.detail.contact')}
+                  value={
+                    <div className='space-y-0.5'>
+                      <p>{supplier.contact || '—'}</p>
+                      {supplier.contactPhone ? (
+                        <p className='text-muted-foreground tabular-nums'>
+                          {supplier.contactPhone}
+                        </p>
+                      ) : null}
+                      {supplier.contactRole ? (
+                        <p className='text-muted-foreground'>
+                          {supplier.contactRole}
+                        </p>
+                      ) : null}
+                    </div>
+                  }
+                />
+                <KeyValueItem
+                  label={t('operations:supplier.detail.phone')}
+                  value={supplier.phone || '—'}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:supplier.detail.taxId')}
+                  value={supplier.taxId || '—'}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:supplier.detail.address')}
+                  spanFull
+                  value={
+                    <div className='space-y-1'>
+                      <p>{formatSupplierAddress(supplier) || '—'}</p>
+                      <p className='text-muted-foreground'>
+                        {t('operations:supplier.detail.shippingNotes', {
+                          notes: supplier.shippingNotes || '—',
+                        })}
+                      </p>
+                      <p className='text-muted-foreground'>
+                        {t('operations:supplier.detail.internalShippingNotes', {
+                          notes: supplier.internalShippingNotes || '—',
+                        })}
+                      </p>
+                      <p className='text-muted-foreground'>
+                        {t('operations:supplier.detail.addressLink', {
+                          link: supplier.addressLink || '—',
+                        })}
+                      </p>
+                    </div>
+                  }
+                />
+              </KeyValueGrid>
             </div>
-            <dl className='grid gap-4 text-sm sm:grid-cols-2'>
-              <div className='space-y-1'>
-                <dt className='font-medium'>
-                  {t('operations:supplier.detail.contact')}
-                </dt>
-                <dd>{supplier.contact || '—'}</dd>
-                <dd>{supplier.contactPhone || '—'}</dd>
-                <dd>{supplier.contactRole || '—'}</dd>
-              </div>
-              <div className='space-y-1'>
-                <dt className='font-medium'>
-                  {t('operations:supplier.detail.address')}
-                </dt>
-                <dd>{formatSupplierAddress(supplier) || '—'}</dd>
-                <dd>
-                  {t('operations:supplier.detail.shippingNotes', {
-                    notes: supplier.shippingNotes || '—',
-                  })}
-                </dd>
-                <dd>
-                  {t('operations:supplier.detail.internalShippingNotes', {
-                    notes: supplier.internalShippingNotes || '—',
-                  })}
-                </dd>
-                <dd>
-                  {t('operations:supplier.detail.addressLink', {
-                    link: supplier.addressLink || '—',
-                  })}
-                </dd>
-              </div>
-              <div className='space-y-1'>
-                <dt className='font-medium'>
-                  {t('operations:supplier.detail.phone')}
-                </dt>
-                <dd>{supplier.phone || '—'}</dd>
-                <dt className='font-medium'>
-                  {t('operations:supplier.detail.taxId')}
-                </dt>
-                <dd>{supplier.taxId || '—'}</dd>
-              </div>
-            </dl>
-          </section>
+          </SectionCard>
         ) : null}
         {eligibleRead && supplier ? (
-          <section
-            aria-labelledby='supplier-purchase-orders'
-            className='space-y-4 rounded-md border border-border p-4'
+          <SectionCard
+            title={t('operations:supplier.detail.ordersTitle')}
+            description={t('operations:supplier.detail.ordersDescription')}
           >
-            <div>
-              <h2
-                id='supplier-purchase-orders'
-                className='text-xl font-semibold'
-              >
-                {t('operations:supplier.detail.ordersTitle')}
-              </h2>
-              <p className='text-sm text-muted-foreground'>
-                {t('operations:supplier.detail.ordersDescription')}
-              </p>
-            </div>
             <OrdersDirectory
               key={`${organizationSlug}:${supplier.uuid}`}
               supplier={{
@@ -235,16 +266,14 @@ export function SupplierDetail() {
               }}
               emptyMessage={t('operations:supplier.detail.ordersEmpty')}
             />
-          </section>
+          </SectionCard>
         ) : null}
         {eligibleRead && supplier ? (
-          <section className='space-y-4 rounded-md border border-border p-4'>
-            <SupplierLedgerPanel
-              key={`${organizationSlug}:${supplier.uuid}`}
-              supplierUuid={supplier.uuid}
-              supplierName={supplier.name}
-            />
-          </section>
+          <SupplierLedgerPanel
+            key={`${organizationSlug}:${supplier.uuid}`}
+            supplierUuid={supplier.uuid}
+            supplierName={supplier.name}
+          />
         ) : null}
         {editingEligible && editing ? (
           <SupplierForm

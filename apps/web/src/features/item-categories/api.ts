@@ -16,7 +16,6 @@ export const itemCategoryApi = {
     search?: string
     roots?: boolean
     parentUuid?: string
-    structural?: boolean
     limit?: number
   }) {
     const page = input.page ?? 0
@@ -27,7 +26,6 @@ export const itemCategoryApi = {
             ...pageParams(page, input.search ?? '', input.limit ?? 100),
             roots: input.roots ? true : undefined,
             parentUuid: input.parentUuid,
-            structural: input.structural,
           },
         })
       ).data

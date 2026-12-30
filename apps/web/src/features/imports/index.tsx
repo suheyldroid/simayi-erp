@@ -9,9 +9,12 @@ import { translatedServerMessage } from '@/lib/api-error'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
   captureBranchScope,
+  isBranchScopeCurrent,
+  organizationScopePrefix,
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
 import { t } from '@/lib/i18n'
+import { invalidateItemStockCaches } from '@/lib/item-stock-cache'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -62,32 +65,44 @@ function saveBlob(blob: Blob, fileName: string) {
 async function invalidateImportData(
   client: QueryClient,
   captured: CapturedBranchScope,
-  resources: readonly ImportResourceKey[]
+  counts: ImportCounts
 ) {
-  const prefix = `${captured.organizationScope}::`
-  const catalogChanged =
-    resources.includes('items') || resources.includes('itemCategories')
-  const invalidations = [
-    client.invalidateQueries({ queryKey: ['item'] }),
-    client.invalidateQueries({ queryKey: ['item-category'] }),
-    client.invalidateQueries({ queryKey: ['supplier'] }),
-    client.invalidateQueries({
-      queryKey: ['branch', captured.organizationScope],
-    }),
-    client.invalidateQueries({
-      predicate: (query) =>
-        query.queryKey[0] === 'stock' &&
-        typeof query.queryKey[1] === 'string' &&
-        query.queryKey[1].startsWith(prefix),
-    }),
-    invalidateCapturedRecipeData(client, captured),
-  ]
-  // Items and categories are company-wide: every branch's recipe definitions
-  // and pickers embed their names and units, so a branch-scoped import must
-  // refresh every recipe scope of this company, not only the captured branch.
-  if (captured.branchUuid !== null && catalogChanged)
+  const { organizationScope, companyScope } = captured
+  const catalogChanged = counts.items > 0 || counts.itemCategories > 0
+  const invalidations: Promise<unknown>[] = []
+  if (catalogChanged) {
     invalidations.push(
-      invalidateCompanyRecipeData(client, captured.organizationScope)
+      invalidateItemStockCaches(client, organizationScope),
+      client.invalidateQueries({
+        queryKey: ['item-category', 'categories', organizationScope],
+      }),
+      invalidateCompanyRecipeData(client, organizationScope)
+    )
+  } else if (counts.recipes > 0) {
+    invalidations.push(invalidateCapturedRecipeData(client, captured))
+  }
+  if (counts.items > 0) {
+    // New company items add stock positions to every existing branch.
+    const prefix = organizationScopePrefix(organizationScope)
+    invalidations.push(
+      client.invalidateQueries({
+        queryKey: ['stock'],
+        predicate: ({ queryKey: [, scope] }) =>
+          typeof scope === 'string' && scope.startsWith(prefix),
+      })
+    )
+  } else if (counts.branches > 0) {
+    invalidations.push(
+      client.invalidateQueries({ queryKey: ['stock', companyScope] })
+    )
+  }
+  if (counts.suppliers > 0)
+    invalidations.push(
+      client.invalidateQueries({ queryKey: ['supplier', organizationScope] })
+    )
+  if (counts.branches > 0)
+    invalidations.push(
+      client.invalidateQueries({ queryKey: ['branch', organizationScope] })
     )
   await Promise.all(invalidations)
 }
@@ -136,12 +151,16 @@ export function ImportSheet({
     // A retried multipart POST could create a second set if the first response
     // was lost, so an unknown outcome is never retried automatically.
     retry: false,
-    onSuccess: async (result, input) => {
-      setCounts(result)
-      await invalidateImportData(client, input.scope, input.resources)
+    onSuccess: async (counts, input) => {
+      await invalidateImportData(client, input.scope, counts)
+      if (!isBranchScopeCurrent(input.scope)) return
+      setCounts(counts)
       toast.success(t('operations:imports.successToast'))
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: (error, input) => {
+      if (!isBranchScopeCurrent(input.scope)) return
+      toast.error(errorMessage(error))
+    },
   })
 
   const busy = template.isPending || upload.isPending
@@ -201,9 +220,9 @@ export function ImportSheet({
             })
           }}
         >
-          <div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pb-4'>
-            <div className='space-y-1 text-sm'>
-              <p>
+          <div className='min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-4'>
+            <div className='space-y-1.5 border border-border-subtle bg-muted/30 p-4 text-sm'>
+              <p className='font-medium text-foreground'>
                 {branch === null
                   ? t('operations:imports.companyTarget')
                   : t('operations:imports.branchTarget', {
@@ -219,17 +238,25 @@ export function ImportSheet({
             </div>
 
             {completed && counts !== null ? (
-              <section className='space-y-3' aria-live='polite'>
-                <h3 className='text-lg font-medium'>
+              <section
+                className='space-y-4 border border-border-subtle bg-card p-5'
+                aria-live='polite'
+              >
+                <h3 className='text-base font-semibold text-foreground'>
                   {t('operations:imports.successTitle')}
                 </h3>
-                <dl className='grid gap-1 text-sm sm:grid-cols-2'>
+                <dl className='grid gap-3 text-sm sm:grid-cols-2'>
                   {countKeys.map((key) => (
-                    <div key={key} className='flex gap-2'>
+                    <div
+                      key={key}
+                      className='flex items-center justify-between border border-border-subtle bg-background/50 px-3 py-2'
+                    >
                       <dt className='text-muted-foreground'>
-                        {t(`operations:imports.counts.${key}`)}:
+                        {t(`operations:imports.counts.${key}`)}
                       </dt>
-                      <dd className='font-medium'>{counts[key]}</dd>
+                      <dd className='font-semibold text-foreground tabular-nums'>
+                        {counts[key]}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -240,14 +267,14 @@ export function ImportSheet({
             ) : (
               <>
                 <fieldset className='space-y-3' disabled={busy}>
-                  <legend className='text-lg font-medium'>
+                  <legend className='text-sm font-semibold text-foreground'>
                     {t('operations:imports.resources.legend')}
                   </legend>
-                  <div className='grid gap-2 sm:grid-cols-2'>
+                  <div className='grid gap-3 sm:grid-cols-2'>
                     {importResources.map((resource) => (
                       <div
                         key={resource.key}
-                        className='flex items-start gap-2'
+                        className='flex items-start gap-2.5 border border-border-subtle p-3'
                       >
                         <Checkbox
                           id={`${fileId}-${resource.key}`}
@@ -271,7 +298,7 @@ export function ImportSheet({
                   </div>
                 </fieldset>
 
-                <div className='flex flex-wrap items-center gap-2'>
+                <div className='flex flex-wrap items-center gap-3'>
                   <Button
                     type='button'
                     variant='outline'
@@ -314,14 +341,17 @@ export function ImportSheet({
                 </div>
 
                 {(validation !== null || upload.error != null) && (
-                  <p role='alert' className='text-destructive'>
+                  <p
+                    role='alert'
+                    className='border border-destructive/40 bg-destructive/10 p-3.5 text-sm text-destructive'
+                  >
                     {validation ?? errorMessage(upload.error)}
                   </p>
                 )}
 
                 {issues !== null && (
-                  <section className='space-y-2'>
-                    <h3 className='text-lg font-medium'>
+                  <section className='space-y-3'>
+                    <h3 className='text-sm font-semibold text-foreground'>
                       {t('operations:imports.issuesTitle')}
                     </h3>
                     {issues.truncated && (
@@ -331,36 +361,54 @@ export function ImportSheet({
                         })}
                       </p>
                     )}
-                    <div className='overflow-x-auto'>
+                    <div className='overflow-x-auto border border-border-subtle'>
                       <table className='w-full text-sm'>
                         <caption className='sr-only'>
                           {t('operations:imports.issuesTitle')}
                         </caption>
                         <thead>
-                          <tr className='text-start text-muted-foreground'>
-                            <th scope='col' className='pe-4 text-start'>
+                          <tr className='border-b border-border-subtle bg-muted/30 text-start text-xs text-muted-foreground'>
+                            <th
+                              scope='col'
+                              className='px-3 py-2 text-start font-medium'
+                            >
                               {t('operations:imports.issue.sheet')}
                             </th>
-                            <th scope='col' className='pe-4 text-start'>
+                            <th
+                              scope='col'
+                              className='px-3 py-2 text-end font-medium'
+                            >
                               {t('operations:imports.issue.row')}
                             </th>
-                            <th scope='col' className='pe-4 text-start'>
+                            <th
+                              scope='col'
+                              className='px-3 py-2 text-start font-medium'
+                            >
                               {t('operations:imports.issue.column')}
                             </th>
-                            <th scope='col' className='text-start'>
+                            <th
+                              scope='col'
+                              className='px-3 py-2 text-start font-medium'
+                            >
                               {t('operations:imports.issue.message')}
                             </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody className='divide-y divide-border-subtle'>
                           {issues.issues.map((issue, index) => (
                             <tr
                               key={`${issue.sheet ?? ''}-${issue.row ?? ''}-${issue.column ?? ''}-${index}`}
                             >
-                              <td className='pe-4'>{issue.sheet ?? '—'}</td>
-                              <td className='pe-4'>{issue.row ?? '—'}</td>
-                              <td className='pe-4'>{issue.column ?? '—'}</td>
-                              <td>
+                              <td className='px-3 py-2'>
+                                {issue.sheet ?? '—'}
+                              </td>
+                              <td className='px-3 py-2 text-end tabular-nums'>
+                                {issue.row ?? '—'}
+                              </td>
+                              <td className='px-3 py-2'>
+                                {issue.column ?? '—'}
+                              </td>
+                              <td className='px-3 py-2'>
                                 {translatedServerMessage(issue.message) ??
                                   issue.message}
                               </td>
@@ -374,7 +422,7 @@ export function ImportSheet({
               </>
             )}
           </div>
-          <SheetFooter className='border-t'>
+          <SheetFooter className='border-t border-border-subtle'>
             {completed ? (
               <>
                 <Button type='button' variant='outline' onClick={reset}>

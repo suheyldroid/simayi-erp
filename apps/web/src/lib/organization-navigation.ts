@@ -17,18 +17,27 @@ export const organizationTargets = [
   '',
   '/stock',
   '/stock/$itemId',
+  '/assets',
+  '/assets/$assetId',
   '/sales',
   '/sales/$saleId',
   '/sales/batches',
   '/sales/batches/$batchId',
+  '/personnel',
+  '/personnel/$personnelId',
   '/purchasing',
   '/purchasing/$orderId',
-  '/pos-devices',
-  '/pos-devices/$deviceId',
-  '/pos-devices/$deviceId/z-reports',
-  '/pos-devices/$deviceId/z-reports/$reportId',
   '/finance',
-  '/finance/$movementId',
+  '/finance/ledgers',
+  '/finance/ledgers/$ledgerId',
+  '/finance/transactions',
+  '/finance/transactions/$transactionId',
+  '/finance/invoices',
+  '/finance/invoices/$invoiceId',
+  '/finance/pos-devices',
+  '/finance/pos-devices/$deviceId',
+  '/finance/pos-devices/$deviceId/z-reports',
+  '/finance/pos-devices/$deviceId/z-reports/$reportId',
   '/supplier',
   '/supplier/$supplierId',
   '/settings',
@@ -53,21 +62,30 @@ export type OrganizationTargetParams = {
   '': Record<never, never>
   '/stock': Record<never, never>
   '/stock/$itemId': { itemId: string }
+  '/assets': Record<never, never>
+  '/assets/$assetId': { assetId: string }
   '/sales': Record<never, never>
   '/sales/$saleId': { saleId: string }
   '/sales/batches': Record<never, never>
   '/sales/batches/$batchId': { batchId: string }
+  '/personnel': Record<never, never>
+  '/personnel/$personnelId': { personnelId: string }
   '/purchasing': Record<never, never>
   '/purchasing/$orderId': { orderId: string }
-  '/pos-devices': Record<never, never>
-  '/pos-devices/$deviceId': { deviceId: string }
-  '/pos-devices/$deviceId/z-reports': { deviceId: string }
-  '/pos-devices/$deviceId/z-reports/$reportId': {
+  '/finance': Record<never, never>
+  '/finance/ledgers': Record<never, never>
+  '/finance/ledgers/$ledgerId': { ledgerId: string }
+  '/finance/transactions': Record<never, never>
+  '/finance/transactions/$transactionId': { transactionId: string }
+  '/finance/invoices': Record<never, never>
+  '/finance/invoices/$invoiceId': { invoiceId: string }
+  '/finance/pos-devices': Record<never, never>
+  '/finance/pos-devices/$deviceId': { deviceId: string }
+  '/finance/pos-devices/$deviceId/z-reports': { deviceId: string }
+  '/finance/pos-devices/$deviceId/z-reports/$reportId': {
     deviceId: string
     reportId: string
   }
-  '/finance': Record<never, never>
-  '/finance/$movementId': { movementId: string }
   '/supplier': Record<never, never>
   '/supplier/$supplierId': { supplierId: string }
   '/settings': Record<never, never>
@@ -171,12 +189,30 @@ export function organizationSectionTarget(
 
   if (section === '' || section === '/') return ''
   if (section === '/stock' || section.startsWith('/stock/')) return '/stock'
+  if (section === '/assets' || section.startsWith('/assets/')) return '/assets'
   if (section.startsWith('/sales/batches')) return '/sales/batches'
   if (section === '/sales' || section.startsWith('/sales/')) return '/sales'
+  if (section === '/personnel' || section.startsWith('/personnel/'))
+    return '/personnel'
   if (section === '/purchasing' || section.startsWith('/purchasing/'))
     return '/purchasing'
-  if (section === '/pos-devices' || section.startsWith('/pos-devices/'))
-    return '/pos-devices'
+  if (
+    section === '/finance/pos-devices' ||
+    section.startsWith('/finance/pos-devices/')
+  )
+    return '/finance/pos-devices'
+  if (section === '/finance/ledgers' || section.startsWith('/finance/ledgers/'))
+    return '/finance/ledgers'
+  if (
+    section === '/finance/transactions' ||
+    section.startsWith('/finance/transactions/')
+  )
+    return '/finance/transactions'
+  if (
+    section === '/finance/invoices' ||
+    section.startsWith('/finance/invoices/')
+  )
+    return '/finance/invoices'
   if (section === '/finance' || section.startsWith('/finance/'))
     return '/finance'
   if (section === '/supplier' || section.startsWith('/supplier/'))
@@ -221,12 +257,16 @@ export type OrganizationResourceParams = {
   organizationSlug: string
   branchUuid: string | null
   itemId?: string
+  assetId?: string
   saleId?: string
   batchId?: string
   orderId?: string
   deviceId?: string
   reportId?: string
-  movementId?: string
+  personnelId?: string
+  ledgerId?: string
+  transactionId?: string
+  invoiceId?: string
   supplierId?: string
   recipeId?: string
   branchId?: string
@@ -235,12 +275,16 @@ export type OrganizationResourceParams = {
 
 const resourceParamKeys = [
   'itemId',
+  'assetId',
   'saleId',
   'batchId',
   'orderId',
   'deviceId',
   'reportId',
-  'movementId',
+  'personnelId',
+  'ledgerId',
+  'transactionId',
+  'invoiceId',
   'supplierId',
   'recipeId',
   'branchId',

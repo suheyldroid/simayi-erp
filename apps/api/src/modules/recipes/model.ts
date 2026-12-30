@@ -46,8 +46,7 @@ export type EffectiveRecipe = {
   version: number;
   /** Owning branch of a branch-local recipe; never set for company templates. */
   branch: { uuid: string; name: string } | null;
-  sellingPrice: Prisma.Decimal | null;
-  priceCurrencyCode: string | null;
+  price: Prisma.Decimal | null;
   sourceVersion: number | null;
   /** Current company gate for shared definitions; local recipe's own gate. */
   sourceActive: boolean;
@@ -93,8 +92,7 @@ export const effectiveRecipeSelect = {
   active: true,
   sellable: true,
   version: true,
-  sellingPrice: true,
-  priceCurrencyCode: true,
+  price: true,
   branchId: true,
   branch: { select: { uuid: true, name: true } },
   sourceRecipeId: true,
@@ -128,7 +126,7 @@ const quantity = t.String({
 });
 // A nonnegative price at DECIMAL(19,6) precision. Null clears the price; an
 // omitted value keeps the current price.
-const sellingPrice = t.String({
+const price = t.String({
   pattern: "^\\d{1,13}(?:\\.\\d{1,6})?$",
   maxLength: 20,
 });
@@ -206,8 +204,7 @@ const summary = t.Object(
         { additionalProperties: false },
       ),
     ),
-    sellingPrice: t.Nullable(t.String()),
-    priceCurrencyCode: t.Nullable(t.String({ pattern: "^[A-Z]{3}$" })),
+    price: t.Nullable(t.String()),
     active: t.Boolean(),
     sellable,
     version: t.Integer({ minimum: 0 }),
@@ -307,7 +304,7 @@ export const RecipesModel = {
       description: t.Optional(description),
       active: t.Optional(active),
       sellable: t.Optional(sellable),
-      sellingPrice: t.Optional(t.Nullable(sellingPrice)),
+      price: t.Optional(t.Nullable(price)),
       ingredients: t.Array(ingredientInput, { minItems: 1, maxItems: 500 }),
     },
     { additionalProperties: false },
@@ -324,7 +321,7 @@ export const RecipesModel = {
       description: t.Optional(description),
       active: t.Optional(active),
       sellable: t.Optional(sellable),
-      sellingPrice: t.Optional(t.Nullable(sellingPrice)),
+      price: t.Optional(t.Nullable(price)),
       ingredients: t.Optional(
         t.Array(ingredientInput, { minItems: 1, maxItems: 500 }),
       ),
@@ -339,7 +336,7 @@ export const RecipesModel = {
       code: t.Optional(code),
       description: t.Optional(description),
       sellable: t.Optional(sellable),
-      sellingPrice: t.Optional(t.Nullable(sellingPrice)),
+      price: t.Optional(t.Nullable(price)),
       ingredients: t.Optional(
         t.Array(ingredientInput, { minItems: 1, maxItems: 500 }),
       ),

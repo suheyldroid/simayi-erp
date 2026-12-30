@@ -27,7 +27,7 @@ const branchSummary = t.Object(
   { additionalProperties: false },
 );
 
-/** Immutable delivery event plus its optional compensating reversal. */
+/** Immutable delivery event. */
 const receipt = t.Object(
   {
     uuid: resourceUuid,
@@ -42,13 +42,10 @@ const receipt = t.Object(
     packQuantityNative: t.Nullable(t.String()),
     purchasePrice: t.Nullable(t.String()),
     discount: t.Nullable(t.String()),
-    currencyCode: t.Nullable(t.String({ maxLength: 3 })),
     notes: t.Nullable(t.String({ maxLength: 512 })),
-    userId: t.Nullable(t.String()),
+    createdById: t.Nullable(t.String()),
     occurredAt: t.Nullable(t.String()),
     legacyBaseline: t.Boolean(),
-    reversalOfUuid: t.Nullable(resourceUuid),
-    reversalUuid: t.Nullable(resourceUuid),
   },
   { additionalProperties: false },
 );
@@ -61,17 +58,14 @@ export const receiptSelect = {
   packQuantityNative: true,
   purchasePrice: true,
   discount: true,
-  currencyCode: true,
   notes: true,
-  userId: true,
+  createdById: true,
   occurredAt: true,
   legacyBaseline: true,
   itemUuid: true,
   branch: { select: { uuid: true, name: true, active: true } },
   order: { select: { uuid: true } },
   line: { select: { uuid: true } },
-  reversalOf: { select: { uuid: true } },
-  reversal: { select: { uuid: true } },
 } satisfies Prisma.PurchaseReceiptSelect;
 
 export type ReceiptRecord = Prisma.PurchaseReceiptGetPayload<{
@@ -80,23 +74,11 @@ export type ReceiptRecord = Prisma.PurchaseReceiptGetPayload<{
 
 export const ReceiveModel = {
   params: resourceParams,
-  receiptParams: t.Object({
-    uuid: resourceUuid,
-    receiptUuid: resourceUuid,
-  }),
   body: t.Object(
     {
       version: OrderModel.version,
       requestKey: receiptRequestKey,
       items: t.Array(receiveItem, { minItems: 1 }),
-    },
-    { additionalProperties: false },
-  ),
-  reverseBody: t.Object(
-    {
-      version: OrderModel.version,
-      notes: t.Optional(t.String({ maxLength: 512 })),
-      requestKey: t.Optional(receiptRequestKey),
     },
     { additionalProperties: false },
   ),
@@ -109,10 +91,6 @@ export const ReceiveModel = {
   created: t.Object({
     orderVersion: OrderModel.version,
     receipts: t.Array(receipt),
-  }),
-  reversed: t.Object({
-    orderVersion: OrderModel.version,
-    receipt,
   }),
   list: t.Object({
     items: t.Array(receipt),

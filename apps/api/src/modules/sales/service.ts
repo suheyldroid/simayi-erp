@@ -3,11 +3,9 @@ import createError from "http-errors";
 import { Decimal } from "@/lib/decimal";
 import { prisma } from "@/lib/prisma";
 import type { TenantActor } from "@/lib/tenant";
-import { CatalogService } from "@/lib/catalog";
-import { moneyMovementKind } from "../finance/model";
+import { transactionKind } from "../finance/model";
 import { FinanceService } from "../finance/service";
 import { ItemStockService } from "../items/stock/service";
-import { BranchesService } from "../branches/service";
 import { OrderService } from "../order/service";
 import { RecipeService } from "../recipes/service";
 import type { EffectiveRecipe } from "../recipes/model";
@@ -98,26 +96,27 @@ export abstract class SalesService {
       actor.organizationId,
       id,
     );
-    const collected = receipts.reduce(
-      (sum, receipt) => sum.plus(receipt.amount),
-      new Decimal(0),
+    // Exact cash collected for this sale: posted cash debits minus credits,
+    // scoped to the company and the sale.
+    const collected = await FinanceService.collected(
+      prisma,
+      actor.organizationId,
+      id,
     );
     return SalesFormatter.toSale(sale, receipts, collected);
   }
 
-  /** Posted receipts and their reversals for one sale, oldest first. */
+  /** Posted receipts for one sale, oldest first. */
   static async receipts(
     db: Database,
     organizationId: string,
     buildId: number,
   ): Promise<SaleReceiptRecord[]> {
-    return db.moneyMovement.findMany({
+    return db.transaction.findMany({
       where: {
         organizationId,
         buildId,
-        entryKind: {
-          in: [moneyMovementKind.saleReceipt, moneyMovementKind.reversal],
-        },
+        kind: transactionKind.saleReceipt,
       },
       select: saleReceiptSelect,
       orderBy: [{ occurredAt: "asc" }, { id: "asc" }],
@@ -140,23 +139,6 @@ export abstract class SalesService {
     });
     if (!row) throw new createError.NotFound("Sale was not found");
     return row;
-  }
-
-  static async resolveChannel(
-    db: Database,
-    organizationId: string,
-    uuid: string,
-  ): Promise<SaleChannel> {
-    const channel = await db.salesChannel.findFirst({
-      where: { organizationId, uuid },
-      select: { id: true, uuid: true, name: true, active: true },
-    });
-    if (!channel) throw new createError.NotFound("Sales channel was not found");
-    if (!channel.active)
-      throw new createError.UnprocessableEntity(
-        "Inactive sales channels cannot be used",
-      );
-    return { id: channel.id, uuid: channel.uuid, name: channel.name };
   }
 
   /**
@@ -356,59 +338,11 @@ export abstract class SalesService {
   }
 
   /**
-   * Compares summed demand per item with the exact balance of the sale branch.
-   * The snapshot keeps one row per leaf recipe line, so several leaves of one
-   * item must be added before any shortage decision; otherwise each leaf could
-   * pass alone while the shared balance cannot cover them together.
-   */
-  static shortagesFor(
-    requirements: readonly Pick<
-      IngredientPlan,
-      "item" | "required" | "unitCode"
-    >[],
-    balances: ReadonlyMap<number, Prisma.Decimal>,
-  ): Shortage[] {
-    const demand = new Map<
-      number,
-      {
-        item: IngredientPlan["item"];
-        unitCode: string;
-        required: Prisma.Decimal;
-      }
-    >();
-    for (const requirement of requirements) {
-      const existing = demand.get(requirement.item.id);
-      if (existing)
-        existing.required = existing.required.add(requirement.required);
-      else
-        demand.set(requirement.item.id, {
-          item: requirement.item,
-          unitCode: requirement.unitCode,
-          required: requirement.required,
-        });
-    }
-    const shortages: Shortage[] = [];
-    for (const { item, required, unitCode } of demand.values()) {
-      const available = balances.get(item.id) ?? new Decimal(0);
-      if (available.lt(required)) {
-        shortages.push({
-          componentName: item.name,
-          componentUnits: unitCode,
-          required: required.toString(),
-          available: available.toString(),
-          missing: required.sub(available).toString(),
-        });
-      }
-    }
-    return shortages;
-  }
-
-  /**
    * Writes one sale from an already validated plan. The caller owns the
    * transaction, has resolved the sale branch and must hold the branch
-   * lifecycle lock plus catalog -> recipes -> stock locks. Used by both the
-   * manual store path and batch processing so snapshots, branch stock ledger
-   * and reference generation cannot drift apart.
+   * lifecycle lock plus catalog -> recipes -> stock locks. Workbook batch
+   * processing is the only path, so snapshots, branch stock ledger and
+   * reference generation cannot drift apart.
    */
   static async create(
     db: Prisma.TransactionClient,
@@ -443,21 +377,14 @@ export abstract class SalesService {
       source,
     } = input;
 
-    // The sold recipe must be priced in the organization finance currency at
-    // recording time. The price is frozen into the sale, so a later recipe
-    // price change never reprices history and a retry returns the original
-    // snapshot instead of a new amount.
+    // Freeze the current recipe price into the sale so later changes never
+    // reprice history and retries retain the original amount.
     await FinanceService.lock(db);
-    const currencyCode = await FinanceService.currency(db, organizationId);
-    if (recipe.sellingPrice == null || recipe.priceCurrencyCode == null)
+    if (recipe.price === null)
       throw new createError.UnprocessableEntity(
         `Recipe ${recipe.name} has no selling price; set a price before selling it`,
       );
-    if (recipe.priceCurrencyCode !== currencyCode)
-      throw new createError.UnprocessableEntity(
-        `Recipe ${recipe.name} is priced in ${recipe.priceCurrencyCode}, but this organization records money in ${currencyCode}`,
-      );
-    const unitPrice = recipe.sellingPrice;
+    const unitPrice = recipe.price;
     const totalPrice = unitPrice.mul(quantity).toDecimalPlaces(6);
     if (totalPrice.gte(new Decimal(10).pow(13)))
       throw new createError.UnprocessableEntity(
@@ -508,7 +435,6 @@ export abstract class SalesService {
         ingredientCount: requirements.length,
         unitPrice,
         totalPrice,
-        currencyCode,
         channelId: channel.id,
         businessDate,
         batchId: batch?.id ?? null,
@@ -587,117 +513,6 @@ export abstract class SalesService {
     }
 
     return sale.uuid;
-  }
-
-  /**
-   * Records one manual sale in the request branch. The branch header is
-   * mandatory here: a sale always consumes one concrete branch balance and no
-   * branch is ever chosen implicitly.
-   */
-  static async store(
-    actor: TenantActor,
-    body: SalesModel["body"],
-  ): Promise<SalesModel["sale"]> {
-    const organizationId = actor.organizationId;
-    const requestKey = body.requestKey.trim();
-    // PostgreSQL uuid columns canonicalize to lowercase; normalize the input
-    // once so a replay with different hex casing resolves the same sale.
-    const requestedRecipeUuid = body.recipeUuid.toLowerCase();
-    const requestedChannelUuid = body.channelUuid.toLowerCase();
-    const saleUuid = await prisma.$transaction(
-      async (db) => {
-        // Branch lifecycle guard first, then the global lock order: catalog
-        // 814203, recipes 814204, stock 814205, finance 814207. The price
-        // snapshot captures the finance currency.
-        const branch = await BranchesService.requireActor(db, actor, {
-          active: true,
-        });
-        await CatalogService.lockItem(db);
-        await RecipeService.lock(db);
-        await ItemStockService.lock(db);
-
-        // The request key freezes the sold branch, recipe, channel and
-        // quantity. Replay must resolve before any live recipe read so edited
-        // or deleted recipes still return the original sale.
-        const existing = await db.build.findUnique({
-          where: {
-            organizationId_requestKey: { organizationId, requestKey },
-          },
-          select: {
-            ...salesFullSelect,
-            channel: { select: { uuid: true, name: true } },
-          },
-        });
-        if (existing) {
-          if (
-            existing.branch.uuid !== branch.branchUuid ||
-            existing.requestedRecipeUuid !== requestedRecipeUuid ||
-            existing.quantity !== body.quantity ||
-            existing.channel?.uuid !== requestedChannelUuid
-          )
-            throw new createError.Conflict(
-              "This request key belongs to a different sale",
-            );
-          return existing.uuid;
-        }
-
-        const channel = await SalesService.resolveChannel(
-          db,
-          organizationId,
-          requestedChannelUuid,
-        );
-        const context = {
-          organizationId,
-          branchId: branch.branchId,
-        };
-        const root = await RecipeService.loadSelector(
-          db,
-          context,
-          requestedRecipeUuid,
-        );
-        const graph = await SalesService.graph(
-          db,
-          organizationId,
-          branch.branchId,
-          [root.id],
-        );
-        const recipe = graph.get(root.id);
-        if (!recipe) throw new createError.NotFound("Recipe was not found");
-        const requirements = SalesService.plan(recipe, graph, body.quantity);
-        const balances = await ItemStockService.balances(
-          db,
-          organizationId,
-          branch.branchId,
-          [...new Set(requirements.map((requirement) => requirement.item.id))],
-        );
-        const shortages = SalesService.shortagesFor(requirements, balances);
-        if (shortages.length > 0) throw SalesService.shortage(shortages);
-
-        const createdBy = await db.user.findUnique({
-          where: { id: actor.userId },
-          select: { name: true },
-        });
-        const saleUuid = await SalesService.create(db, actor, {
-          organizationId,
-          branchId: branch.branchId,
-          recipe,
-          requirements,
-          quantity: body.quantity,
-          requestKey,
-          channel,
-          businessDate: OrderService.today(),
-          createdByName: createdBy?.name ?? "",
-        });
-        return saleUuid;
-      },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-        timeout: 20000,
-      },
-    );
-    // The stored row is re-read outside the write transaction so the response
-    // is exactly the frozen snapshot, including its posted receipts.
-    return SalesService.show(actor, saleUuid);
   }
 
   static shortage(shortages: Shortage[]): Error {

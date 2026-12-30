@@ -6,7 +6,7 @@ import type {
 import { BuildPlain } from "../../../prisma/generated/typebox/Build";
 import { BuildComponentPlain } from "../../../prisma/generated/typebox/BuildComponent";
 import { BuildConsumptionPlain } from "../../../prisma/generated/typebox/BuildConsumption";
-import { MoneyMovementPlain } from "../../../prisma/generated/typebox/MoneyMovement";
+import { TransactionPlain } from "../../../prisma/generated/typebox/Transaction";
 import { pageQuery, resourceParams, resourceUuid } from "@/lib/dto";
 import type { EffectiveItem } from "../recipes/model";
 
@@ -52,7 +52,6 @@ export const salesSummarySelect = {
   quantity: true,
   ingredientCount: true,
   totalPrice: true,
-  currencyCode: true,
   businessDate: true,
   sourceSheet: true,
   sourceRow: true,
@@ -82,20 +81,18 @@ export type SalesSummaryRecord = Prisma.BuildGetPayload<{
 export type SalesRecord = Prisma.BuildGetPayload<{
   select: typeof salesFullSelect;
 }>;
-/** Posted receipts of one sale, including their single reversals. */
+/** Posted receipts of one sale, oldest first. */
 export const saleReceiptSelect = {
+  id: true,
   uuid: true,
-  entryKind: true,
   amount: true,
   occurredAt: true,
   note: true,
   createdAt: true,
   createdById: true,
-  reversalOf: { select: { uuid: true } },
-  reversal: { select: { uuid: true } },
-} satisfies Prisma.MoneyMovementSelect;
+} satisfies Prisma.TransactionSelect;
 
-export type SaleReceiptRecord = Prisma.MoneyMovementGetPayload<{
+export type SaleReceiptRecord = Prisma.TransactionGetPayload<{
   select: typeof saleReceiptSelect;
 }>;
 
@@ -135,7 +132,6 @@ const summary = t.Object({
   branch,
   channelUuid: t.Nullable(resourceUuid),
   channelName: t.Nullable(t.String({ maxLength: 100 })),
-  currencyCode: t.Nullable(t.String({ pattern: "^[A-Z]{3}$" })),
   totalPrice: t.Nullable(t.String()),
   businessDate: t.Nullable(t.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" })),
   batchUuid: t.Nullable(resourceUuid),
@@ -177,14 +173,11 @@ const consumption = t.Object({
 
 const receipt = t.Object({
   uuid: resourceUuid,
-  kind: t.Union([t.Literal("receipt"), t.Literal("reversal")]),
   amount: t.String(),
   occurredAt: t.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" }),
-  note: MoneyMovementPlain.properties.note,
-  reversalOfUuid: t.Nullable(resourceUuid),
-  reversed: t.Boolean(),
-  createdAt: MoneyMovementPlain.properties.createdAt,
-  createdById: MoneyMovementPlain.properties.createdById,
+  note: { ...TransactionPlain.properties.note, maxLength: 500 },
+  createdAt: TransactionPlain.properties.createdAt,
+  createdById: TransactionPlain.properties.createdById,
 });
 
 const sale = t.Object({
@@ -205,24 +198,6 @@ const sale = t.Object({
 export const SalesModel = {
   params: resourceParams,
   query: pageQuery,
-  body: t.Object(
-    {
-      recipeUuid: resourceUuid,
-      quantity: {
-        ...BuildPlain.properties.quantity,
-        minimum: 1,
-        maximum: 2147483647,
-      },
-      channelUuid: resourceUuid,
-      requestKey: {
-        ...BuildPlain.properties.requestKey,
-        minLength: 1,
-        maxLength: 100,
-        pattern: "\\S",
-      },
-    },
-    { additionalProperties: false },
-  ),
   branch,
   summary,
   ingredient,

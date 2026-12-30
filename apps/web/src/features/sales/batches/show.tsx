@@ -7,6 +7,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
 import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
@@ -28,6 +29,7 @@ import {
 } from '@/lib/organization-navigation'
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   Table,
   TableBody,
@@ -40,13 +42,24 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  MetricStrip,
+  MetricTile,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
-import { BatchZReports } from '@/features/pos-devices/components/batch-reports'
+import { BatchZReports } from '@/features/finance/pos-devices/components/batch-reports'
 import { batchRowProblems, errorMessage, salesBatchesApi } from './api'
 import { BatchMapping } from './components/batch-mapping'
 import { batchIssueLabel, type BatchIssue } from './issue-labels'
 import {
   batchStatusLabel,
+  batchStatusTone,
   type BatchPatch,
   type BatchPreview,
   type BatchPreviewRow,
@@ -57,15 +70,24 @@ async function refreshBatchCaches(
   captured: CapturedBranchScope,
   organizationId: string
 ) {
-  // Company aggregate of the same organization: processing records sales and
-  // deleting reverses them, so the company index goes stale with the branch.
-  const companyScope = `${captured.organizationScope}::company`
+  // Company aggregate of the same organization: processing records sales, so
+  // the company index goes stale with the branch.
   await Promise.all([
     client.invalidateQueries({ queryKey: ['sales', captured.scope] }),
-    client.invalidateQueries({ queryKey: ['sales', companyScope] }),
+    client.invalidateQueries({ queryKey: ['sales', captured.companyScope] }),
     invalidateBranchStockCaches(client, captured),
     client.invalidateQueries({
-      queryKey: ['dashboard', 'builder', 'organization', organizationId],
+      queryKey: [
+        'dashboard',
+        'builder',
+        'organization',
+        organizationId,
+        captured.organizationScope,
+      ],
+      predicate: ({ queryKey }) =>
+        queryKey[7] === 'data' &&
+        (queryKey[6] === captured.scope ||
+          queryKey[6] === captured.companyScope),
     }),
   ])
 }
@@ -84,7 +106,6 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
   const navigate = useNavigate()
   const branchUuid = branch?.branchUuid ?? null
   const scopeKey = branchCacheScope(branchUuid)
-  const captured = captureBranchScope(branchUuid)
   const writable = branch?.branch.active ?? false
   const [mappingOpen, setMappingOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -115,66 +136,73 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
     enabled: branchUuid !== null && uuid !== null && batch.data?.status === 10,
   })
   const save = useMutation({
-    mutationFn: (input: { patch: BatchPatch }) => {
+    mutationFn: (input: {
+      patch: BatchPatch
+      captured: CapturedBranchScope
+    }) => {
       if (uuid === null)
         throw new Error(t('operations:common.errors.uuidRequired'))
-      if (branchUuid === null)
+      if (input.captured.branchUuid === null)
         throw new Error(t('operations:common.errors.branchRequired'))
-      return salesBatchesApi.update(branchUuid, uuid, input.patch)
+      return salesBatchesApi.update(
+        input.captured.branchUuid,
+        uuid,
+        input.patch
+      )
     },
-    onSuccess: async () => {
-      await refreshBatchCaches(client, captured, organizationId)
-      if (!isBranchScopeCurrent(captured)) return
+    onSuccess: async (_batch, input) => {
+      await refreshBatchCaches(client, input.captured, organizationId)
+      if (!isBranchScopeCurrent(input.captured)) return
       // A corrected configuration invalidates the previous process rejection.
       process.reset()
       setRejectedPreviewAt(null)
       setMappingOpen(false)
       toast.success(t('operations:batches.detail.configSaved'))
     },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       toast.error(errorMessage(caught))
     },
   })
   const saveExclusions = useMutation({
-    mutationFn: (input: { rows: number[] }) => {
+    mutationFn: (input: { rows: number[]; captured: CapturedBranchScope }) => {
       if (uuid === null)
         throw new Error(t('operations:common.errors.uuidRequired'))
-      if (branchUuid === null)
+      if (input.captured.branchUuid === null)
         throw new Error(t('operations:common.errors.branchRequired'))
-      return salesBatchesApi.update(branchUuid, uuid, {
+      return salesBatchesApi.update(input.captured.branchUuid, uuid, {
         excludedRows: input.rows,
       })
     },
-    onSuccess: async () => {
-      await refreshBatchCaches(client, captured, organizationId)
-      if (!isBranchScopeCurrent(captured)) return
+    onSuccess: async (_batch, input) => {
+      await refreshBatchCaches(client, input.captured, organizationId)
+      if (!isBranchScopeCurrent(input.captured)) return
       // A corrected exclusion set invalidates the previous process rejection.
       process.reset()
       setRejectedPreviewAt(null)
       setExclusionEdits(null)
       toast.success(t('operations:batches.detail.exclusionsSaved'))
     },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       toast.error(errorMessage(caught))
     },
   })
   const process = useMutation({
-    mutationFn: () => {
+    mutationFn: (input: { captured: CapturedBranchScope }) => {
       if (uuid === null)
         throw new Error(t('operations:common.errors.uuidRequired'))
-      if (branchUuid === null)
+      if (input.captured.branchUuid === null)
         throw new Error(t('operations:common.errors.branchRequired'))
-      return salesBatchesApi.process(branchUuid, uuid)
+      return salesBatchesApi.process(input.captured.branchUuid, uuid)
     },
-    onSuccess: async () => {
-      await refreshBatchCaches(client, captured, organizationId)
-      if (!isBranchScopeCurrent(captured)) return
+    onSuccess: async (_batch, input) => {
+      await refreshBatchCaches(client, input.captured, organizationId)
+      if (!isBranchScopeCurrent(input.captured)) return
       toast.success(t('operations:batches.detail.processed'))
     },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       // Tie the rejected rows to the preview they were rejected against, so a
       // refetched preview supersedes them instead of keeping stale issues.
       setRejectedPreviewAt(preview.dataUpdatedAt)
@@ -182,38 +210,39 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
     },
   })
   const destroy = useMutation({
-    mutationFn: () => {
+    mutationFn: (input: { captured: CapturedBranchScope }) => {
       if (uuid === null)
         throw new Error(t('operations:common.errors.uuidRequired'))
-      if (branchUuid === null)
+      if (input.captured.branchUuid === null)
         throw new Error(t('operations:common.errors.branchRequired'))
-      return salesBatchesApi.destroy(branchUuid, uuid)
+      return salesBatchesApi.destroy(input.captured.branchUuid, uuid)
     },
-    onSuccess: async () => {
-      await refreshBatchCaches(client, captured, organizationId)
-      if (!isBranchScopeCurrent(captured)) return
+    onSuccess: async (_batch, input) => {
+      await refreshBatchCaches(client, input.captured, organizationId)
+      if (!isBranchScopeCurrent(input.captured)) return
       setDeleteOpen(false)
       toast.success(t('operations:batches.detail.deleted'))
       await navigate(
         organizationLocation(
           organizationSlug,
-          captured.branchUuid,
+          input.captured.branchUuid,
           '/sales/batches'
         )
       )
     },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       toast.error(errorMessage(caught))
     },
   })
   const download = useMutation({
-    mutationFn: () => {
+    mutationFn: (input: { captured: CapturedBranchScope }) => {
       if (uuid === null)
         throw new Error(t('operations:common.errors.uuidRequired'))
-      return salesBatchesApi.download(branchUuid, uuid)
+      return salesBatchesApi.download(input.captured.branchUuid, uuid)
     },
-    onSuccess: ({ blob, fileName }) => {
+    onSuccess: ({ blob, fileName }, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
@@ -221,8 +250,8 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
       anchor.click()
       URL.revokeObjectURL(url)
     },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       toast.error(errorMessage(caught))
     },
   })
@@ -259,136 +288,59 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
     })
   }
 
+  const backLinks = (
+    <div className='flex flex-wrap items-center gap-4'>
+      <Link
+        {...organizationLocation(
+          organizationSlug,
+          branchUuid,
+          '/sales/batches'
+        )}
+        className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+      >
+        <ArrowLeftIcon size={14} aria-hidden='true' />
+        <span>{t('operations:batches.detail.allBatches')}</span>
+      </Link>
+      <span aria-hidden='true' className='text-muted-foreground/40'>
+        /
+      </span>
+      <Link
+        {...organizationLocation(organizationSlug, branchUuid, '/sales')}
+        className='text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+      >
+        {t('operations:batches.detail.backToSales')}
+      </Link>
+    </div>
+  )
+
   return (
     <>
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div className='space-y-1'>
-          <div className='flex flex-wrap gap-4'>
-            <Link
-              {...organizationLocation(organizationSlug, branchUuid, '/sales')}
-              className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-            >
-              {t('operations:batches.detail.backToSales')}
-            </Link>
-            <Link
-              {...organizationLocation(
-                organizationSlug,
-                branchUuid,
-                '/sales/batches'
-              )}
-              className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-            >
-              {t('operations:batches.detail.allBatches')}
-            </Link>
-          </div>
-          <h1 className='mt-2 text-2xl font-bold'>
-            {record && !batch.isError
+      <Main className='space-y-8'>
+        <PageHeader
+          back={backLinks}
+          title={
+            record && !batch.isError
               ? t('operations:batches.detail.titleWithReference', {
                   reference: record.reference || record.referenceInt,
                 })
-              : t('operations:batches.detail.title')}
-          </h1>
-        </div>
-        {branch !== null && !branch.branch.active && (
-          <BranchInactiveNotice branchName={branch.branch.name} />
-        )}
-
-        {uuid === null && (
-          <p role='alert'>{t('operations:batches.detail.notFound')}</p>
-        )}
-        {uuid !== null && batch.isPending && (
-          <p role='status'>{t('operations:batches.detail.loading')}</p>
-        )}
-        {uuid !== null && batch.isError && detailStatus === 404 && (
-          <p role='alert'>
-            {t('operations:batches.detail.notFoundOtherBranch')}
-          </p>
-        )}
-        {uuid !== null && batch.isError && detailStatus !== 404 && (
-          <p role='alert'>
-            {t('operations:batches.detail.loadError')}{' '}
-            <Button variant='outline' onClick={() => void batch.refetch()}>
-              {t('operations:common.retry')}
-            </Button>
-          </p>
-        )}
-
-        {record && !batch.isError && (
-          <>
-            <section className='space-y-2 rounded-md border border-border p-4'>
-              <div className='flex flex-wrap items-start justify-between gap-2'>
-                <h2 className='text-xl font-semibold'>
-                  {t('operations:batches.detail.sectionTitle')}
-                </h2>
-                <span className='text-sm text-muted-foreground'>
-                  {batchStatusLabel(record.status)}
-                </span>
-              </div>
-              <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-                <dt>{t('operations:batches.detail.fields.batch')}</dt>
-                <dd>{record.reference || record.referenceInt || '—'}</dd>
-                <dt>{t('operations:batches.detail.fields.branch')}</dt>
-                <dd>{record.branch.name}</dd>
-                <dt>{t('operations:batches.detail.fields.businessDate')}</dt>
-                <dd>{record.businessDate}</dd>
-                <dt>{t('operations:batches.detail.fields.workbook')}</dt>
-                <dd className='break-all'>{record.sourceFileName}</dd>
-                <dt>{t('operations:batches.detail.fields.size')}</dt>
-                <dd>
-                  {t('operations:batches.detail.sizeBytes', {
-                    size: record.sourceFileSize,
-                  })}
-                </dd>
-                <dt>{t('operations:batches.detail.fields.uploaded')}</dt>
-                <dd>{new Date(record.createdAt).toLocaleString(locale)}</dd>
-                <dt>{t('operations:batches.detail.fields.staff')}</dt>
-                <dd>{record.createdByName}</dd>
-                {record.processedAt != null && (
-                  <>
-                    <dt>{t('operations:batches.detail.fields.processed')}</dt>
-                    <dd>
-                      {new Date(record.processedAt).toLocaleString(locale)}
-                    </dd>
-                  </>
-                )}
-                <dt>{t('operations:batches.detail.fields.draftRows')}</dt>
-                <dd>
-                  {t('operations:batches.detail.draftRowsSummary', {
-                    rows: record.rowCount,
-                    quantity: record.quantityTotal,
-                  })}
-                </dd>
-                <dt>{t('operations:batches.detail.fields.channels')}</dt>
-                <dd>
-                  {record.channels.length === 0
-                    ? '—'
-                    : record.channels.map((channel) => channel.name).join(', ')}
-                </dd>
-              </dl>
-              <div className='flex flex-wrap gap-2 pt-2'>
-                <Button
-                  type='button'
-                  variant='outline'
-                  disabled={download.isPending}
-                  onClick={() => download.mutate()}
-                >
-                  {download.isPending
-                    ? t('operations:batches.detail.downloading')
-                    : t('operations:batches.detail.download')}
-                </Button>
-                {isDraft && (
-                  <Button
-                    type='button'
-                    variant='outline'
-                    disabled={!writable || analysis === undefined}
-                    onClick={() => setMappingOpen(true)}
-                  >
-                    {t('operations:batches.detail.configure')}
-                  </Button>
-                )}
+              : t('operations:batches.detail.title')
+          }
+          badge={
+            record && !batch.isError ? (
+              <StatusBadge tone={batchStatusTone(record.status)}>
+                {batchStatusLabel(record.status)}
+              </StatusBadge>
+            ) : undefined
+          }
+          description={
+            record && !batch.isError ? record.sourceFileName : undefined
+          }
+          actions={
+            record && !batch.isError ? (
+              <>
                 {isDraft && (
                   <Button
                     type='button'
@@ -401,54 +353,189 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
                       analysis.blockingIssueCount > 0 ||
                       exclusionsDirty
                     }
-                    onClick={() => process.mutate()}
+                    onClick={() =>
+                      process.mutate({
+                        captured: captureBranchScope(branchUuid),
+                      })
+                    }
                   >
                     {process.isPending
                       ? t('operations:batches.detail.processing')
                       : t('operations:batches.detail.process')}
                   </Button>
                 )}
+                {isDraft && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={!writable || analysis === undefined}
+                    onClick={() => setMappingOpen(true)}
+                  >
+                    {t('operations:batches.detail.configure')}
+                  </Button>
+                )}
                 <Button
                   type='button'
-                  variant='destructive'
-                  disabled={!writable}
-                  onClick={() => setDeleteOpen(true)}
+                  variant='outline'
+                  disabled={download.isPending}
+                  onClick={() =>
+                    download.mutate({
+                      captured: captureBranchScope(branchUuid),
+                    })
+                  }
                 >
-                  {t('operations:batches.detail.delete')}
+                  {download.isPending
+                    ? t('operations:batches.detail.downloading')
+                    : t('operations:batches.detail.download')}
                 </Button>
-              </div>
+                {isDraft && (
+                  <Button
+                    type='button'
+                    variant='destructive'
+                    disabled={!writable}
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    {t('operations:batches.detail.delete')}
+                  </Button>
+                )}
+              </>
+            ) : undefined
+          }
+        />
+
+        {branch !== null && !branch.branch.active && (
+          <BranchInactiveNotice branchName={branch.branch.name} />
+        )}
+
+        {uuid === null && (
+          <PageErrorState message={t('operations:batches.detail.notFound')} />
+        )}
+        {uuid !== null && batch.isPending && (
+          <DetailLoadingSkeleton
+            label={t('operations:batches.detail.loading')}
+          />
+        )}
+        {uuid !== null && batch.isError && detailStatus === 404 && (
+          <PageErrorState
+            message={t('operations:batches.detail.notFoundOtherBranch')}
+          />
+        )}
+        {uuid !== null && batch.isError && detailStatus !== 404 && (
+          <PageErrorState
+            message={t('operations:batches.detail.loadError')}
+            retryLabel={t('operations:common.retry')}
+            onRetry={() => void batch.refetch()}
+          />
+        )}
+
+        {record && !batch.isError && (
+          <>
+            <MetricStrip columns={4}>
+              <MetricTile
+                emphasis
+                label={t('operations:batches.detail.fields.businessDate')}
+                value={record.businessDate}
+              />
+              <MetricTile
+                label={t('operations:batches.list.columns.rows')}
+                value={record.rowCount}
+              />
+              <MetricTile
+                label={t('operations:batches.list.columns.quantity')}
+                value={record.quantityTotal}
+              />
+              <MetricTile
+                label={t('operations:batches.detail.fields.branch')}
+                value={<span className='text-lg'>{record.branch.name}</span>}
+              />
+            </MetricStrip>
+
+            {process.isError && (
+              <PageErrorState message={errorMessage(process.error)} />
+            )}
+            {save.isError && (
+              <PageErrorState message={errorMessage(save.error)} />
+            )}
+            {saveExclusions.isError && (
+              <PageErrorState message={errorMessage(saveExclusions.error)} />
+            )}
+            {destroy.isError && (
+              <PageErrorState message={errorMessage(destroy.error)} />
+            )}
+            {download.isError && (
+              <PageErrorState message={errorMessage(download.error)} />
+            )}
+
+            <SectionCard title={t('operations:batches.detail.sectionTitle')}>
+              <KeyValueGrid columns={3}>
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.batch')}
+                  value={record.reference || record.referenceInt || '—'}
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.branch')}
+                  value={record.branch.name}
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.businessDate')}
+                  value={record.businessDate}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.workbook')}
+                  value={
+                    <span className='break-all'>{record.sourceFileName}</span>
+                  }
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.size')}
+                  value={t('operations:batches.detail.sizeBytes', {
+                    size: record.sourceFileSize,
+                  })}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.uploaded')}
+                  value={new Date(record.createdAt).toLocaleString(locale)}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.staff')}
+                  value={record.createdByName}
+                />
+                {record.processedAt != null && (
+                  <KeyValueItem
+                    label={t('operations:batches.detail.fields.processed')}
+                    value={new Date(record.processedAt).toLocaleString(locale)}
+                    numeric
+                  />
+                )}
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.draftRows')}
+                  value={t('operations:batches.detail.draftRowsSummary', {
+                    rows: record.rowCount,
+                    quantity: record.quantityTotal,
+                  })}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:batches.detail.fields.channels')}
+                  spanFull
+                  value={
+                    record.channels.length === 0
+                      ? '—'
+                      : record.channels
+                          .map((channel) => channel.name)
+                          .join(', ')
+                  }
+                />
+              </KeyValueGrid>
               {isDraft && analysis && !analysis.configured && (
-                <p className='text-sm text-muted-foreground'>
+                <p className='border-t border-border-subtle pt-4 text-sm text-muted-foreground'>
                   {t('operations:batches.detail.configureHint')}
                 </p>
               )}
-            </section>
-
-            {process.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(process.error)}
-              </p>
-            )}
-            {save.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(save.error)}
-              </p>
-            )}
-            {saveExclusions.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(saveExclusions.error)}
-              </p>
-            )}
-            {destroy.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(destroy.error)}
-              </p>
-            )}
-            {download.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(download.error)}
-              </p>
-            )}
+            </SectionCard>
 
             {isDraft && analysis && (
               <DraftPreview
@@ -461,16 +548,14 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
                 onSave={() =>
                   saveExclusions.mutate({
                     rows: excluded,
+                    captured: captureBranchScope(branchUuid),
                   })
                 }
               />
             )}
 
             {record.status === 20 && (
-              <section className='space-y-2'>
-                <h2 className='text-xl font-semibold'>
-                  {t('operations:batches.detail.salesTitle')}
-                </h2>
+              <SectionCard title={t('operations:batches.detail.salesTitle')}>
                 {record.sales.length === 0 ? (
                   <p className='text-sm text-muted-foreground'>
                     {t('operations:batches.detail.salesEmpty')}
@@ -491,10 +576,10 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
                         <TableHead>
                           {t('operations:batches.detail.saleColumns.channel')}
                         </TableHead>
-                        <TableHead>
+                        <TableHead className='text-end'>
                           {t('operations:batches.detail.saleColumns.quantity')}
                         </TableHead>
-                        <TableHead>
+                        <TableHead className='text-end'>
                           {t('operations:batches.detail.saleColumns.sourceRow')}
                         </TableHead>
                         <TableHead>
@@ -505,11 +590,17 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
                     <TableBody>
                       {record.sales.map((sale) => (
                         <TableRow key={sale.uuid}>
-                          <TableCell>{sale.reference}</TableCell>
+                          <TableCell className='font-medium'>
+                            {sale.reference}
+                          </TableCell>
                           <TableCell>{sale.recipeName}</TableCell>
                           <TableCell>{sale.channel?.name ?? '—'}</TableCell>
-                          <TableCell>{sale.quantity}</TableCell>
-                          <TableCell>{sale.sourceRow ?? '—'}</TableCell>
+                          <TableCell className='text-end tabular-nums'>
+                            {sale.quantity}
+                          </TableCell>
+                          <TableCell className='text-end text-muted-foreground tabular-nums'>
+                            {sale.sourceRow ?? '—'}
+                          </TableCell>
                           <TableCell>
                             <Button asChild size='icon' variant='ghost'>
                               <Link
@@ -538,37 +629,29 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
                     </TableBody>
                   </Table>
                 )}
-              </section>
+              </SectionCard>
             )}
 
             {record.status === 20 && (
-              <BatchZReports
-                batchUuid={record.uuid}
-                branchUuid={record.branch.uuid}
-              />
+              <SectionCard>
+                <BatchZReports
+                  batchUuid={record.uuid}
+                  branchUuid={record.branch.uuid}
+                />
+              </SectionCard>
             )}
 
             <ConfirmDialog
               open={deleteOpen}
               onOpenChange={setDeleteOpen}
-              title={
-                isDraft
-                  ? t('operations:batches.detail.deleteDraftTitle')
-                  : t('operations:batches.detail.deleteProcessedTitle')
-              }
-              desc={
-                isDraft
-                  ? t('operations:batches.detail.deleteDraftDescription')
-                  : t('operations:batches.detail.deleteProcessedDescription')
-              }
-              confirmText={
-                isDraft
-                  ? t('operations:batches.detail.deleteDraftConfirm')
-                  : t('operations:batches.detail.deleteProcessedConfirm')
-              }
+              title={t('operations:batches.detail.deleteDraftTitle')}
+              desc={t('operations:batches.detail.deleteDraftDescription')}
+              confirmText={t('operations:batches.detail.deleteDraftConfirm')}
               destructive
               isLoading={destroy.isPending}
-              handleConfirm={() => destroy.mutate()}
+              handleConfirm={() =>
+                destroy.mutate({ captured: captureBranchScope(branchUuid) })
+              }
             />
           </>
         )}
@@ -581,7 +664,12 @@ function SalesBatchDetailView({ uuid }: { uuid: string | null }) {
           pending={save.isPending}
           error={save.error}
           onClose={() => setMappingOpen(false)}
-          onSubmit={(patch) => save.mutate({ patch })}
+          onSubmit={(patch) =>
+            save.mutate({
+              patch,
+              captured: captureBranchScope(branchUuid),
+            })
+          }
         />
       )}
     </>
@@ -618,18 +706,15 @@ function DraftPreview({
   return (
     <>
       {analysis.modpos !== null && (
-        <section className='space-y-2 rounded-md border border-border p-4'>
-          <h2 className='text-xl font-semibold'>
-            {t('operations:batches.preview.modposTitle')}
-          </h2>
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:batches.preview.modposDescription', {
-              sheet: analysis.modpos.sheetName,
-              headerRow: analysis.modpos.headerRow,
-            })}
-          </p>
+        <SectionCard
+          title={t('operations:batches.preview.modposTitle')}
+          description={t('operations:batches.preview.modposDescription', {
+            sheet: analysis.modpos.sheetName,
+            headerRow: analysis.modpos.headerRow,
+          })}
+        >
           {analysis.modpos.dateFrom !== null && (
-            <p className='text-sm text-muted-foreground'>
+            <p className='text-sm text-muted-foreground tabular-nums'>
               {t('operations:batches.preview.modposDate', {
                 from: analysis.modpos.dateFrom,
                 to: analysis.modpos.dateTo ?? analysis.modpos.dateFrom,
@@ -641,36 +726,43 @@ function DraftPreview({
               <li key={note.code}>{batchIssueLabel(note)}</li>
             ))}
           </ul>
-        </section>
+        </SectionCard>
       )}
-      <section className='space-y-2'>
-        <h2 className='text-xl font-semibold'>
-          {t('operations:batches.preview.title')}
-        </h2>
-        <p className='text-sm text-muted-foreground'>
-          {t('operations:batches.preview.summary', {
-            included: analysis.includedRows,
-            quantity: analysis.saleQuantity,
-            excluded: analysis.excludedRowsCount,
-            empty: analysis.emptyRowCount,
-            blocking: analysis.blockingIssueCount,
-            currency:
-              analysis.currencyCode ??
-              t('operations:batches.preview.unsetCurrency'),
-            truncated: analysis.rowsTruncated
-              ? t('operations:batches.preview.truncatedSuffix')
-              : '',
-          })}
-        </p>
+      <SectionCard
+        title={t('operations:batches.preview.title')}
+        description={t('operations:batches.preview.summary', {
+          included: analysis.includedRows,
+          quantity: analysis.saleQuantity,
+          excluded: analysis.excludedRowsCount,
+          empty: analysis.emptyRowCount,
+          blocking: analysis.blockingIssueCount,
+          currency: 'TRY',
+          truncated: analysis.rowsTruncated
+            ? t('operations:batches.preview.truncatedSuffix')
+            : '',
+        })}
+        actions={
+          <Button
+            type='button'
+            variant='outline'
+            disabled={pending || disabled}
+            onClick={onSave}
+          >
+            {pending
+              ? t('operations:batches.preview.saving')
+              : t('operations:batches.preview.saveExclusions')}
+          </Button>
+        }
+      >
         <p className='text-sm text-muted-foreground'>
           {t('operations:batches.preview.explanation')}
         </p>
         {analysis.channels.length > 0 && (
-          <div className='flex flex-wrap gap-2 text-sm'>
+          <div className='flex flex-wrap gap-2 text-xs'>
             {analysis.channels.map((channel) => (
               <span
                 key={channel.sourceValue}
-                className='rounded-md border border-border px-2 py-1'
+                className='border border-border-subtle bg-muted/40 px-2.5 py-1 text-foreground'
               >
                 {t('operations:batches.preview.channelChip', {
                   source: channel.sourceValue,
@@ -686,19 +778,7 @@ function DraftPreview({
             ))}
           </div>
         )}
-        <div className='flex justify-end'>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={pending || disabled}
-            onClick={onSave}
-          >
-            {pending
-              ? t('operations:batches.preview.saving')
-              : t('operations:batches.preview.saveExclusions')}
-          </Button>
-        </div>
-        <div className='overflow-x-auto rounded-md border border-border'>
+        <div className='overflow-x-auto border border-border-subtle'>
           <Table>
             <caption className='sr-only'>
               {t('operations:batches.preview.caption')}
@@ -717,16 +797,16 @@ function DraftPreview({
                 <TableHead>
                   {t('operations:batches.preview.columns.product')}
                 </TableHead>
-                <TableHead>
+                <TableHead className='text-end'>
                   {t('operations:batches.preview.columns.quantity')}
                 </TableHead>
                 <TableHead>
                   {t('operations:batches.preview.columns.recipe')}
                 </TableHead>
-                <TableHead>
+                <TableHead className='text-end'>
                   {t('operations:batches.preview.columns.unitPrice')}
                 </TableHead>
-                <TableHead>
+                <TableHead className='text-end'>
                   {t('operations:batches.preview.columns.lineTotal')}
                 </TableHead>
                 <TableHead>
@@ -740,7 +820,6 @@ function DraftPreview({
                   key={row.row}
                   row={row}
                   processIssues={processProblems.get(row.row) ?? []}
-                  analysisCurrency={analysis.currencyCode}
                   excluded={excluded.includes(row.row)}
                   disabled={disabled}
                   onToggle={(checked) => onToggle(row.row, checked)}
@@ -748,7 +827,10 @@ function DraftPreview({
               ))}
               {analysis.rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9}>
+                  <TableCell
+                    colSpan={9}
+                    className='py-8 text-center text-muted-foreground'
+                  >
                     {t('operations:batches.preview.empty')}
                   </TableCell>
                 </TableRow>
@@ -756,42 +838,43 @@ function DraftPreview({
             </TableBody>
           </Table>
         </div>
-        <div className='flex flex-wrap items-center gap-2 text-sm'>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={safePage === 0}
-            onClick={() => setRowPage((page) => Math.max(0, page - 1))}
-          >
-            {t('operations:batches.preview.previousRows')}
-          </Button>
-          <span>
+        <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+          <span className='text-muted-foreground tabular-nums'>
             {t('operations:batches.preview.rowRange', {
               from: safePage * pageSize + 1,
               to: Math.min((safePage + 1) * pageSize, analysis.rows.length),
               total: analysis.rows.length,
             })}
           </span>
-          <Button
-            type='button'
-            variant='outline'
-            disabled={safePage + 1 >= pageCount}
-            onClick={() => setRowPage((page) => page + 1)}
-          >
-            {t('operations:batches.preview.nextRows')}
-          </Button>
+          <div className='flex items-center gap-2'>
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              disabled={safePage === 0}
+              onClick={() => setRowPage((page) => Math.max(0, page - 1))}
+            >
+              {t('operations:batches.preview.previousRows')}
+            </Button>
+            <Button
+              type='button'
+              size='sm'
+              variant='outline'
+              disabled={safePage + 1 >= pageCount}
+              onClick={() => setRowPage((page) => page + 1)}
+            >
+              {t('operations:batches.preview.nextRows')}
+            </Button>
+          </div>
         </div>
-      </section>
+      </SectionCard>
 
-      <section className='space-y-2'>
-        <h2 className='text-xl font-semibold'>
-          {t('operations:batches.requirements.title')}
-        </h2>
-        <p className='text-sm text-muted-foreground'>
-          {t('operations:batches.requirements.description', {
-            branch: analysis.branch.name,
-          })}
-        </p>
+      <SectionCard
+        title={t('operations:batches.requirements.title')}
+        description={t('operations:batches.requirements.description', {
+          branch: analysis.branch.name,
+        })}
+      >
         {requirements.length === 0 ? (
           <p className='text-sm text-muted-foreground'>
             {t('operations:batches.requirements.empty')}
@@ -806,13 +889,13 @@ function DraftPreview({
                 <TableHead>
                   {t('operations:batches.requirements.columns.item')}
                 </TableHead>
-                <TableHead>
+                <TableHead className='text-end'>
                   {t('operations:batches.requirements.columns.required')}
                 </TableHead>
-                <TableHead>
+                <TableHead className='text-end'>
                   {t('operations:batches.requirements.columns.available')}
                 </TableHead>
-                <TableHead>
+                <TableHead className='text-end'>
                   {t('operations:batches.requirements.columns.missing')}
                 </TableHead>
               </TableRow>
@@ -821,21 +904,27 @@ function DraftPreview({
               {requirements.map((requirement) => (
                 <TableRow key={requirement.itemUuid}>
                   <TableCell>{requirement.itemName}</TableCell>
-                  <TableCell>
+                  <TableCell className='text-end tabular-nums'>
                     {requirement.required} {requirement.itemUnits}
                   </TableCell>
-                  <TableCell>{requirement.available}</TableCell>
-                  <TableCell>
-                    {requirement.missing === '0'
-                      ? '—'
-                      : `${requirement.missing} ${requirement.itemUnits}`}
+                  <TableCell className='text-end tabular-nums'>
+                    {requirement.available}
+                  </TableCell>
+                  <TableCell className='text-end tabular-nums'>
+                    {requirement.missing === '0' ? (
+                      '—'
+                    ) : (
+                      <span className='font-medium text-destructive'>
+                        {requirement.missing} {requirement.itemUnits}
+                      </span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
-      </section>
+      </SectionCard>
     </>
   )
 }
@@ -843,14 +932,12 @@ function DraftPreview({
 function PreviewRow({
   row,
   processIssues,
-  analysisCurrency,
   excluded,
   disabled,
   onToggle,
 }: {
   row: BatchPreviewRow
   processIssues: BatchIssue[]
-  analysisCurrency: string | null
   excluded: boolean
   disabled: boolean
   onToggle: (checked: boolean) => void
@@ -878,7 +965,7 @@ function PreviewRow({
           className='size-4'
         />
       </TableCell>
-      <TableCell>{row.productCode || '—'}</TableCell>
+      <TableCell className='tabular-nums'>{row.productCode || '—'}</TableCell>
       <TableCell>
         {row.channelValue || '—'}
         {row.channelName ? ` → ${row.channelName}` : ''}
@@ -887,28 +974,26 @@ function PreviewRow({
         {row.productValue || row.productCode || '—'}
         {row.recipeName ? ` → ${row.recipeName}` : ''}
       </TableCell>
-      <TableCell>
+      <TableCell className='text-end tabular-nums'>
         {row.quantityRaw || '—'}
         {row.quantity !== null ? ` (${row.quantity})` : ''}
       </TableCell>
       <TableCell>{row.recipeName ?? '—'}</TableCell>
-      <TableCell>
-        {row.unitPrice === null
-          ? '—'
-          : `${row.unitPrice} ${analysisCurrency ?? ''}`.trim()}
+      <TableCell className='text-end tabular-nums'>
+        {row.unitPrice === null ? '—' : `${row.unitPrice} TRY`}
       </TableCell>
-      <TableCell>
-        {row.lineTotal === null
-          ? '—'
-          : `${row.lineTotal} ${analysisCurrency ?? ''}`.trim()}
+      <TableCell className='text-end font-medium tabular-nums'>
+        {row.lineTotal === null ? '—' : `${row.lineTotal} TRY`}
       </TableCell>
       <TableCell>
         {excluded ? (
-          t('operations:batches.preview.excluded')
+          <StatusBadge tone='neutral'>
+            {t('operations:batches.preview.excluded')}
+          </StatusBadge>
         ) : issues.length === 0 ? (
           '—'
         ) : (
-          <ul className='space-y-1'>
+          <ul className='space-y-1 text-xs text-destructive'>
             {issues.map((issue) => (
               <li key={`${issue.code}:${issue.message}`}>
                 {batchIssueLabel(issue)}

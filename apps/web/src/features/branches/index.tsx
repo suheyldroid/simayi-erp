@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import { t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { branchesListQueryOptions, errorMessage } from './api'
 import { BranchForm } from './components/branch-form'
 import type { Branch } from './model'
@@ -17,17 +20,7 @@ import type { Branch } from './model'
 const PAGE_SIZE = 20
 
 export function Branches() {
-  return (
-    <section className='space-y-6'>
-      <div>
-        <h2 className='text-2xl font-bold'>{t('catalog:branches.title')}</h2>
-        <p className='text-muted-foreground'>
-          {t('catalog:branches.description')}
-        </p>
-      </div>
-      <BranchDirectory />
-    </section>
-  )
+  return <BranchDirectory />
 }
 
 function CreateBranchAction() {
@@ -75,7 +68,11 @@ function BranchDirectory() {
         id: 'name',
         header: t('catalog:common.name'),
         accessorFn: (branch) => branch.name,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'status',
@@ -84,7 +81,13 @@ function BranchDirectory() {
           branch.active
             ? t('catalog:common.active')
             : t('catalog:common.inactive'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.active ? 'positive' : 'neutral'}>
+            {row.original.active
+              ? t('catalog:common.active')
+              : t('catalog:common.inactive')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'version',
@@ -97,42 +100,48 @@ function BranchDirectory() {
         id: 'actions',
         header: t('catalog:common.actions'),
         enableSorting: false,
-        meta: { label: t('catalog:common.actions'), width: 110 },
+        meta: { label: t('catalog:common.actions'), width: 72 },
         cell: ({ row }) => (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/settings/branches/$branchId',
-              { branchId: row.original.uuid }
-            )}
-            aria-label={t('catalog:branches.viewDetails', {
-              name: row.original.name,
-            })}
-            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:common.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                branchUuid,
+                '/settings/branches/$branchId',
+                { branchId: row.original.uuid }
+              )}
+              aria-label={t('catalog:branches.viewDetails', {
+                name: row.original.name,
+              })}
+              title={t('catalog:common.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       },
     ],
     [organizationSlug, branchUuid]
   )
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <CreateBranchAction />
-      </div>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        title={t('catalog:branches.title')}
+        description={t('catalog:branches.description')}
+        actions={<CreateBranchAction />}
+      />
       {branches.isPending && (
-        <p role='status'>{t('catalog:branches.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:branches.loading')}
+        </p>
       )}
       {branches.isError && (
-        <p role='alert'>
-          {errorMessage(branches.error)}{' '}
-          <Button variant='outline' onClick={() => void branches.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(branches.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void branches.refetch()}
+        />
       )}
       <SortableDataTable
         data={branches.data?.items ?? []}
@@ -158,6 +167,6 @@ function BranchDirectory() {
           onPageSizeChange: setPageSize,
         }}
       />
-    </div>
+    </section>
   )
 }

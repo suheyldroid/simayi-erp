@@ -207,27 +207,38 @@ export abstract class SupplierService {
         actor.organizationId,
         uuid,
       );
-      // Financial history is append-only. A supplier with ledger entries or
-      // posted payments cannot be deleted, so the ledger and its supplier name
-      // stay readable; a purchase order without postings may still lose its
-      // supplier reference through its own foreign key.
-      const [ledgerEntries, movements] = await Promise.all([
-        db.supplierLedgerEntry.count({
+      // Financial history and invoices are append-only. A supplier with
+      // transactions, a purchase reservation or any invoice cannot be deleted,
+      // so its ledger, documents and name stay readable; a purchase order
+      // without postings may still lose its supplier reference through its own
+      // foreign key.
+      const [transactions, reservations, invoices] = await Promise.all([
+        db.transaction.count({
           where: {
             organizationId: actor.organizationId,
             supplierId: existing.id,
           },
         }),
-        db.moneyMovement.count({
+        db.purchaseReservation.count({
+          where: {
+            organizationId: actor.organizationId,
+            supplierId: existing.id,
+          },
+        }),
+        db.invoice.count({
           where: {
             organizationId: actor.organizationId,
             supplierId: existing.id,
           },
         }),
       ]);
-      if (ledgerEntries > 0 || movements > 0)
+      if (transactions > 0 || reservations > 0)
         throw new createError.Conflict(
           "This supplier has finance history and cannot be deleted",
+        );
+      if (invoices > 0)
+        throw new createError.Conflict(
+          "This supplier has invoices and cannot be deleted",
         );
       await db.supplier.delete({
         where: {

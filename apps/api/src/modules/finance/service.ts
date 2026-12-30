@@ -4,25 +4,79 @@ import { Decimal, decimal } from "@/lib/decimal";
 import { prisma } from "@/lib/prisma";
 import type { TenantActor } from "@/lib/tenant";
 import { OrderService } from "../order/service";
-import { SystemPreferencesService } from "../system-preferences/service";
 import { FinanceFormatter } from "./formatter";
 import {
-  moneyMovementKind,
-  movementSelect,
-  movementStatus,
+  cashLedgerKinds,
+  ledgerKind,
+  ledgerSelect,
+  reservationStatus,
+  transactionKind,
+  transactionSelect,
+  transactionStatus,
   type Database,
   type FinanceModel,
+  type LedgerRecord,
+  type TransactionRecord,
 } from "./model";
-import { supplierLedgerKind } from "./suppliers/model";
 
 /** One validated money input, exact and never a JavaScript number. */
 type MoneyAmount = Prisma.Decimal;
 
+/** Everything that makes two requests the same intent, compared on replay. */
+type TransactionIntent = {
+  kind: number;
+  status: number;
+  debitLedgerId: number;
+  creditLedgerId: number;
+  amount: MoneyAmount;
+  occurredAt: Date;
+  note: string;
+  buildId: number | null;
+  supplierId: number | null;
+  purchaseOrderId: number | null;
+  invoiceId: number | null;
+};
+
+type TransactionInput = Omit<
+  TransactionIntent,
+  "debitLedgerId" | "creditLedgerId" | "invoiceId"
+> & {
+  debit: LedgerRecord;
+  credit: LedgerRecord;
+  requestKey: string | null;
+  /** Source branch; omitted means the request context branch. */
+  branchId?: number | null;
+  /** Invoice provenance; only invoice posting sets it. */
+  invoiceId?: number | null;
+};
+
+/** Internal counterpart accounts, created on demand by the posting path. */
+type TechnicalLedgerKind =
+  | typeof ledgerKind.income
+  | typeof ledgerKind.expense
+  | typeof ledgerKind.purchase
+  | typeof ledgerKind.depositPaid
+  | typeof ledgerKind.depositHeld;
+
+const technicalNames: Record<TechnicalLedgerKind, string> = {
+  income: "Income",
+  expense: "Expenses",
+  purchase: "Purchases",
+  deposit_paid: "Deposits paid",
+  deposit_held: "Deposits held",
+};
+
+const supplierAccountUse = {
+  payment: "payments can be recorded",
+  purchase: "the purchase can post its payable",
+  invoice: "the invoice can post",
+} as const;
+
 export abstract class FinanceService {
   /**
    * Advisory lock taken after every existing business lock (catalog 814203,
-   * recipes 814204, stock 814205, order 814206). No transaction acquires a
-   * catalog, recipe, stock or order lock after this one.
+   * recipes 814204, stock 814205, order 814206, branch 814209). No transaction
+   * acquires a catalog, recipe, stock or order lock after this one.
    */
   static async lock(db: Prisma.TransactionClient): Promise<void> {
     // pg_advisory_xact_lock returns void; execute it without a result row.
@@ -44,47 +98,6 @@ export abstract class FinanceService {
         timeout: 20000,
       },
     );
-  }
-
-  /** Read-only currency lookup. Never creates the finance row. */
-  static async currentCurrency(
-    db: Database,
-    organizationId: string,
-  ): Promise<string | null> {
-    const row = await db.organizationFinance.findUnique({
-      where: { organizationId },
-      select: { currencyCode: true },
-    });
-    return row?.currencyCode ?? null;
-  }
-
-  /**
-   * Currency for a new monetary write. It is always the fixed system currency:
-   * an organization whose recorded finance row uses another code is a legacy
-   * conflict and fails rather than mixing or relabelling history. A read never
-   * creates the row.
-   */
-  static async currency(
-    db: Prisma.TransactionClient,
-    organizationId: string,
-  ): Promise<string> {
-    await FinanceService.lock(db);
-    const systemCurrency = await SystemPreferencesService.requireCurrency(db);
-    const existing = await db.organizationFinance.findUnique({
-      where: { organizationId },
-      select: { currencyCode: true },
-    });
-    if (existing === null) {
-      await db.organizationFinance.create({
-        data: { organizationId, currencyCode: systemCurrency },
-      });
-      return systemCurrency;
-    }
-    if (existing.currencyCode !== systemCurrency)
-      throw new createError.Conflict(
-        `This organization records money in ${existing.currencyCode}, but the fixed system currency is ${systemCurrency}; new monetary entries cannot mix currencies. Reconcile the recorded finance history before recording new money.`,
-      );
-    return existing.currencyCode;
   }
 
   /** Exact positive money value with at most 6 fraction and 13 integer digits. */
@@ -114,46 +127,276 @@ export abstract class FinanceService {
     return key;
   }
 
+  /**
+   * Ledgers this organization may read in the current request context: its own
+   * company accounts, its branch accounts (only the active branch's when a
+   * branch context is selected) and contact current accounts shared with it.
+   */
+  private static scope(actor: TenantActor): Prisma.LedgerWhereInput {
+    return {
+      OR: [
+        { ownerOrganizationId: actor.organizationId },
+        actor.branchId === null
+          ? { ownerBranch: { is: { organizationId: actor.organizationId } } }
+          : { ownerBranchId: actor.branchId },
+        { organizations: { some: { id: actor.organizationId } } },
+      ],
+    };
+  }
+
+  static async resolveLedger(
+    db: Database,
+    actor: TenantActor,
+    uuid: string,
+  ): Promise<LedgerRecord> {
+    const row = await db.ledger.findFirst({
+      where: { uuid, ...FinanceService.scope(actor) },
+      select: ledgerSelect,
+    });
+    if (!row) throw new createError.NotFound("Ledger was not found");
+    return row;
+  }
+
+  /**
+   * An inactive account keeps all its history readable but rejects new money.
+   * This is checked after request-key replay so a retried request still returns
+   * its original transaction.
+   */
+  static assertActive(row: LedgerRecord): void {
+    if (!row.active)
+      throw new createError.UnprocessableEntity(
+        `The account ${row.name} is inactive and cannot receive new transactions`,
+      );
+  }
+
+  /**
+   * New money must hit a real cash or bank account. The migrated `legacy` cash
+   * account keeps its history readable and is counted in balances, but it is
+   * never a valid destination for new income, expense, payment or receipt.
+   */
+  static assertCashLedger(row: LedgerRecord): void {
+    if (row.kind !== ledgerKind.cash && row.kind !== ledgerKind.bank)
+      throw new createError.UnprocessableEntity(
+        "A real cash or bank account is required for this action; the legacy cash account only carries migrated history",
+      );
+  }
+
+  static assertPair(debit: LedgerRecord, credit: LedgerRecord): void {
+    if (debit.id === credit.id)
+      throw new createError.UnprocessableEntity(
+        "The debit and credit accounts must be two different accounts",
+      );
+  }
+
+  /** The one internal counterpart account of this company and kind. */
+  static async technicalLedger(
+    db: Prisma.TransactionClient,
+    organizationId: string,
+    kind: TechnicalLedgerKind,
+  ): Promise<LedgerRecord> {
+    const existing = await db.ledger.findFirst({
+      where: { ownerOrganizationId: organizationId, kind },
+      select: ledgerSelect,
+    });
+    if (existing !== null) {
+      if (!existing.active)
+        throw new createError.UnprocessableEntity(
+          `The internal ${existing.name} account is inactive; a platform administrator must reactivate it before money can be recorded`,
+        );
+      return existing;
+    }
+    return db.ledger.create({
+      data: {
+        name: technicalNames[kind],
+        kind,
+        ownerOrganizationId: organizationId,
+      },
+      select: ledgerSelect,
+    });
+  }
+
+  /**
+   * Replays the original transaction of a repeated request key, or rejects the
+   * key when the full intent differs. Comparing every normalized field (not
+   * just the kind) keeps a retry from being mistaken for a new entry.
+   */
+  static async replay(
+    db: Database,
+    organizationId: string,
+    requestKey: string,
+    intent: TransactionIntent,
+  ): Promise<TransactionRecord | null> {
+    const row = await db.transaction.findFirst({
+      where: { organizationId, requestKey },
+      select: transactionSelect,
+    });
+    if (!row) return null;
+    const same =
+      row.kind === intent.kind &&
+      row.status === intent.status &&
+      row.debitLedgerId === intent.debitLedgerId &&
+      row.creditLedgerId === intent.creditLedgerId &&
+      row.amount.eq(intent.amount) &&
+      row.occurredAt.getTime() === intent.occurredAt.getTime() &&
+      row.note === intent.note &&
+      row.buildId === intent.buildId &&
+      row.supplierId === intent.supplierId &&
+      row.purchaseOrderId === intent.purchaseOrderId &&
+      row.invoiceId === intent.invoiceId;
+    if (!same)
+      throw new createError.Conflict(
+        "This request key belongs to a different transaction",
+      );
+    return row;
+  }
+
+  /**
+   * Creates one posted (or draft) transaction after replaying an identical
+   * request key. `validate` runs only for a genuinely new request, so a replay
+   * still returns its original even after the underlying limits changed.
+   */
+  private static async create(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    input: TransactionInput,
+    validate?: () => Promise<void>,
+  ): Promise<TransactionRecord> {
+    const intent: TransactionIntent = {
+      kind: input.kind,
+      status: input.status,
+      debitLedgerId: input.debit.id,
+      creditLedgerId: input.credit.id,
+      amount: input.amount,
+      occurredAt: input.occurredAt,
+      note: input.note,
+      buildId: input.buildId,
+      supplierId: input.supplierId,
+      purchaseOrderId: input.purchaseOrderId,
+      invoiceId: input.invoiceId ?? null,
+    };
+    if (input.requestKey !== null) {
+      const replayed = await FinanceService.replay(
+        db,
+        actor.organizationId,
+        input.requestKey,
+        intent,
+      );
+      if (replayed) return replayed;
+    }
+    if (validate) await validate();
+    FinanceService.assertActive(input.debit);
+    FinanceService.assertActive(input.credit);
+    return db.transaction.create({
+      data: {
+        organizationId: actor.organizationId,
+        branchId:
+          input.branchId === undefined ? actor.branchId : input.branchId,
+        debitLedgerId: input.debit.id,
+        creditLedgerId: input.credit.id,
+        amount: input.amount,
+        status: input.status,
+        kind: input.kind,
+        occurredAt: input.occurredAt,
+        note: input.note,
+        requestKey: input.requestKey,
+        buildId: input.buildId,
+        supplierId: input.supplierId,
+        purchaseOrderId: input.purchaseOrderId,
+        invoiceId: input.invoiceId ?? null,
+        createdById: actor.userId,
+      },
+      select: transactionSelect,
+    });
+  }
+
+  // ---------------------------------------------------------------- reads
+
+  /**
+   * One cash-free invoice posting row. The caller owns the finance
+   * transaction (the finance lock is already held), has resolved both
+   * accounts; this only runs the shared pair and activation guards and inserts
+   * the posted entry with its invoice provenance. Invoice rows carry no request key
+   * because the invoice state guard, not a transaction key, makes a repeated
+   * post idempotent.
+   */
+  static async invoiceEntry(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    input: {
+      kind: number;
+      invoiceId: number;
+      debit: LedgerRecord;
+      credit: LedgerRecord;
+      amount: MoneyAmount;
+      occurredAt: Date;
+      note: string;
+      supplierId: number;
+      purchaseOrderId: number | null;
+      branchId: number | null;
+    },
+  ): Promise<TransactionRecord> {
+    FinanceService.assertPair(input.debit, input.credit);
+    return FinanceService.create(db, actor, {
+      kind: input.kind,
+      status: transactionStatus.posted,
+      debit: input.debit,
+      credit: input.credit,
+      amount: input.amount,
+      occurredAt: input.occurredAt,
+      note: input.note,
+      requestKey: null,
+      buildId: null,
+      supplierId: input.supplierId,
+      purchaseOrderId: input.purchaseOrderId,
+      branchId: input.branchId,
+      invoiceId: input.invoiceId,
+    });
+  }
+
   static async summary(actor: TenantActor): Promise<FinanceModel["summary"]> {
     const organizationId = actor.organizationId;
-    // One coherent snapshot: the posted balance, the hold and their counters
-    // must describe the same commit, so a completion cannot land between them.
-    const [finance, posted, held, movementCount, pendingPricingCount] =
+    const cash = [...cashLedgerKinds];
+    const [inflow, outflow, held, movementCount, pendingPricingCount] =
       await prisma.$transaction(
         [
-          prisma.organizationFinance.findUnique({
-            where: { organizationId },
-            select: { currencyCode: true },
-          }),
-          prisma.moneyMovement.aggregate({
-            where: { organizationId, status: movementStatus.posted },
-            _sum: { amount: true },
-          }),
-          prisma.moneyMovement.aggregate({
-            where: { organizationId, status: movementStatus.onHold },
-            _sum: { amount: true },
-          }),
-          prisma.moneyMovement.count({
-            where: { organizationId, status: movementStatus.posted },
-          }),
-          prisma.moneyMovement.count({
+          prisma.transaction.aggregate({
             where: {
               organizationId,
-              status: movementStatus.onHold,
+              status: transactionStatus.posted,
+              debitLedger: { kind: { in: cash } },
+            },
+            _sum: { amount: true },
+          }),
+          prisma.transaction.aggregate({
+            where: {
+              organizationId,
+              status: transactionStatus.posted,
+              creditLedger: { kind: { in: cash } },
+            },
+            _sum: { amount: true },
+          }),
+          prisma.purchaseReservation.aggregate({
+            where: { organizationId, status: reservationStatus.onHold },
+            _sum: { amount: true },
+          }),
+          prisma.transaction.count({
+            where: { organizationId, status: transactionStatus.posted },
+          }),
+          prisma.purchaseReservation.count({
+            where: {
+              organizationId,
+              status: reservationStatus.onHold,
               pricingIncomplete: true,
             },
           }),
         ],
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
-    const balance = posted._sum.amount ?? new Decimal(0);
-    // A reservation is stored as the negative outflow it anticipates; the
-    // exposed hold is the positive amount still expected to leave the cash.
-    const heldAmount = held._sum.amount ?? new Decimal(0);
-    const onHold = heldAmount.isZero() ? new Decimal(0) : heldAmount.neg();
+    const balance = (inflow._sum.amount ?? new Decimal(0)).minus(
+      outflow._sum.amount ?? new Decimal(0),
+    );
+    const onHold = held._sum.amount ?? new Decimal(0);
     return {
-      configured: finance !== null,
-      currencyCode: finance?.currencyCode ?? null,
       balance: balance.toString(),
       onHold: onHold.toString(),
       availableBalance: balance.minus(onHold).toString(),
@@ -162,13 +405,144 @@ export abstract class FinanceService {
     };
   }
 
+  static async ledgerIndex(
+    actor: TenantActor,
+    query: FinanceModel["query"],
+  ): Promise<FinanceModel["ledgerList"]> {
+    const search = query.search?.trim();
+    const where: Prisma.LedgerWhereInput = {
+      ...FinanceService.scope(actor),
+      ...(search
+        ? {
+            AND: [
+              {
+                OR: [
+                  { name: { contains: search, mode: "insensitive" } },
+                  {
+                    ownerContact: {
+                      displayName: { contains: search, mode: "insensitive" },
+                    },
+                  },
+                ],
+              },
+            ],
+          }
+        : {}),
+    };
+    const [rows, total] = await prisma.$transaction([
+      prisma.ledger.findMany({
+        where,
+        select: ledgerSelect,
+        orderBy: [{ kind: "asc" }, { name: "asc" }, { id: "asc" }],
+        take: query.limit,
+        skip: query.offset,
+      }),
+      prisma.ledger.count({ where }),
+    ]);
+    const balances = await FinanceService.balances(
+      prisma,
+      actor.organizationId,
+      rows.map((row) => row.id),
+    );
+    return {
+      items: rows.map((row) =>
+        FinanceFormatter.toLedger(
+          row,
+          (balances.get(row.id) ?? new Decimal(0)).toString(),
+        ),
+      ),
+      total,
+      limit: query.limit,
+      offset: query.offset,
+    };
+  }
+
+  static async ledgerShow(
+    actor: TenantActor,
+    uuid: string,
+  ): Promise<FinanceModel["ledger"]> {
+    const row = await FinanceService.resolveLedger(prisma, actor, uuid);
+    const balance = await FinanceService.balance(
+      prisma,
+      actor.organizationId,
+      row.id,
+    );
+    return FinanceFormatter.toLedger(row, balance.toString());
+  }
+
+  /**
+   * Exact signed balance of one or more accounts inside one company: posted
+   * debits minus credits. Transactions are always scoped by organization, so a
+   * shared current account never exposes another company's balance here.
+   */
+  static async balances(
+    db: Database,
+    organizationId: string,
+    ledgerIds: readonly number[],
+  ): Promise<Map<number, MoneyAmount>> {
+    if (ledgerIds.length === 0) return new Map();
+    const [debits, credits] = await Promise.all([
+      db.transaction.groupBy({
+        by: ["debitLedgerId"],
+        where: {
+          organizationId,
+          status: transactionStatus.posted,
+          debitLedgerId: { in: [...ledgerIds] },
+        },
+        _sum: { amount: true },
+      }),
+      db.transaction.groupBy({
+        by: ["creditLedgerId"],
+        where: {
+          organizationId,
+          status: transactionStatus.posted,
+          creditLedgerId: { in: [...ledgerIds] },
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+    const debit = new Map(
+      debits.map((row) => [
+        row.debitLedgerId,
+        row._sum.amount ?? new Decimal(0),
+      ]),
+    );
+    const credit = new Map(
+      credits.map((row) => [
+        row.creditLedgerId,
+        row._sum.amount ?? new Decimal(0),
+      ]),
+    );
+    const result = new Map<number, MoneyAmount>();
+    for (const id of ledgerIds)
+      result.set(
+        id,
+        (debit.get(id) ?? new Decimal(0)).minus(
+          credit.get(id) ?? new Decimal(0),
+        ),
+      );
+    return result;
+  }
+
+  static async balance(
+    db: Database,
+    organizationId: string,
+    ledgerId: number,
+  ): Promise<MoneyAmount> {
+    return (
+      (await FinanceService.balances(db, organizationId, [ledgerId])).get(
+        ledgerId,
+      ) ?? new Decimal(0)
+    );
+  }
+
   static async index(
     actor: TenantActor,
     query: FinanceModel["query"],
   ): Promise<FinanceModel["list"]> {
     const organizationId = actor.organizationId;
     const search = query.search?.trim();
-    const where: Prisma.MoneyMovementWhereInput = {
+    const where: Prisma.TransactionWhereInput = {
       organizationId,
       ...(search
         ? {
@@ -194,17 +568,17 @@ export abstract class FinanceService {
         : {}),
     };
     const [rows, total] = await prisma.$transaction([
-      prisma.moneyMovement.findMany({
+      prisma.transaction.findMany({
         where,
-        select: movementSelect,
+        select: transactionSelect,
         orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
         take: query.limit,
         skip: query.offset,
       }),
-      prisma.moneyMovement.count({ where }),
+      prisma.transaction.count({ where }),
     ]);
     return {
-      items: rows.map((row) => FinanceFormatter.toMovement(row)),
+      items: rows.map(FinanceFormatter.toTransaction),
       total,
       limit: query.limit,
       offset: query.offset,
@@ -214,247 +588,542 @@ export abstract class FinanceService {
   static async show(
     actor: TenantActor,
     uuid: string,
-  ): Promise<FinanceModel["movement"]> {
-    const row = await prisma.moneyMovement.findFirst({
+  ): Promise<FinanceModel["transaction"]> {
+    const row = await prisma.transaction.findFirst({
       where: { organizationId: actor.organizationId, uuid },
-      select: movementSelect,
+      select: transactionSelect,
     });
-    if (!row) throw new createError.NotFound("Money movement was not found");
-    return FinanceFormatter.toMovement(row);
+    if (!row) throw new createError.NotFound("Transaction was not found");
+    return FinanceFormatter.toTransaction(row);
   }
+
+  static async ledgerTransactions(
+    actor: TenantActor,
+    uuid: string,
+    query: FinanceModel["query"],
+  ): Promise<FinanceModel["list"]> {
+    const ledger = await FinanceService.resolveLedger(prisma, actor, uuid);
+    const where: Prisma.TransactionWhereInput = {
+      organizationId: actor.organizationId,
+      OR: [{ debitLedgerId: ledger.id }, { creditLedgerId: ledger.id }],
+    };
+    const [rows, total] = await prisma.$transaction([
+      prisma.transaction.findMany({
+        where,
+        select: transactionSelect,
+        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+        take: query.limit,
+        skip: query.offset,
+      }),
+      prisma.transaction.count({ where }),
+    ]);
+    return {
+      items: rows.map(FinanceFormatter.toTransaction),
+      total,
+      limit: query.limit,
+      offset: query.offset,
+    };
+  }
+
+  // ------------------------------------------------------- manual entries
+
+  static async store(
+    actor: TenantActor,
+    body: FinanceModel["storeBody"],
+  ): Promise<FinanceModel["transaction"]> {
+    const requestKey = FinanceService.requestKey(body.requestKey);
+    return FinanceService.write(async (db) => {
+      const debit = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.debitLedgerUuid,
+      );
+      const credit = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.creditLedgerUuid,
+      );
+      FinanceService.assertPair(debit, credit);
+      const created = await FinanceService.create(db, actor, {
+        kind: transactionKind.transfer,
+        status:
+          body.status === "draft"
+            ? transactionStatus.draft
+            : transactionStatus.posted,
+        debit,
+        credit,
+        amount: FinanceService.money(body.amount),
+        occurredAt: FinanceService.day(body.date),
+        note: body.note?.trim() ?? "",
+        requestKey,
+        buildId: null,
+        supplierId: null,
+        purchaseOrderId: null,
+      });
+      return FinanceFormatter.toTransaction(created);
+    });
+  }
+
+  /** Edits one draft. A posted row is historical and is never rewritten. */
+  static async update(
+    actor: TenantActor,
+    uuid: string,
+    body: FinanceModel["patchBody"],
+  ): Promise<FinanceModel["transaction"]> {
+    return FinanceService.write(async (db) => {
+      const existing = await db.transaction.findFirst({
+        where: { organizationId: actor.organizationId, uuid },
+        select: transactionSelect,
+      });
+      if (!existing)
+        throw new createError.NotFound("Transaction was not found");
+      if (existing.status !== transactionStatus.draft)
+        throw new createError.Conflict(
+          "Only a draft transaction can be edited; posted history is immutable",
+        );
+      if (existing.version !== body.version)
+        throw new createError.Conflict(
+          "The transaction was updated by someone else. Reload and try again.",
+        );
+      const debit = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.debitLedgerUuid ?? existing.debitLedger.uuid,
+      );
+      const credit = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.creditLedgerUuid ?? existing.creditLedger.uuid,
+      );
+      FinanceService.assertPair(debit, credit);
+      FinanceService.assertActive(debit);
+      FinanceService.assertActive(credit);
+      const updated = await db.transaction.update({
+        where: { id: existing.id },
+        data: {
+          debitLedgerId: debit.id,
+          creditLedgerId: credit.id,
+          amount:
+            body.amount === undefined
+              ? existing.amount
+              : FinanceService.money(body.amount),
+          occurredAt:
+            body.date === undefined
+              ? existing.occurredAt
+              : FinanceService.day(body.date),
+          note: body.note === undefined ? existing.note : body.note.trim(),
+          version: { increment: 1 },
+        },
+        select: transactionSelect,
+      });
+      return FinanceFormatter.toTransaction(updated);
+    });
+  }
+
+  static async post(
+    actor: TenantActor,
+    uuid: string,
+    body: FinanceModel["versionBody"],
+  ): Promise<FinanceModel["transaction"]> {
+    return FinanceService.write(async (db) => {
+      const existing = await db.transaction.findFirst({
+        where: { organizationId: actor.organizationId, uuid },
+        select: transactionSelect,
+      });
+      if (!existing)
+        throw new createError.NotFound("Transaction was not found");
+      if (existing.status !== transactionStatus.draft)
+        throw new createError.Conflict(
+          "Only a draft transaction can be posted",
+        );
+      if (existing.version !== body.version)
+        throw new createError.Conflict(
+          "The transaction was updated by someone else. Reload and try again.",
+        );
+      const debit = await FinanceService.resolveLedger(
+        db,
+        actor,
+        existing.debitLedger.uuid,
+      );
+      const credit = await FinanceService.resolveLedger(
+        db,
+        actor,
+        existing.creditLedger.uuid,
+      );
+      FinanceService.assertPair(debit, credit);
+      FinanceService.assertActive(debit);
+      FinanceService.assertActive(credit);
+      const posted = await db.transaction.update({
+        where: { id: existing.id },
+        data: { status: transactionStatus.posted, version: { increment: 1 } },
+        select: transactionSelect,
+      });
+      return FinanceFormatter.toTransaction(posted);
+    });
+  }
+
+  static async cancel(
+    actor: TenantActor,
+    uuid: string,
+    body: FinanceModel["versionBody"],
+  ): Promise<FinanceModel["transaction"]> {
+    return FinanceService.write(async (db) => {
+      const existing = await db.transaction.findFirst({
+        where: { organizationId: actor.organizationId, uuid },
+        select: transactionSelect,
+      });
+      if (!existing)
+        throw new createError.NotFound("Transaction was not found");
+      if (existing.status !== transactionStatus.draft)
+        throw new createError.Conflict(
+          "Only a draft transaction can be cancelled; posted transactions are immutable",
+        );
+      if (existing.version !== body.version)
+        throw new createError.Conflict(
+          "The transaction was updated by someone else. Reload and try again.",
+        );
+      const cancelled = await db.transaction.update({
+        where: { id: existing.id },
+        data: {
+          status: transactionStatus.cancelled,
+          version: { increment: 1 },
+        },
+        select: transactionSelect,
+      });
+      return FinanceFormatter.toTransaction(cancelled);
+    });
+  }
+
+  // ------------------------------------------------------- convenience entries
 
   static async income(
     actor: TenantActor,
-    body: FinanceModel["positiveMoneyBody"],
-  ): Promise<FinanceModel["movement"]> {
-    return FinanceService.manual(actor, moneyMovementKind.income, body, false);
+    body: FinanceModel["cashMoneyBody"],
+  ): Promise<FinanceModel["transaction"]> {
+    return FinanceService.cashEntry(actor, transactionKind.income, body, true);
   }
 
   static async expense(
     actor: TenantActor,
-    body: FinanceModel["positiveMoneyBody"],
-  ): Promise<FinanceModel["movement"]> {
-    return FinanceService.manual(actor, moneyMovementKind.expense, body, true);
+    body: FinanceModel["cashMoneyBody"],
+  ): Promise<FinanceModel["transaction"]> {
+    return FinanceService.cashEntry(
+      actor,
+      transactionKind.expense,
+      body,
+      false,
+    );
   }
 
-  private static async manual(
+  private static async cashEntry(
     actor: TenantActor,
-    entryKind: number,
-    body: FinanceModel["positiveMoneyBody"],
-    outward: boolean,
-  ): Promise<FinanceModel["movement"]> {
-    const organizationId = actor.organizationId;
+    kind: typeof transactionKind.income | typeof transactionKind.expense,
+    body: FinanceModel["cashMoneyBody"],
+    inflow: boolean,
+  ): Promise<FinanceModel["transaction"]> {
     const requestKey = FinanceService.requestKey(body.requestKey);
     return FinanceService.write(async (db) => {
-      const currencyCode = await FinanceService.currency(db, organizationId);
-      const replayed = await db.moneyMovement.findFirst({
-        where: { organizationId, requestKey },
-        select: movementSelect,
+      const cash = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.cashLedgerUuid,
+      );
+      FinanceService.assertCashLedger(cash);
+      const counterpart = await FinanceService.technicalLedger(
+        db,
+        actor.organizationId,
+        inflow ? ledgerKind.income : ledgerKind.expense,
+      );
+      const created = await FinanceService.create(db, actor, {
+        kind,
+        status: transactionStatus.posted,
+        debit: inflow ? cash : counterpart,
+        credit: inflow ? counterpart : cash,
+        amount: FinanceService.money(body.amount),
+        occurredAt: FinanceService.day(body.date),
+        note: body.note?.trim() ?? "",
+        requestKey,
+        buildId: null,
+        supplierId: null,
+        purchaseOrderId: null,
       });
-      if (replayed) {
-        if (replayed.entryKind !== entryKind)
-          throw new createError.Conflict(
-            "This request key belongs to a different money entry",
-          );
-        return FinanceFormatter.toMovement(replayed);
-      }
-      const amount = FinanceService.money(body.amount);
-      const created = await db.moneyMovement.create({
-        data: {
-          organizationId,
-          entryKind,
-          currencyCode,
-          amount: outward ? amount.neg() : amount,
-          occurredAt: FinanceService.day(body.date),
-          note: body.note?.trim() ?? "",
-          requestKey,
-          createdById: actor.userId,
-        },
-        select: movementSelect,
-      });
-      return FinanceFormatter.toMovement(created);
+      return FinanceFormatter.toTransaction(created);
     });
   }
 
-  /** Cash inflow recorded against one priced sale. */
+  /**
+   * Cash collected for one sale: posted debits into cash accounts minus posted
+   * credits out of them, scoped to this company and sale.
+   */
+  static async collected(
+    db: Database,
+    organizationId: string,
+    buildId: number,
+  ): Promise<MoneyAmount> {
+    const cash = [...cashLedgerKinds];
+    const [inflow, outflow] = await Promise.all([
+      db.transaction.aggregate({
+        where: {
+          organizationId,
+          buildId,
+          status: transactionStatus.posted,
+          debitLedger: { kind: { in: cash } },
+        },
+        _sum: { amount: true },
+      }),
+      db.transaction.aggregate({
+        where: {
+          organizationId,
+          buildId,
+          status: transactionStatus.posted,
+          creditLedger: { kind: { in: cash } },
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+    return (inflow._sum.amount ?? new Decimal(0)).minus(
+      outflow._sum.amount ?? new Decimal(0),
+    );
+  }
+
+  /** Cash inflow recorded against one priced sale into a chosen cash account. */
   static async receipt(
     actor: TenantActor,
     saleUuid: string,
-    body: FinanceModel["positiveMoneyBody"],
-  ): Promise<FinanceModel["movement"]> {
-    const organizationId = actor.organizationId;
+    body: FinanceModel["cashMoneyBody"],
+  ): Promise<FinanceModel["transaction"]> {
     const requestKey = FinanceService.requestKey(body.requestKey);
     return FinanceService.write(async (db) => {
       const build = await db.build.findFirst({
-        where: { organizationId, uuid: saleUuid },
+        where: { organizationId: actor.organizationId, uuid: saleUuid },
         select: {
           id: true,
           uuid: true,
           branchId: true,
           totalPrice: true,
-          currencyCode: true,
         },
       });
       if (!build) throw new createError.NotFound("Sale was not found");
-      // The cash ledger is company-wide, but a selected branch narrows this
-      // action to its own sales: recording money against another branch's sale
-      // would reclassify it. Cross-branch is the same 404 as an unknown sale so
-      // branch UUIDs cannot be probed. Without a branch context the receipt
-      // stays an explicit company finance action.
+      // A selected branch narrows this action to its own sales; cross-branch is
+      // the same 404 as an unknown sale so branch UUIDs cannot be probed.
       if (actor.branchId !== null && build.branchId !== actor.branchId)
         throw new createError.NotFound("Sale was not found");
-      const replayed = await db.moneyMovement.findFirst({
-        where: { organizationId, requestKey },
-        select: movementSelect,
-      });
-      if (replayed) {
-        if (
-          replayed.entryKind !== moneyMovementKind.saleReceipt ||
-          replayed.build?.uuid !== build.uuid
-        )
-          throw new createError.Conflict(
-            "This request key belongs to a different money entry",
-          );
-        return FinanceFormatter.toMovement(replayed);
-      }
-      if (build.totalPrice === null || build.currencyCode === null)
+      const cash = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.cashLedgerUuid,
+      );
+      FinanceService.assertCashLedger(cash);
+      const totalPrice = build.totalPrice;
+      if (totalPrice === null)
         throw new createError.UnprocessableEntity(
           "This sale has no recorded price and cannot receive a payment",
         );
-      const currencyCode = await FinanceService.currency(db, organizationId);
-      if (currencyCode !== build.currencyCode)
-        throw new createError.UnprocessableEntity(
-          `This sale is recorded in ${build.currencyCode}, but this organization records money in ${currencyCode}`,
-        );
-      const amount = FinanceService.money(body.amount);
-      const collected = await FinanceService.collected(
+      const revenue = await FinanceService.technicalLedger(
         db,
-        organizationId,
-        build.id,
+        actor.organizationId,
+        ledgerKind.income,
       );
-      const outstanding = build.totalPrice.minus(collected);
-      if (amount.gt(outstanding))
-        throw new createError.UnprocessableEntity(
-          `The receipt exceeds the outstanding amount of ${outstanding.toString()}`,
-        );
-      const created = await db.moneyMovement.create({
-        data: {
-          organizationId,
-          entryKind: moneyMovementKind.saleReceipt,
-          currencyCode,
+      const amount = FinanceService.money(body.amount);
+      const created = await FinanceService.create(
+        db,
+        actor,
+        {
+          kind: transactionKind.saleReceipt,
+          status: transactionStatus.posted,
+          debit: cash,
+          credit: revenue,
           amount,
           occurredAt: FinanceService.day(body.date),
           note: body.note?.trim() ?? "",
           requestKey,
           buildId: build.id,
-          createdById: actor.userId,
+          supplierId: null,
+          purchaseOrderId: null,
+          branchId: build.branchId,
         },
-        select: movementSelect,
-      });
-      return FinanceFormatter.toMovement(created);
+        async () => {
+          const collected = await FinanceService.collected(
+            db,
+            actor.organizationId,
+            build.id,
+          );
+          const outstanding = totalPrice.minus(collected);
+          if (amount.gt(outstanding))
+            throw new createError.UnprocessableEntity(
+              `The receipt exceeds the outstanding amount of ${outstanding.toString()}`,
+            );
+        },
+      );
+      return FinanceFormatter.toTransaction(created);
     });
   }
 
-  /** Exactly the recorded cash collected for one sale, reversals included. */
-  static async collected(
-    db: Database,
-    organizationId: string,
-    buildId: number,
-  ): Promise<Prisma.Decimal> {
-    const sum = await db.moneyMovement.aggregate({
-      where: {
-        organizationId,
-        buildId,
-        entryKind: {
-          in: [moneyMovementKind.saleReceipt, moneyMovementKind.reversal],
-        },
-      },
-      _sum: { amount: true },
-    });
-    return sum._sum.amount ?? new Decimal(0);
-  }
+  // ------------------------------------------------------------- supplier
 
   static async supplier(
     db: Database,
     organizationId: string,
     uuid: string,
-  ): Promise<{ id: number; uuid: string; name: string }> {
+  ): Promise<{
+    id: number;
+    uuid: string;
+    name: string;
+    contactId: number | null;
+    currentLedger: {
+      id: number;
+      uuid: string;
+      ownerContactId: number | null;
+    } | null;
+  }> {
     const supplier = await db.supplier.findFirst({
       where: { organizationId, uuid },
-      select: { id: true, uuid: true, name: true },
+      select: {
+        id: true,
+        uuid: true,
+        name: true,
+        contactId: true,
+        currentLedger: {
+          select: { id: true, uuid: true, ownerContactId: true },
+        },
+      },
     });
     if (!supplier) throw new createError.NotFound("Supplier was not found");
     return supplier;
   }
 
+  /** Account visibility and ownership; new entries check activity after replay. */
+  static async supplierCurrentAccount(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    supplier: {
+      contactId: number | null;
+      currentLedger: { uuid: string } | null;
+    },
+    use: keyof typeof supplierAccountUse,
+  ): Promise<LedgerRecord> {
+    if (supplier.currentLedger === null || supplier.contactId === null)
+      throw new createError.UnprocessableEntity(
+        `This supplier is not linked to a contact current account yet; a platform administrator must link it before ${supplierAccountUse[use]}`,
+      );
+    const ledger = await FinanceService.resolveLedger(
+      db,
+      actor,
+      supplier.currentLedger.uuid,
+    );
+    if (ledger.ownerContactId !== supplier.contactId)
+      throw new createError.Conflict(
+        "The supplier current account does not belong to its linked contact",
+      );
+    return ledger;
+  }
+
   /**
-   * The one purchase row of an order, created with the order itself. A read
-   * never creates it: `null` means a historical order that predates the
-   * reservation lifecycle and receives it on its next priced write.
+   * One supplier payment: a cash outflow plus the same payable reduction in one
+   * transaction. A supplier credit (advance) balance is allowed; the account
+   * pair is validated.
    */
-  static async purchaseHold(
+  static async storeSupplierPayment(
+    actor: TenantActor,
+    supplierUuid: string,
+    body: FinanceModel["cashMoneyBody"],
+  ): Promise<TransactionRecord> {
+    const requestKey = FinanceService.requestKey(body.requestKey);
+    return FinanceService.write(async (db) => {
+      const supplier = await FinanceService.supplier(
+        db,
+        actor.organizationId,
+        supplierUuid,
+      );
+      const payable = await FinanceService.supplierCurrentAccount(
+        db,
+        actor,
+        supplier,
+        "payment",
+      );
+      const cash = await FinanceService.resolveLedger(
+        db,
+        actor,
+        body.cashLedgerUuid,
+      );
+      FinanceService.assertCashLedger(cash);
+      FinanceService.assertPair(payable, cash);
+      const created = await FinanceService.create(db, actor, {
+        kind: transactionKind.supplierPayment,
+        status: transactionStatus.posted,
+        debit: payable,
+        credit: cash,
+        amount: FinanceService.money(body.amount),
+        occurredAt: FinanceService.day(body.date),
+        note: body.note?.trim() ?? "",
+        requestKey,
+        buildId: null,
+        supplierId: supplier.id,
+        purchaseOrderId: null,
+      });
+      return created;
+    });
+  }
+
+  // ------------------------------------------------------------- purchases
+
+  /**
+   * The one reservation of an order, created with the order itself. A read
+   * never creates it; `null` means a historical order that receives one on its
+   * next priced write.
+   */
+  static async purchaseReservation(
     db: Database,
     organizationId: string,
     purchaseOrderId: number,
-  ): Promise<{ id: number; currencyCode: string; status: number } | null> {
-    return db.moneyMovement.findFirst({
-      where: {
-        organizationId,
-        purchaseOrderId,
-        entryKind: moneyMovementKind.purchase,
-      },
-      select: { id: true, currencyCode: true, status: true },
+  ): Promise<{ id: number; status: number } | null> {
+    return db.purchaseReservation.findFirst({
+      where: { organizationId, purchaseOrderId },
+      select: { id: true, status: true },
     });
   }
 
   /**
-   * Creates or refreshes the on-hold reservation of one purchase order inside
-   * the order transaction. The amount is the known priced subtotal and stays
-   * negative: it reserves an outflow without posting it. A row that is already
-   * posted or cancelled is financial history and is never rewritten here.
-   *
-   * There is exactly one reservation per organization+purchase order no matter
-   * how many branch receipts split the delivery: a receipt is stock evidence,
-   * never another company financial purchase. Callers must not call this once
-   * per receipt or per destination branch.
+   * Creates or refreshes the on-hold reservation of one open purchase order
+   * inside the order transaction. The amount is the known priced subtotal and
+   * stays positive: it reserves an outflow without posting it. A released
+   * reservation is not revived, and there is exactly one row per order.
    */
-  static async savePurchaseHold(
+  static async savePurchaseReservation(
     db: Prisma.TransactionClient,
     actor: TenantActor,
     input: {
       purchaseOrderId: number;
       purchaseOrderReference: string;
       supplierId: number | null;
-      currencyCode: string;
-      amount: Prisma.Decimal;
+      amount: MoneyAmount;
       pricingIncomplete: boolean;
       pricingIssueCount: number;
     },
   ): Promise<void> {
     const organizationId = actor.organizationId;
-    const existing = await FinanceService.purchaseHold(
+    const existing = await FinanceService.purchaseReservation(
       db,
       organizationId,
       input.purchaseOrderId,
     );
-    if (existing !== null && existing.status !== movementStatus.onHold) return;
+    if (existing !== null && existing.status !== reservationStatus.onHold)
+      return;
     await FinanceService.lock(db);
     const data = {
-      organizationId,
-      currencyCode: input.currencyCode,
-      amount: input.amount.neg(),
+      amount: input.amount,
       note: `Purchase order ${input.purchaseOrderReference}`,
       supplierId: input.supplierId,
       pricingIncomplete: input.pricingIncomplete,
       pricingIssueCount: input.pricingIssueCount,
     };
     if (existing === null) {
-      await db.moneyMovement.create({
+      await db.purchaseReservation.create({
         data: {
           ...data,
-          entryKind: moneyMovementKind.purchase,
-          status: movementStatus.onHold,
+          organizationId,
           purchaseOrderId: input.purchaseOrderId,
+          status: reservationStatus.onHold,
           occurredAt: FinanceService.today(),
           createdById: actor.userId,
         },
@@ -462,40 +1131,36 @@ export abstract class FinanceService {
       });
       return;
     }
-    await db.moneyMovement.update({
+    await db.purchaseReservation.update({
       where: { id: existing.id },
       data,
     });
   }
 
-  /**
-   * Releases the reservation of a cancelled order. The row keeps the amount it
-   * reserved as history but leaves both the cash balance and the hold.
-   */
-  static async releasePurchaseHold(
+  /** Releases the reservation of a cancelled order without touching money. */
+  static async releasePurchaseReservation(
     db: Prisma.TransactionClient,
     organizationId: string,
     purchaseOrderId: number,
   ): Promise<void> {
     await FinanceService.lock(db);
-    await db.moneyMovement.updateMany({
+    await db.purchaseReservation.updateMany({
       where: {
         organizationId,
         purchaseOrderId,
-        entryKind: moneyMovementKind.purchase,
-        status: movementStatus.onHold,
+        status: reservationStatus.onHold,
       },
-      data: { status: movementStatus.cancelled },
+      data: { status: reservationStatus.cancelled },
     });
   }
 
   /**
-   * Final post of one purchase order inside its completion transaction, which
-   * already holds the order lock. The reservation becomes the exact negative
-   * cash amount exactly once, and the retained purchase debit is settled by one
-   * equal auto-posted payment credit so a newly completed purchase leaves no
-   * unpaid amount. A zero total writes no supplier entry because no debt
-   * exists, and a released reservation is never revived.
+   * Final post of one completed purchase inside its order transaction, which
+   * already holds the order lock. It posts exactly one transaction: the purchase
+   * expense is debited and the supplier's current account is credited, so the
+   * purchase leaves only a payable and no cash leaves until an explicit
+   * payment. A zero total posts nothing debt-related and the released
+   * reservation is never revived.
    */
   static async finalizePurchase(
     db: Prisma.TransactionClient,
@@ -504,202 +1169,65 @@ export abstract class FinanceService {
       purchaseOrderId: number;
       purchaseOrderReference: string;
       supplierId: number;
-      currencyCode: string;
-      amount: Prisma.Decimal;
+      amount: MoneyAmount;
       occurredAt: Date;
+      branchId: number | null;
     },
   ): Promise<void> {
     const organizationId = actor.organizationId;
     await FinanceService.lock(db);
-    const existing = await FinanceService.purchaseHold(
+    const existing = await FinanceService.purchaseReservation(
       db,
       organizationId,
       input.purchaseOrderId,
     );
-    if (existing !== null && existing.status === movementStatus.cancelled)
+    if (existing !== null && existing.status === reservationStatus.cancelled)
       throw new createError.Conflict(
         "The purchase reservation of this order was released and cannot be posted",
       );
-    const data = {
-      organizationId,
-      status: movementStatus.posted,
-      currencyCode: input.currencyCode,
-      amount: input.amount.neg(),
-      occurredAt: input.occurredAt,
-      note: `Purchase order ${input.purchaseOrderReference}`,
-      supplierId: input.supplierId,
-      pricingIncomplete: false,
-      pricingIssueCount: 0,
-    };
-    let movementId: number;
-    if (existing === null) {
-      const created = await db.moneyMovement.create({
-        data: {
-          ...data,
-          entryKind: moneyMovementKind.purchase,
-          purchaseOrderId: input.purchaseOrderId,
-          createdById: actor.userId,
-        },
-        select: { id: true },
-      });
-      movementId = created.id;
-    } else if (existing.status === movementStatus.onHold) {
-      await db.moneyMovement.update({ where: { id: existing.id }, data });
-      movementId = existing.id;
-    } else {
-      // Already posted: this order cannot complete twice, so nothing is posted.
+    if (input.amount.isZero()) {
+      if (existing !== null)
+        await db.purchaseReservation.delete({ where: { id: existing.id } });
       return;
     }
-    if (input.amount.isZero()) return;
-    const note = `Purchase order ${input.purchaseOrderReference}`;
-    const debit = await db.supplierLedgerEntry.findFirst({
-      where: {
-        organizationId,
-        purchaseOrderId: input.purchaseOrderId,
-        entryKind: supplierLedgerKind.purchase,
+    const supplier = await db.supplier.findFirst({
+      where: { organizationId, id: input.supplierId },
+      select: {
+        id: true,
+        contactId: true,
+        currentLedger: { select: { uuid: true } },
       },
-      select: { id: true },
     });
-    if (debit === null)
-      await db.supplierLedgerEntry.create({
-        data: {
-          organizationId,
-          supplierId: input.supplierId,
-          entryKind: supplierLedgerKind.purchase,
-          currencyCode: input.currencyCode,
-          amount: input.amount,
-          occurredAt: input.occurredAt,
-          note,
-          purchaseOrderId: input.purchaseOrderId,
-          createdById: actor.userId,
-        },
-        select: { uuid: true },
-      });
-    // The credit is the payable side of this one cash movement, so the generic
-    // reversal finds it through the movement's unique ledger link.
-    const settled = await db.supplierLedgerEntry.findFirst({
-      where: {
-        organizationId,
-        purchaseOrderId: input.purchaseOrderId,
-        entryKind: supplierLedgerKind.payment,
-      },
-      select: { id: true },
+    if (!supplier)
+      throw new createError.UnprocessableEntity(
+        "The purchase order supplier is not available in this organization",
+      );
+    const payable = await FinanceService.supplierCurrentAccount(
+      db,
+      actor,
+      supplier,
+      "purchase",
+    );
+    const purchase = await FinanceService.technicalLedger(
+      db,
+      organizationId,
+      ledgerKind.purchase,
+    );
+    await FinanceService.create(db, actor, {
+      kind: transactionKind.purchase,
+      status: transactionStatus.posted,
+      debit: purchase,
+      credit: payable,
+      amount: input.amount,
+      occurredAt: input.occurredAt,
+      note: `Purchase order ${input.purchaseOrderReference}`,
+      requestKey: null,
+      buildId: null,
+      supplierId: supplier.id,
+      purchaseOrderId: input.purchaseOrderId,
+      branchId: input.branchId,
     });
-    if (settled === null)
-      await db.supplierLedgerEntry.create({
-        data: {
-          organizationId,
-          supplierId: input.supplierId,
-          entryKind: supplierLedgerKind.payment,
-          currencyCode: input.currencyCode,
-          amount: input.amount.neg(),
-          occurredAt: input.occurredAt,
-          note: `${note} settled at completion`,
-          purchaseOrderId: input.purchaseOrderId,
-          moneyMovementId: movementId,
-          createdById: actor.userId,
-        },
-        select: { uuid: true },
-      });
-  }
-
-  /**
-   * Reverses one posted entry at most once. The immutable original stays; the
-   * linked reversal carries the negated amount. A supplier payment reverses
-   * both its cash outflow and its debt reduction atomically; a posted purchase
-   * restores its cash and reverses its auto-posted settlement credit, while the
-   * purchase debit and the order's recorded prices stay untouched.
-   */
-  static async reverse(
-    actor: TenantActor,
-    uuid: string,
-  ): Promise<FinanceModel["movement"]> {
-    const organizationId = actor.organizationId;
-    return FinanceService.write(async (db) => {
-      const movement = await db.moneyMovement.findFirst({
-        where: { organizationId, uuid },
-        select: {
-          ...movementSelect,
-          supplierEntry: {
-            select: {
-              id: true,
-              supplierId: true,
-              entryKind: true,
-              amount: true,
-              note: true,
-            },
-          },
-        },
-      });
-      if (!movement)
-        throw new createError.NotFound("Money movement was not found");
-      if (movement.reversalOf !== null)
-        throw new createError.Conflict("A reversal entry cannot be reversed");
-      if (movement.reversal !== null)
-        throw new createError.Conflict(
-          "This money movement has already been reversed",
-        );
-      if (movement.status !== movementStatus.posted)
-        throw new createError.Conflict(
-          movement.status === movementStatus.onHold
-            ? "An on-hold purchase reservation is not cash; complete or cancel the purchase order instead"
-            : "A cancelled purchase reservation has no cash to reverse",
-        );
-      if (movement.amount.isZero())
-        throw new createError.Conflict(
-          "This entry has no cash amount, so there is nothing to reverse",
-        );
-      const ledger = movement.supplierEntry;
-      // A supplier payment and a posted purchase both own exactly one payable
-      // credit on this movement; reversing the movement must reverse that credit.
-      const settled =
-        movement.entryKind === moneyMovementKind.supplierPayment ||
-        movement.entryKind === moneyMovementKind.purchase;
-      if (
-        settled &&
-        (ledger === null || ledger.entryKind !== supplierLedgerKind.payment)
-      )
-        throw new createError.InternalServerError(
-          movement.entryKind === moneyMovementKind.purchase
-            ? "Purchase settlement credit is missing"
-            : "Supplier payment reversal is inconsistent",
-        );
-      const occurredAt = FinanceService.today();
-      const reversal = await db.moneyMovement.create({
-        data: {
-          organizationId,
-          entryKind: moneyMovementKind.reversal,
-          currencyCode: movement.currencyCode,
-          amount: movement.amount.neg(),
-          occurredAt,
-          note: movement.note,
-          reversalOfId: movement.id,
-          buildId: movement.buildId,
-          supplierId: movement.supplierId,
-          purchaseOrderId: movement.purchaseOrderId,
-          createdById: actor.userId,
-        },
-        select: movementSelect,
-      });
-      if (settled && ledger) {
-        await db.supplierLedgerEntry.create({
-          data: {
-            organizationId,
-            supplierId: ledger.supplierId,
-            entryKind: supplierLedgerKind.reversal,
-            currencyCode: movement.currencyCode,
-            amount: ledger.amount.neg(),
-            occurredAt,
-            note: ledger.note,
-            reversalOfId: ledger.id,
-            purchaseOrderId: movement.purchaseOrderId,
-            moneyMovementId: reversal.id,
-            createdById: actor.userId,
-          },
-          select: { uuid: true },
-        });
-      }
-      return FinanceFormatter.toMovement(reversal);
-    });
+    if (existing !== null)
+      await db.purchaseReservation.delete({ where: { id: existing.id } });
   }
 }

@@ -1,19 +1,6 @@
 import { useId, useState } from 'react'
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
-import { toast } from 'sonner'
-import { useOptionalBranch } from '@/lib/branch-boundary'
-import {
-  captureBranchScope,
-  isBranchScopeCurrent,
-  type CapturedBranchScope,
-} from '@/lib/branch-scope'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { locale, t } from '@/lib/i18n'
-import { invalidateBranchStockCaches } from '@/lib/item-stock-cache'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -32,43 +19,24 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { TablePagination } from '@/components/data-table'
 import { errorMessage, purchasingApi } from '../api'
-import {
-  purchaseOrderStatusLabel,
-  type PurchaseLine,
-  type PurchaseOrder,
-  type PurchaseReceipt,
-} from '../model'
+import type { PurchaseLine, PurchaseOrder, PurchaseReceipt } from '../model'
 
 const shortUuid = (uuid: string) => uuid.slice(0, 8)
 
 const receiptEvent = (receipt: PurchaseReceipt) =>
   receipt.legacyBaseline
     ? t('operations:purchasing.receipts.eventLegacy')
-    : receipt.reversalOfUuid
-      ? t('operations:purchasing.receipts.eventReversal')
-      : t('operations:purchasing.receipts.eventReceipt')
+    : t('operations:purchasing.receipts.eventReceipt')
 
 function ReceiptRow({
   receipt,
   line,
-  canCorrect,
-  onReverse,
-  reversing,
 }: {
   receipt: PurchaseReceipt
   line: PurchaseLine | undefined
-  canCorrect: boolean
-  onReverse: () => void
-  reversing: boolean
 }) {
-  const reversible =
-    canCorrect &&
-    !receipt.legacyBaseline &&
-    receipt.reversalOfUuid === null &&
-    receipt.reversalUuid === null
   const itemLabel =
     line?.item?.name ?? t('operations:purchasing.receipts.lineUnavailable')
   return (
@@ -92,49 +60,16 @@ function ReceiptRow({
       <TableCell>
         {receipt.purchasePrice === null
           ? t('operations:purchasing.receipts.notRecorded')
-          : receipt.purchasePrice}
+          : `${receipt.purchasePrice} TRY`}
       </TableCell>
       <TableCell>
         {receipt.discount === null
           ? t('operations:purchasing.receipts.notRecorded')
           : receipt.discount}
       </TableCell>
-      <TableCell>
-        {receipt.purchasePrice === null
-          ? t('operations:purchasing.receipts.notRecorded')
-          : (receipt.currencyCode ??
-            t('operations:purchasing.receipts.notRecorded'))}
-      </TableCell>
       <TableCell className='max-w-48'>{receipt.notes ?? '—'}</TableCell>
       <TableCell>
-        {receipt.userId ?? t('operations:purchasing.receipts.notRecorded')}
-      </TableCell>
-      <TableCell>
-        {receipt.reversalOfUuid && (
-          <p className='text-xs text-muted-foreground'>
-            {t('operations:purchasing.receipts.corrects', {
-              uuid: shortUuid(receipt.reversalOfUuid),
-            })}
-          </p>
-        )}
-        {receipt.reversalUuid && (
-          <p className='text-xs text-muted-foreground'>
-            {t('operations:purchasing.receipts.reversedBy', {
-              uuid: shortUuid(receipt.reversalUuid),
-            })}
-          </p>
-        )}
-        {reversible && (
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            disabled={reversing}
-            onClick={onReverse}
-          >
-            {t('operations:purchasing.receipts.reverse')}
-          </Button>
-        )}
+        {receipt.createdById ?? t('operations:purchasing.receipts.notRecorded')}
       </TableCell>
     </TableRow>
   )
@@ -142,10 +77,9 @@ function ReceiptRow({
 
 /**
  * Immutable receipt event history: one row per receipt event and destination
- * branch, with the price, unit and currency snapshots recorded at receipt
+ * branch, with the price and unit snapshots recorded at receipt
  * time. Legacy baselines keep their unknown price, actor and time visible
- * instead of inventing values. Corrections are compensating events; the
- * original row is never rewritten.
+ * instead of inventing values.
  */
 export function OrderReceipts({
   order,
@@ -154,8 +88,6 @@ export function OrderReceipts({
   order: PurchaseOrder
   lines: PurchaseLine[]
 }) {
-  const client = useQueryClient()
-  const selectedBranch = useOptionalBranch()
   const lineFilterId = useId()
   const branchFilterId = useId()
   const scope = organizationCacheScope()
@@ -163,10 +95,6 @@ export function OrderReceipts({
   const [pageSize, setPageSize] = useState(20)
   const [lineFilter, setLineFilter] = useState('all')
   const [branchFilter, setBranchFilter] = useState('all')
-  const [reverseTarget, setReverseTarget] = useState<{
-    receipt: PurchaseReceipt
-    requestKey: string
-  } | null>(null)
   const receipts = useQuery({
     queryKey: [
       'purchasing',
@@ -194,34 +122,6 @@ export function OrderReceipts({
     refetchOnWindowFocus: false,
   })
   const linesByUuid = new Map(lines.map((line) => [line.uuid, line]))
-  const reverse = useMutation({
-    mutationFn: (input: {
-      receipt: PurchaseReceipt
-      requestKey: string
-      scope: string
-      ui: CapturedBranchScope
-    }) =>
-      purchasingApi.reverse(order.uuid, input.receipt.uuid, {
-        version: order.version,
-        requestKey: input.requestKey,
-      }),
-    onSuccess: async (_result, input) => {
-      // Receipt history and the original destination branch are refreshed on
-      // every settlement; the replaced UI only reacts while its captured
-      // branch is still selected.
-      await client.invalidateQueries({ queryKey: ['purchasing', input.scope] })
-      await invalidateBranchStockCaches(
-        client,
-        captureBranchScope(input.receipt.branchUuid)
-      )
-      if (!isBranchScopeCurrent(input.ui)) return
-      setReverseTarget(null)
-      toast.success(t('operations:purchasing.receipts.reversed'))
-    },
-    onError: (caught, input) => {
-      if (isBranchScopeCurrent(input.ui)) toast.error(errorMessage(caught))
-    },
-  })
   return (
     <section className='space-y-3'>
       <div>
@@ -231,13 +131,6 @@ export function OrderReceipts({
         <p className='text-sm text-muted-foreground'>
           {t('operations:purchasing.receipts.description')}
         </p>
-        {order.status !== 20 && (
-          <p className='text-sm text-muted-foreground'>
-            {t('operations:purchasing.receipts.readOnly', {
-              status: purchaseOrderStatusLabel(order.status),
-            })}
-          </p>
-        )}
       </div>
       <div className='flex flex-wrap items-center gap-3'>
         <div className='flex items-center gap-2'>
@@ -342,15 +235,11 @@ export function OrderReceipts({
               {t('operations:purchasing.receipts.columns.discount')}
             </TableHead>
             <TableHead>
-              {t('operations:purchasing.receipts.columns.currency')}
-            </TableHead>
-            <TableHead>
               {t('operations:purchasing.receipts.columns.notes')}
             </TableHead>
             <TableHead>
               {t('operations:purchasing.receipts.columns.recordedBy')}
             </TableHead>
-            <TableHead />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -359,23 +248,11 @@ export function OrderReceipts({
               key={receipt.uuid}
               receipt={receipt}
               line={linesByUuid.get(receipt.lineUuid)}
-              canCorrect={order.status === 20}
-              reversing={
-                reverse.isPending &&
-                reverseTarget?.receipt.uuid === receipt.uuid
-              }
-              onReverse={() => {
-                reverse.reset()
-                setReverseTarget({
-                  receipt,
-                  requestKey: crypto.randomUUID(),
-                })
-              }}
             />
           ))}
           {(receipts.data?.items ?? []).length === 0 && (
             <TableRow>
-              <TableCell colSpan={13}>
+              <TableCell colSpan={11}>
                 {t('operations:purchasing.receipts.empty')}
               </TableCell>
             </TableRow>
@@ -390,41 +267,6 @@ export function OrderReceipts({
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
       />
-      <ConfirmDialog
-        open={reverseTarget != null}
-        onOpenChange={(open) => {
-          if (!open && !reverse.isPending) setReverseTarget(null)
-        }}
-        title={t('operations:purchasing.receipts.reverseTitle')}
-        desc={
-          reverseTarget === null
-            ? ''
-            : t('operations:purchasing.receipts.reverseDescription', {
-                quantity: reverseTarget.receipt.quantity,
-                branch: reverseTarget.receipt.branch.name,
-              })
-        }
-        cancelBtnText={t('operations:purchasing.receipts.keepReceipt')}
-        confirmText={t('operations:purchasing.receipts.reverse')}
-        destructive
-        disabled={reverseTarget === null}
-        isLoading={reverse.isPending}
-        handleConfirm={() => {
-          if (reverseTarget === null || reverse.isPending) return
-          reverse.mutate({
-            receipt: reverseTarget.receipt,
-            requestKey: reverseTarget.requestKey,
-            scope,
-            ui: captureBranchScope(selectedBranch?.branch.uuid ?? null),
-          })
-        }}
-      >
-        {reverse.isError && (
-          <p role='alert' className='text-destructive'>
-            {errorMessage(reverse.error)}
-          </p>
-        )}
-      </ConfirmDialog>
     </section>
   )
 }

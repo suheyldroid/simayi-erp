@@ -9,7 +9,6 @@ import {
   type OrderInput,
   type PurchaseLine,
   type ReceiveInput,
-  type ReverseInput,
 } from './model'
 
 export { errorMessage }
@@ -22,6 +21,7 @@ export const purchasingApi = {
     pageSize?: number
     search?: string
     open?: boolean
+    status?: number
     supplierUuid?: string
     branchUuid?: string
     company?: boolean
@@ -35,6 +35,7 @@ export const purchasingApi = {
             limit: pageSize,
             offset: page * pageSize,
             search: input.search || undefined,
+            status: input.status,
             ...(input.open === undefined ? {} : { open: input.open }),
             ...(input.supplierUuid === undefined
               ? {}
@@ -185,16 +186,6 @@ export const purchasingApi = {
                 : { branchUuid: input.branchUuid }),
             },
           }
-        )
-      ).data
-    )
-  },
-  async reverse(orderUuid: string, receiptUuid: string, body: ReverseInput) {
-    return PurchasingModel.reverseResult.parse(
-      (
-        await api.post<unknown>(
-          `/order/purchase-orders/${orderUuid}/receipts/${receiptUuid}/reverse`,
-          body
         )
       ).data
     )

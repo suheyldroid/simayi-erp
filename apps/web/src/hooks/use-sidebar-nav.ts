@@ -1,4 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
+import { CreditCardIcon } from '@animateicons/react/lucide/credit-card-icon'
 import { t } from '@/lib/i18n'
 import {
   organizationLocation,
@@ -14,13 +15,34 @@ function navItems(
   entries: readonly OrganizationNavEntry[],
   resolve: (target: OrganizationTarget) => string
 ): NavItem[] {
-  return entries.map((entry) => ({
-    title: entry.title,
-    icon: entry.icon,
-    overview: entry.overview,
-    matchChildren: entry.matchChildren,
-    url: resolve(entry.target),
-  }))
+  return entries.map((entry) => {
+    if (entry.children && entry.children.length > 0) {
+      return {
+        title: entry.title,
+        icon: entry.icon,
+        overview: entry.overview,
+        items: entry.children.map((child) => ({
+          title: child.title,
+          url: resolve(child.target),
+          matchChildren: child.matchChildren,
+          icon:
+            child.target === '/finance/pos-devices'
+              ? CreditCardIcon
+              : undefined,
+        })),
+      }
+    }
+    if (entry.target === undefined) {
+      throw new Error('Organization nav leaf is missing a target')
+    }
+    return {
+      title: entry.title,
+      icon: entry.icon,
+      overview: entry.overview,
+      matchChildren: entry.matchChildren,
+      url: resolve(entry.target),
+    }
+  })
 }
 
 /**

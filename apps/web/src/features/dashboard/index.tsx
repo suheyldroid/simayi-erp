@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { isAdministrator, sessionQuery } from '@/lib/auth'
 import { t } from '@/lib/i18n'
-import { Button } from '@/components/ui/button'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { useOrganizationMemberships } from '@/features/organization/membership-query'
@@ -25,31 +25,28 @@ export function Dashboard() {
 
   return (
     <>
-      <Header>
+      <Header fixed>
         <Search />
         <div className='ms-auto flex items-center gap-4'>
           <ProfileDropdown />
         </div>
       </Header>
       <Main className='space-y-8'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight'>
-            {t('dashboard:page.title')}
-          </h1>
-          <p className='text-muted-foreground'>
-            {t('dashboard:page.subtitle')}
-          </p>
-        </div>
+        <PageHeader
+          title={t('dashboard:page.title')}
+          description={t('dashboard:page.subtitle')}
+        />
         {session.isPending ? (
-          <p role='status'>{t('dashboard:common.loadingAccount')}</p>
+          <p role='status' className='text-sm text-muted-foreground'>
+            {t('dashboard:common.loadingAccount')}
+          </p>
         ) : null}
         {session.isError ? (
-          <p role='alert'>
-            {t('dashboard:common.accountError')}{' '}
-            <Button variant='outline' onClick={() => void session.refetch()}>
-              {t('dashboard:common.retry')}
-            </Button>
-          </p>
+          <PageErrorState
+            message={t('dashboard:common.accountError')}
+            retryLabel={t('dashboard:common.retry')}
+            onRetry={() => void session.refetch()}
+          />
         ) : null}
         {session.data ? (
           <>

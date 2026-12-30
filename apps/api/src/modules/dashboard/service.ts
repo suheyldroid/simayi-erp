@@ -25,8 +25,6 @@ export abstract class DashboardService {
     );
     const from = firstMonth.toISOString();
     const to = nextMonth.toISOString();
-    const fromDate = from.slice(0, 10);
-    const toDate = to.slice(0, 10);
 
     const [totalsRows, monthlyRows] = await prisma.$transaction([
       prisma.$queryRaw<SystemTotalsRow[]>`
@@ -42,9 +40,7 @@ export abstract class DashboardService {
             ${from}::timestamp AS from_ts,
             ${to}::timestamp AS to_ts,
             ${from}::timestamptz AS from_tz,
-            ${to}::timestamptz AS to_tz,
-            ${fromDate}::date AS from_date,
-            ${toDate}::date AS to_date
+            ${to}::timestamptz AS to_tz
         )
         SELECT 'users'::text AS metric,
                to_char(u."createdAt", 'YYYY-MM') AS month,
@@ -68,12 +64,10 @@ export abstract class DashboardService {
         GROUP BY 1, 2
         UNION ALL
         SELECT 'purchases'::text,
-               to_char(p.creation_date, 'YYYY-MM'),
+               to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM'),
                COUNT(*)::int
         FROM "purchase_order" p CROSS JOIN bounds b
-        WHERE p.creation_date IS NOT NULL
-          AND p.creation_date >= b.from_date
-          AND p.creation_date < b.to_date
+        WHERE p.created_at >= b.from_tz AND p.created_at < b.to_tz
         GROUP BY 1, 2
       `,
     ]);

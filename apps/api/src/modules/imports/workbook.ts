@@ -41,13 +41,7 @@ export const importSheetNames = {
 export const referenceSheetPrefix = "Reference ";
 
 export type ImportColumnKind =
-  | "text"
-  | "boolean"
-  | "integer"
-  | "quantity"
-  | "price"
-  | "reference"
-  | "recipeKey";
+  "text" | "boolean" | "quantity" | "price" | "reference" | "recipeKey";
 
 export type ImportColumn = {
   header: string;
@@ -62,9 +56,6 @@ export const importColumns: Record<ImportResource, readonly ImportColumn[]> = {
     { header: "Name", kind: "text", required: true, width: 30 },
     { header: "Description", kind: "text", width: 40 },
     { header: "Parent", kind: "reference", width: 38 },
-    { header: "Structural", kind: "boolean", width: 12 },
-    { header: "Default Keywords", kind: "text", width: 30 },
-    { header: "Icon", kind: "text", width: 18 },
   ],
   items: [
     { header: "Key", kind: "text", width: 18 },
@@ -73,7 +64,6 @@ export const importColumns: Record<ImportResource, readonly ImportColumn[]> = {
     { header: "IPN", kind: "text", width: 20 },
     { header: "Unit UUID", kind: "reference", required: true, width: 38 },
     { header: "Category", kind: "reference", width: 38 },
-    { header: "Default Expiry (days)", kind: "integer", width: 20 },
     { header: "Active", kind: "boolean", width: 10 },
   ],
   recipes: [
@@ -83,7 +73,7 @@ export const importColumns: Record<ImportResource, readonly ImportColumn[]> = {
     { header: "Description", kind: "text", width: 40 },
     { header: "Active", kind: "boolean", width: 10 },
     { header: "Sellable", kind: "boolean", width: 10 },
-    { header: "Selling Price", kind: "price", width: 18 },
+    { header: "Price", kind: "price", width: 18 },
   ],
   suppliers: [
     { header: "Name", kind: "text", required: true, width: 30 },
@@ -134,7 +124,6 @@ export const referenceColumns: Record<
   categories: [
     { header: "Category UUID", width: 38 },
     { header: "Path", width: 50 },
-    { header: "Structural", width: 12 },
   ],
   items: [
     { header: "Item UUID", width: 38 },
@@ -176,7 +165,6 @@ export const localKeyPattern = /^[\p{L}\p{N}_-]{1,50}$/u;
 
 export const quantityPattern = /^(?!0+(?:\.0+)?$)\d{1,10}(?:\.\d{1,5})?$/;
 export const pricePattern = /^\d{1,13}(?:\.\d{1,6})?$/;
-export const integerPattern = /^\d{1,10}$/;
 
 export function normalizeLocalKey(key: string): string {
   return key.trim().toLowerCase();

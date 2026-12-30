@@ -26,16 +26,17 @@ export function AppTitle() {
         <div className='flex items-center gap-1'>
           <SidebarMenuButton
             size='lg'
-            className='min-w-0 flex-1 gap-0 py-0 hover:bg-transparent active:bg-transparent group-data-[collapsible=icon]:hidden'
+            className='min-w-0 flex-1 gap-0 py-0 group-data-[collapsible=icon]:hidden hover:bg-transparent active:bg-transparent'
             asChild
           >
             <Link
               to='/'
               onClick={() => setOpenMobile(false)}
-              className='grid flex-1 text-start text-sm leading-tight'
+              className='flex flex-1 items-center text-start text-sm leading-tight'
             >
-              <span className='truncate font-bold'>Simayi ERP</span>
-              <span className='truncate text-xs'>simayi-erp</span>
+              <span className='truncate text-base font-semibold tracking-tight text-sidebar-foreground'>
+                Simayi ERP
+              </span>
             </Link>
           </SidebarMenuButton>
           <ToggleSidebar className='ms-auto' />

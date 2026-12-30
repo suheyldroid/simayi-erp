@@ -31,7 +31,7 @@ export const supplierLedgerController = new Elysia({
     },
     {
       params: SupplierLedgerModel.params,
-      body: SupplierLedgerModel.positiveMoneyBody,
+      body: SupplierLedgerModel.paymentBody,
       response: { 201: SupplierLedgerModel.entry },
       detail: {
         summary: "Pay a supplier: cash outflow plus the same debt reduction",

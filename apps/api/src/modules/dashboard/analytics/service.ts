@@ -26,9 +26,6 @@ type ResolvedRange = {
   label: string;
   start: Date;
   end: Date;
-  /** Day string for the nullable SQL DATE column `purchase_order.creation_date`. */
-  fromDate: string;
-  toDate: string;
 };
 
 type ResolvedData = Omit<DashboardWidgetResult, "id" | "type">;
@@ -84,8 +81,6 @@ function makeRange(
     label: catalogRangeLabel(range),
     start,
     end,
-    fromDate: start.toISOString().slice(0, 10),
-    toDate: end.toISOString().slice(0, 10),
   };
 }
 
@@ -185,9 +180,8 @@ function salesDateRange(
 
 function purchaseDateRange(range: ResolvedRange | null): Prisma.Sql {
   if (!range) return Prisma.empty;
-  return Prisma.sql`AND po."creation_date" IS NOT NULL
-    AND po."creation_date" >= ${range.fromDate}::date
-    AND po."creation_date" < ${range.toDate}::date`;
+  return Prisma.sql`AND po."created_at" >= ${range.start}::timestamptz
+    AND po."created_at" < ${range.end}::timestamptz`;
 }
 
 function purchaseStatusFilter(statuses: number[]): Prisma.Sql {
@@ -270,7 +264,7 @@ function purchaseBucket(
 ): Prisma.Sql {
   const pattern = granularity === "month" ? "YYYY-MM" : "YYYY-MM-DD";
   return Prisma.sql`to_char(
-    date_trunc(${granularity}::text, ${Prisma.raw(alias)}."creation_date"::timestamp),
+    date_trunc(${granularity}::text, ${Prisma.raw(alias)}."created_at" AT TIME ZONE 'UTC'),
     ${pattern}::text
   )`;
 }

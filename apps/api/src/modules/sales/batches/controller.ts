@@ -87,10 +87,7 @@ export const salesBatchesController = new Elysia({
     {
       params: SalesBatchesModel.params,
       response: SalesBatchesModel.success,
-      detail: {
-        summary:
-          "Delete a draft batch or reverse a processed batch's recorded stock",
-      },
+      detail: { summary: "Delete a draft batch" },
     },
   )
   .get(

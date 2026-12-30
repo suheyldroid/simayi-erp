@@ -16,58 +16,52 @@ datasource db {
 }
 
 model User {
-  id            String        @id
-  name          String
-  email         String
-  emailVerified Boolean       @default(false)
-  isActive      Boolean       @default(true)
-  isStaff       Boolean       @default(false)
-  isSuperuser   Boolean       @default(false)
-  role          String?
-  banned        Boolean?      @default(false)
-  banReason     String?
-  banExpires    DateTime?
-  image         String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  profiles      UserProfile[]
-  owners        Owner[]
-  members            Member[]
-  invitations        Invitation[]
-  teamMembers        TeamMember[]
-  createdParts       Part[]      @relation("PartCreationUser")
-  itemTracking       ItemTracking[]
-  notesUpdated       Note[]                 @relation("NoteUpdatedBy")
-  noteImages         NotesImage[]
-  attachments        Attachment[]           @relation("AttachmentUploadUser")
-  mediaFiles         MediaFile[]            @relation("MediaFileUploader")
-  notificationMessages NotificationMessage[]
-  webhookEndpoints   WebhookEndpoint[]
-  dashboards          Dashboard[]
-  createdPurchaseOrders  PurchaseOrder[] @relation("PurchaseOrderCreatedBy")
-  receivedPurchaseOrders PurchaseOrder[] @relation("PurchaseOrderReceivedBy")
-  createdBuilds          Build[]         @relation("BuildCreatedBy")
-  buildConsumptions      BuildConsumption[] @relation("BuildConsumptionCreatedBy")
-  createdSalesBatches    SalesBatch[]    @relation("SalesBatchCreatedBy")
-  moneyMovements         MoneyMovement[] @relation("MoneyMovementCreatedBy")
-  supplierLedgerEntries  SupplierLedgerEntry[] @relation("SupplierLedgerEntryCreatedBy")
-  purchaseReceipts       PurchaseReceipt[] @relation("PurchaseReceiptCreatedBy")
+  id                     String                @id
+  name                   String
+  email                  String
+  emailVerified          Boolean               @default(false)
+  isActive               Boolean               @default(true)
+  isStaff                Boolean               @default(false)
+  isSuperuser            Boolean               @default(false)
+  role                   String?
+  banned                 Boolean?              @default(false)
+  banReason              String?
+  banExpires             DateTime?
+  image                  String?
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+  sessions               Session[]
+  accounts               Account[]
+  members                Member[]
+  invitations            Invitation[]
+  teamMembers            TeamMember[]
+  createdParts           Part[]                @relation("PartCreatedBy")
+  itemTracking           ItemTracking[]
+  mediaFiles             MediaFile[]           @relation("MediaFileCreatedBy")
+  dashboards             Dashboard[]
+  createdPurchaseOrders  PurchaseOrder[]       @relation("PurchaseOrderCreatedBy")
+  receivedPurchaseOrders PurchaseOrder[]       @relation("PurchaseOrderReceivedBy")
+  createdBuilds          Build[]               @relation("BuildCreatedBy")
+  buildConsumptions      BuildConsumption[]    @relation("BuildConsumptionCreatedBy")
+  createdSalesBatches    SalesBatch[]          @relation("SalesBatchCreatedBy")
+  purchaseReceipts       PurchaseReceipt[]     @relation("PurchaseReceiptCreatedBy")
+  transactions           Transaction[]         @relation("TransactionCreatedBy")
+  purchaseReservations   PurchaseReservation[] @relation("PurchaseReservationCreatedBy")
+  invoices               Invoice[]             @relation("InvoiceCreatedBy")
 
   @@unique([email])
   @@map("user")
 }
 
 model Session {
-  id             String   @id
-  expiresAt      DateTime
-  token          String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  ipAddress      String?
-  userAgent      String?
-  impersonatedBy        String?
+  id                   String        @id
+  expiresAt            DateTime
+  token                String
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  ipAddress            String?
+  userAgent            String?
+  impersonatedBy       String?
   activeOrganizationId String?
   activeTeamId         String?
   userId               String
@@ -116,57 +110,48 @@ model Verification {
 }
 
 model Organization {
-  id        String   @id
-  name      String
-  slug      String   @unique
-  logo      String?
-  metadata  String?  @db.Text
-  createdAt DateTime @default(now())
-  members                        Member[]
-  invitations                    Invitation[]
-  teams                          Team[]
-  sessions                       Session[]
-  owners                         Owner[]
-  profiles                       UserProfile[]
-  suppliers                      Supplier[]
-  partCategories                 PartCategory[]
-  parts                          Part[]
-  recipes                        Recipe[]
-  recipeLines                    RecipeLine[]
-  itemTracking                   ItemTracking[]
-  purchaseOrders                 PurchaseOrder[]
-  purchaseOrderLines             PurchaseOrderLineItem[]
-  purchaseOrderExtras            PurchaseOrderExtraLine[]
-  builds                         Build[]
-  buildComponents                BuildComponent[]
-  buildConsumptions              BuildConsumption[]
-  salesChannels                  SalesChannel[]
-  salesChannelMappings           SalesChannelMapping[]
-  salesBatches                   SalesBatch[]
-  salesBatchChannels             SalesBatchChannel[]
-  salesProductMappings           SalesProductMapping[]
-  tags                           Tag[]
-  taggedItems                    TaggedItem[]
-  selectionLists                 SelectionList[]
-  selectionListEntries           SelectionListEntry[]
-  notes                          Note[]
-  notesImages                    NotesImage[]
-  attachments                    Attachment[]
-  mediaFiles                     MediaFile[]
-  notificationEntries            NotificationEntry[]
-  notificationMessages           NotificationMessage[]
-  webhookEndpoints               WebhookEndpoint[]
-  webhookMessages                WebhookMessage[]
-  dashboards                     Dashboard[]
-  finance                        OrganizationFinance?
-  moneyMovements                 MoneyMovement[]
-  supplierLedgerEntries          SupplierLedgerEntry[]
-  posDevices                     PosDevice[]
-  posDeviceZReports              PosDeviceZReport[]
-  branches                       Branch[]
-  branchStocks                   BranchStock[]
-  branchRecipes                  BranchRecipe[]
-  purchaseReceipts               PurchaseReceipt[]
+  id                   String                   @id
+  name                 String
+  slug                 String                   @unique
+  logo                 String?
+  metadata             String?                  @db.Text
+  createdAt            DateTime                 @default(now())
+  members              Member[]
+  invitations          Invitation[]
+  teams                Team[]
+  sessions             Session[]
+  suppliers            Supplier[]
+  partCategories       PartCategory[]
+  parts                Part[]
+  recipes              Recipe[]
+  recipeLines          RecipeLine[]
+  itemTracking         ItemTracking[]
+  purchaseOrders       PurchaseOrder[]
+  purchaseOrderLines   PurchaseOrderLineItem[]
+  purchaseOrderExtras  PurchaseOrderExtraLine[]
+  builds               Build[]
+  buildComponents      BuildComponent[]
+  buildConsumptions    BuildConsumption[]
+  salesChannels        SalesChannel[]
+  salesChannelMappings SalesChannelMapping[]
+  salesBatches         SalesBatch[]
+  salesBatchChannels   SalesBatchChannel[]
+  salesProductMappings SalesProductMapping[]
+  mediaFiles           MediaFile[]
+  dashboards           Dashboard[]
+  ownedLedgers         Ledger[]                 @relation("LedgerOwnerOrganization")
+  ledgers              Ledger[]                 @relation("LedgerOrganizations")
+  transactions         Transaction[]
+  purchaseReservations PurchaseReservation[]
+  posDevices           PosDevice[]
+  posDeviceZReports    PosDeviceZReport[]
+  branches             Branch[]
+  branchStocks         BranchStock[]
+  branchRecipes        BranchRecipe[]
+  purchaseReceipts     PurchaseReceipt[]
+  personnel            Personnel[]
+  invoices             Invoice[]
+  assets               Asset[]
 
   @@map("organization")
 }
@@ -176,26 +161,32 @@ model Organization {
 /// company boundary. Branches are deactivated instead of deleted so stock,
 /// sales, receipts and POS history keep their destination identity.
 model Branch {
-  id             Int              @id @default(autoincrement())
-  uuid           String           @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String           @map("organization_id")
-  name           String           @db.VarChar(100)
-  description    String           @default("") @db.VarChar(250)
-  active         Boolean          @default(true)
-  version        Int              @default(0)
-  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  stocks                BranchStock[]
-  itemTracking          ItemTracking[]
-  recipes               Recipe[]
-  branchRecipes         BranchRecipe[]
-  purchaseOrders        PurchaseOrder[]
-  purchaseReceipts      PurchaseReceipt[]
-  builds                Build[]
-  salesBatches          SalesBatch[]
-  salesProductMappings  SalesProductMapping[]
-  posDevices            PosDevice[]
+  id                   Int                   @id @default(autoincrement())
+  uuid                 String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String                @map("organization_id")
+  name                 String                @db.VarChar(100)
+  description          String                @default("") @db.VarChar(250)
+  active               Boolean               @default(true)
+  version              Int                   @default(0)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  stocks               BranchStock[]
+  itemTracking         ItemTracking[]
+  recipes              Recipe[]
+  branchRecipes        BranchRecipe[]
+  purchaseOrders       PurchaseOrder[]
+  purchaseReceipts     PurchaseReceipt[]
+  builds               Build[]
+  salesBatches         SalesBatch[]
+  salesProductMappings SalesProductMapping[]
+  posDevices           PosDevice[]
+  ledgers              Ledger[]              @relation("LedgerOwnerBranch")
+  transactions         Transaction[]
+  personnel            Personnel[]
+  assetStocks          AssetStock[]
+  assetAssignments     AssetAssignment[]
+  assetMovements       AssetMovement[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, name])
@@ -214,7 +205,7 @@ model BranchStock {
   branchId       Int          @map("branch_id")
   itemId         Int          @map("item_id")
   stock          Decimal      @default(0) @db.Decimal(20, 5)
-  minimumStock   Decimal      @default(0) @db.Decimal(19, 6) @map("minimum_stock")
+  minimumStock   Decimal      @default(0) @map("minimum_stock") @db.Decimal(19, 6)
   version        Int          @default(0)
   createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -288,18 +279,16 @@ model Invitation {
 }
 
 model Team {
-  id              String              @id
-  name            String
-  memberCount     Int                 @default(0)
-  organizationId  String
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime?           @updatedAt
-  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  members         TeamMember[]
-  invitations     Invitation[]
-  sessions        Session[]
-  owners          Owner[]
-  primaryProfiles UserProfile[]
+  id             String       @id
+  name           String
+  memberCount    Int          @default(0)
+  organizationId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime?    @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  members        TeamMember[]
+  invitations    Invitation[]
+  sessions       Session[]
 
   @@unique([organizationId, id])
   @@map("team")
@@ -317,67 +306,6 @@ model TeamMember {
   @@unique([teamId, userId])
   @@index([userId])
   @@map("team_member")
-}
-
-model Owner {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  userId         String?      @map("user_id")
-  teamId         String?      @map("team_id")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  user           User?        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  team           Team?        @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  purchaseOrders    PurchaseOrder[]
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, userId])
-  @@unique([organizationId, teamId])
-  @@index([userId])
-  @@index([teamId])
-  @@map("owner")
-}
-
-/// Global read-only content-type registry. Not organization business data.
-model ModelType {
-  id       Int            @id @default(autoincrement())
-  uuid     String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  appLabel String         @map("app_label") @db.VarChar(100)
-  model    String         @db.VarChar(100)
-  taggedItems           TaggedItem[]
-  notes                 Note[]
-  notificationTargets   NotificationMessage[] @relation("NotificationTargetType")
-  notificationSources   NotificationMessage[] @relation("NotificationSourceType")
-
-  @@unique([appLabel, model])
-  @@map("model_type")
-}
-
-model UserProfile {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  userId         String       @map("user_id")
-  language       String?      @db.VarChar(10)
-  theme          Json?        @db.JsonB
-  widgets        Json?        @db.JsonB
-  displayname    String?      @db.VarChar(255)
-  position       String?      @db.VarChar(255)
-  status         String?      @db.VarChar(2000)
-  location       String?      @db.VarChar(2000)
-  active         Boolean      @default(true)
-  contact        String?      @db.VarChar(255)
-  type           String       @default("internal") @db.VarChar(10)
-  organisation   String?      @db.VarChar(255)
-  primaryTeamId  String?      @map("primary_team_id")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  primaryTeam    Team?        @relation(fields: [primaryTeamId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, userId])
-  @@index([primaryTeamId])
-  @@map("user_profile")
 }
 
 /// One saved personal dashboard layout per account and context. A null
@@ -406,51 +334,58 @@ model Dashboard {
 }
 
 model Supplier {
-  id                    Int          @id @default(autoincrement())
-  uuid                  String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId        String       @map("organization_id")
-  image                 String?      @db.VarChar(100)
-  name                  String       @db.VarChar(100)
-  description           String       @default("") @db.VarChar(500)
-  phone                 String       @default("") @db.VarChar(50)
-  contact               String       @default("") @db.VarChar(100)
-  contactPhone          String       @default("") @db.VarChar(100) @map("contact_phone")
-  contactRole           String       @default("") @db.VarChar(100) @map("contact_role")
-  active                Boolean      @default(true)
-  taxId                 String       @default("") @db.VarChar(50) @map("tax_id")
-  line1                 String       @default("") @db.VarChar(50)
-  line2                 String       @default("") @db.VarChar(50)
-  postalCode            String       @default("") @db.VarChar(10) @map("postal_code")
-  postalCity            String       @default("") @db.VarChar(50) @map("postal_city")
-  province              String       @default("") @db.VarChar(50)
-  country               String       @default("") @db.VarChar(50)
-  shippingNotes         String       @default("") @db.VarChar(100) @map("shipping_notes")
-  internalShippingNotes String       @default("") @db.VarChar(100) @map("internal_shipping_notes")
-  addressLink           String       @default("") @db.VarChar(2000) @map("address_link")
-  organization          Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id                    Int                   @id @default(autoincrement())
+  uuid                  String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId        String                @map("organization_id")
+  image                 String?               @db.VarChar(100)
+  name                  String                @db.VarChar(100)
+  description           String                @default("") @db.VarChar(500)
+  phone                 String                @default("") @db.VarChar(50)
+  contact               String                @default("") @db.VarChar(100)
+  contactPhone          String                @default("") @map("contact_phone") @db.VarChar(100)
+  contactRole           String                @default("") @map("contact_role") @db.VarChar(100)
+  active                Boolean               @default(true)
+  taxId                 String                @default("") @map("tax_id") @db.VarChar(50)
+  line1                 String                @default("") @db.VarChar(50)
+  line2                 String                @default("") @db.VarChar(50)
+  postalCode            String                @default("") @map("postal_code") @db.VarChar(10)
+  postalCity            String                @default("") @map("postal_city") @db.VarChar(50)
+  province              String                @default("") @db.VarChar(50)
+  country               String                @default("") @db.VarChar(50)
+  shippingNotes         String                @default("") @map("shipping_notes") @db.VarChar(100)
+  internalShippingNotes String                @default("") @map("internal_shipping_notes") @db.VarChar(100)
+  addressLink           String                @default("") @map("address_link") @db.VarChar(2000)
+  /// Global identity and current account of this supplier, assigned only by a
+  /// platform administrator. Null means the supplier is not linked yet and
+  /// cannot post purchase debt; the supplier row itself never edits the contact.
+  contactId             Int?                  @map("contact_id")
+  currentLedgerId       Int?                  @map("current_ledger_id")
+  organization          Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  contactIdentity       Contact?              @relation("SupplierContact", fields: [contactId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  currentLedger         Ledger?               @relation("SupplierCurrentLedger", fields: [currentLedgerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   purchaseOrders        PurchaseOrder[]
-  ledgerEntries         SupplierLedgerEntry[]
-  moneyMovements        MoneyMovement[]
+  transactions          Transaction[]
+  reservations          PurchaseReservation[]
+  invoices              Invoice[]
 
   @@unique([organizationId, id])
+  @@index([contactId])
+  @@index([currentLedgerId])
   @@map("supplier")
 }
 
 model PartCategory {
-  id                Int                              @id @default(autoincrement())
-  uuid              String                           @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String                           @map("organization_id")
-  name              String                           @db.VarChar(100)
-  description       String                           @default("") @db.VarChar(250)
-  parentId          Int?                             @map("parent_id")
-  pathstring        String                           @default("") @db.VarChar(250)
-  structural        Boolean                          @default(false)
-  defaultKeywords   String?                          @db.VarChar(250) @map("default_keywords")
-  icon              String?                          @db.VarChar(100)
-  organization      Organization                     @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  parent            PartCategory?                    @relation("PartCategoryParent", fields: [organizationId, parentId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
-  children          PartCategory[]                   @relation("PartCategoryParent")
-  parts             Part[]
+  id             Int            @id @default(autoincrement())
+  uuid           String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @map("organization_id")
+  name           String         @db.VarChar(100)
+  description    String         @default("") @db.VarChar(250)
+  parentId       Int?           @map("parent_id")
+  pathstring     String         @default("") @db.VarChar(250)
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  parent         PartCategory?  @relation("PartCategoryParent", fields: [organizationId, parentId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  children       PartCategory[] @relation("PartCategoryParent")
+  parts          Part[]
 
   @@unique([organizationId, id])
   @@index([parentId])
@@ -477,55 +412,39 @@ model Unit {
   @@map("unit")
 }
 
-/// One application-owned global preference row. `key` is a stable singleton
-/// discriminator fixed to `system` by a database check, so at most one row can
-/// exist and a missing row means every preference is unset.
-model SystemPreference {
-  id                  Int     @id @default(autoincrement())
-  uuid                String  @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  key                 String  @unique @default("system") @db.VarChar(16)
-  defaultCurrencyCode String? @db.VarChar(3) @map("default_currency_code")
-
-  @@map("system_preference")
-}
-
-/// A physical material: one same-organization item row with a category, a
-/// global catalog unit, minimum stock warning threshold, image and catalog
-/// version. Quantities are never stored here: every branch holds its own exact
-/// balance in BranchStock, and every balance change is recorded in
-/// ItemTracking.
+/// A physical material in the company catalog. Quantities and minimum stock
+/// thresholds belong to BranchStock; balance changes are recorded in ItemTracking.
 model Part {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  name           String       @db.VarChar(100)
-  description    String       @default("") @db.VarChar(250)
-  categoryId     Int?         @map("category_id")
-  unitId         Int?         @map("unit_id")
-  image          String?      @db.VarChar(100)
-  ipn            String?      @db.VarChar(100)
-  defaultExpiry  Int          @default(0) @map("default_expiry")
-  active         Boolean      @default(true)
-  creationDate   DateTime?    @default(now()) @db.Date @map("creation_date")
-  creationUserId String?      @map("creation_user_id")
-  version        Int          @default(0)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  category       PartCategory? @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
-  unit           Unit?         @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  creationUser   User?         @relation("PartCreationUser", fields: [creationUserId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  tracking           ItemTracking[]
-  stockConsumptions  BuildConsumption[]
-  purchaseLines      PurchaseOrderLineItem[]
-  recipeLines        RecipeLine[]
-  buildComponents    BuildComponent[]         @relation("BuildComponentItem")
-  branchStocks       BranchStock[]
-  purchaseReceipts   PurchaseReceipt[]
+  id                Int                     @id @default(autoincrement())
+  uuid              String                  @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                  @map("organization_id")
+  name              String                  @db.VarChar(100)
+  description       String                  @default("") @db.VarChar(250)
+  categoryId        Int?                    @map("category_id")
+  unitId            Int?                    @map("unit_id")
+  image             String?                 @db.VarChar(100)
+  ipn               String?                 @db.VarChar(100)
+  active            Boolean                 @default(true)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById       String?                 @map("created_by_id")
+  version           Int                     @default(0)
+  organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  category          PartCategory?           @relation(fields: [organizationId, categoryId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  unit              Unit?                   @relation(fields: [unitId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy         User?                   @relation("PartCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  tracking          ItemTracking[]
+  stockConsumptions BuildConsumption[]
+  purchaseLines     PurchaseOrderLineItem[]
+  recipeLines       RecipeLine[]
+  buildComponents   BuildComponent[]        @relation("BuildComponentItem")
+  branchStocks      BranchStock[]
+  purchaseReceipts  PurchaseReceipt[]
 
   @@unique([organizationId, id])
   @@index([categoryId, active, id])
   @@index([unitId])
   @@index([ipn])
-  @@index([creationUserId])
+  @@index([createdById])
   @@map("part")
 }
 
@@ -536,45 +455,41 @@ model Part {
 /// alone (sourceRecipeId null) or is a full customization of one company root
 /// pinned at the source version it was copied from.
 model Recipe {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  branchId       Int?         @map("branch_id")
-  sourceRecipeId Int?         @map("source_recipe_id")
+  id                   Int                   @id @default(autoincrement())
+  uuid                 String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String                @map("organization_id")
+  branchId             Int?                  @map("branch_id")
+  sourceRecipeId       Int?                  @map("source_recipe_id")
   /// Company source version copied into this customization. Set exactly when
   /// sourceRecipeId is set; a reset deletes the customized row explicitly.
-  sourceVersion  Int?         @map("source_version")
-  name           String       @db.VarChar(100)
+  sourceVersion        Int?                  @map("source_version")
+  name                 String                @db.VarChar(100)
   /// Exact external product code (for example a POS product code) shared with
   /// sales spreadsheets. Trimmed, nullable, and never parsed as a number, so
   /// leading zeros stay significant. Duplicates are allowed as metadata; a
   /// batch import refuses an ambiguous active match instead of choosing one.
-  code           String?      @db.VarChar(100)
-  description    String       @default("") @db.VarChar(250)
-  active         Boolean      @default(true)
+  code                 String?               @db.VarChar(100)
+  description          String                @default("") @db.VarChar(250)
+  active               Boolean               @default(true)
   /// Marks a recipe that can be sold directly. Independent of `active` and of
   /// a branch activation: a shared recipe can be active and still not sold.
-  /// A sellable recipe always carries a selling price and its currency; nested
-  /// ingredient recipes never have to be sellable or priced.
-  sellable       Boolean      @default(false)
-  /// Nullable selling price per one sold unit in the organization's finance
-  /// currency. Null means the recipe is unpriced; it is never treated as zero.
-  sellingPrice   Decimal?     @db.Decimal(19, 6) @map("selling_price")
-  /// Currency snapshot of `sellingPrice`, captured from the organization
-  /// finance currency. Null while unpriced.
-  priceCurrencyCode String?   @db.VarChar(3) @map("price_currency_code")
-  version        Int          @default(0)
-  createdAt      DateTime     @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt      DateTime     @updatedAt @db.Timestamptz(6) @map("updated_at")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  branch         Branch?      @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  sourceRecipe   Recipe?      @relation("RecipeCustomization", fields: [organizationId, sourceRecipeId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  customizations Recipe[]     @relation("RecipeCustomization")
-  ingredients    RecipeLine[]
-  childIngredients RecipeLine[] @relation("RecipeChildLines")
-  builds         Build[]
+  /// A sellable recipe always carries a price; nested ingredient recipes
+  /// never have to be sellable or priced.
+  sellable             Boolean               @default(false)
+  /// TRY price per sold unit. Null means unpriced, never zero.
+  price                Decimal?              @db.Decimal(19, 6)
+  version              Int                   @default(0)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch               Branch?               @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  sourceRecipe         Recipe?               @relation("RecipeCustomization", fields: [organizationId, sourceRecipeId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  customizations       Recipe[]              @relation("RecipeCustomization")
+  ingredients          RecipeLine[]
+  childIngredients     RecipeLine[]          @relation("RecipeChildLines")
+  builds               Build[]
   salesProductMappings SalesProductMapping[]
-  branchRecipes  BranchRecipe[]
+  branchRecipes        BranchRecipe[]
 
   @@unique([organizationId, id])
   @@unique([branchId, sourceRecipeId])
@@ -629,103 +544,96 @@ model ItemTracking {
   branchId       Int          @map("branch_id")
   itemId         Int?         @map("item_id")
   trackingType   Int          @map("tracking_type")
-  date           DateTime     @default(now()) @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   notes          String?      @db.VarChar(512)
-  userId         String?      @map("user_id")
+  createdById    String?      @map("created_by_id")
   deltas         Json?        @db.JsonB
-  quantityBefore Decimal?     @db.Decimal(20, 5) @map("quantity_before")
-  quantityAfter  Decimal?     @db.Decimal(20, 5) @map("quantity_after")
+  quantityBefore Decimal?     @map("quantity_before") @db.Decimal(20, 5)
+  quantityAfter  Decimal?     @map("quantity_after") @db.Decimal(20, 5)
   /// Unit code snapshot at write time; legacy rows stay NULL (unknown).
-  unitCode       String?      @db.VarChar(20) @map("unit_code")
+  unitCode       String?      @map("unit_code") @db.VarChar(20)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   branch         Branch       @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   item           Part?        @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
-  @@index([organizationId, itemId, date])
-  @@index([organizationId, branchId, itemId, date])
+  @@index([organizationId, itemId, createdAt])
+  @@index([organizationId, branchId, itemId, createdAt])
   @@map("item_tracking")
 }
 
 model PurchaseOrder {
-  id                Int       @id @default(autoincrement())
-  uuid              String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String    @map("organization_id")
-  referenceInt      BigInt    @default(0) @map("reference_int")
-  barcodeData       String    @default("") @db.VarChar(500) @map("barcode_data")
-  barcodeHash       String    @default("") @db.VarChar(128) @map("barcode_hash")
-  description       String    @default("") @db.VarChar(250)
-  link              String    @default("") @db.VarChar(2000)
-  startDate         DateTime? @db.Date @map("start_date")
-  targetDate        DateTime? @db.Date @map("target_date")
-  creationDate      DateTime? @db.Date @map("creation_date")
-  createdById       String?   @map("created_by_id")
-  issueDate         DateTime? @db.Date @map("issue_date")
-  updatedAt         DateTime? @db.Timestamptz(6) @map("updated_at")
-  responsibleId     Int?      @map("responsible_id")
-  totalPrice        Decimal?  @db.Decimal(19, 6) @map("total_price")
-  reference         String    @db.VarChar(64)
-  status            Int       @default(10)
-  supplierId        Int?      @map("supplier_id")
-  supplierReference String    @default("") @db.VarChar(64) @map("supplier_reference")
-  receivedById      String?   @map("received_by_id")
-  completeDate      DateTime? @db.Date @map("complete_date")
-  version           Int       @default(0)
+  id                Int                      @id @default(autoincrement())
+  uuid              String                   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String                   @map("organization_id")
+  referenceInt      BigInt                   @default(0) @map("reference_int")
+  barcodeData       String                   @default("") @map("barcode_data") @db.VarChar(500)
+  barcodeHash       String                   @default("") @map("barcode_hash") @db.VarChar(128)
+  description       String                   @default("") @db.VarChar(250)
+  link              String                   @default("") @db.VarChar(2000)
+  startDate         DateTime?                @map("start_date") @db.Date
+  targetDate        DateTime?                @map("target_date") @db.Date
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById       String?                  @map("created_by_id")
+  issueDate         DateTime?                @map("issue_date") @db.Date
+  updatedAt         DateTime?                @map("updated_at") @db.Timestamptz(6)
+  totalPrice        Decimal?                 @map("total_price") @db.Decimal(19, 6)
+  reference         String                   @db.VarChar(64)
+  status            Int                      @default(10)
+  supplierId        Int?                     @map("supplier_id")
+  supplierReference String                   @default("") @map("supplier_reference") @db.VarChar(64)
+  receivedById      String?                  @map("received_by_id")
+  completeDate      DateTime?                @map("complete_date") @db.Date
+  version           Int                      @default(0)
   /// Null is a company-origin order; a non-null value is the branch that
   /// raised the order. It is never the delivery destination: receipts record
   /// the destination branch per line.
-  branchId          Int?      @map("branch_id")
-  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  branch            Branch?         @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  createdBy         User?           @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  responsible       Owner?          @relation(fields: [organizationId, responsibleId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  supplier          Supplier?        @relation(fields: [supplierId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  receivedBy        User?           @relation("PurchaseOrderReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  branchId          Int?                     @map("branch_id")
+  organization      Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch            Branch?                  @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy         User?                    @relation("PurchaseOrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  supplier          Supplier?                @relation(fields: [supplierId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  receivedBy        User?                    @relation("PurchaseOrderReceivedBy", fields: [receivedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
   lines             PurchaseOrderLineItem[]
   extraLines        PurchaseOrderExtraLine[]
   receipts          PurchaseReceipt[]
-  supplierLedgerEntries SupplierLedgerEntry[]
-  moneyMovements    MoneyMovement[]
+  transactions      Transaction[]
+  reservations      PurchaseReservation[]
+  invoices          Invoice[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, reference])
   @@index([supplierId, status])
   @@index([status, targetDate])
   @@index([createdById])
-  @@index([responsibleId])
   @@index([receivedById])
   @@index([organizationId, branchId, status])
   @@map("purchase_order")
 }
 
 model PurchaseOrderLineItem {
-  id                    Int       @id @default(autoincrement())
-  uuid                  String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId        String    @map("organization_id")
-  quantity              Decimal   @default(1) @db.Decimal(15, 5)
-  discount              Decimal   @default(0) @db.Decimal(5, 2)
-  line                  String    @default("") @db.VarChar(20)
-  lineInt               Int       @default(0) @map("line_int")
-  reference             String    @default("") @db.VarChar(100)
-  notes                 String    @default("") @db.VarChar(500)
-  link                  String    @default("") @db.VarChar(2000)
-  targetDate            DateTime? @db.Date @map("target_date")
-  orderId               Int       @map("order_id")
-  itemId                Int?      @map("item_id")
-  received              Decimal   @default(0) @db.Decimal(15, 5)
-  purchasePrice         Decimal?  @db.Decimal(19, 6) @map("purchase_price")
-  packQuantityNative    Decimal?  @default(1) @db.Decimal(20, 10) @map("pack_quantity_native")
+  id                 Int               @id @default(autoincrement())
+  uuid               String            @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String            @map("organization_id")
+  quantity           Decimal           @default(1) @db.Decimal(15, 5)
+  discount           Decimal           @default(0) @db.Decimal(5, 2)
+  line               String            @default("") @db.VarChar(20)
+  lineInt            Int               @default(0) @map("line_int")
+  reference          String            @default("") @db.VarChar(100)
+  notes              String            @default("") @db.VarChar(500)
+  link               String            @default("") @db.VarChar(2000)
+  targetDate         DateTime?         @map("target_date") @db.Date
+  orderId            Int               @map("order_id")
+  itemId             Int?              @map("item_id")
+  received           Decimal           @default(0) @db.Decimal(15, 5)
+  purchasePrice      Decimal?          @map("purchase_price") @db.Decimal(19, 6)
+  packQuantityNative Decimal?          @default(1) @map("pack_quantity_native") @db.Decimal(20, 10)
   /// Unit code snapshot at line creation; legacy rows stay NULL (unknown).
-  unitCode              String?   @db.VarChar(20) @map("unit_code")
-  /// ISO 4217 snapshot of `purchasePrice`, taken from the fixed system
-  /// currency when the line is written. Legacy rows keep the code copied from
-  /// the old order header, including a retired code; a header with no code
-  /// copies NULL (unknown). Stored values are never relabelled.
-  currencyCode          String?   @db.VarChar(3) @map("currency_code")
-  organization          Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  order                 PurchaseOrder  @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  item                  Part?          @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  receipts              PurchaseReceipt[]
+  unitCode           String?           @map("unit_code") @db.VarChar(20)
+  organization       Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  order              PurchaseOrder     @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  item               Part?             @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  receipts           PurchaseReceipt[]
 
   @@unique([organizationId, id])
   @@index([itemId])
@@ -734,26 +642,21 @@ model PurchaseOrderLineItem {
 }
 
 model PurchaseOrderExtraLine {
-  id             Int       @id @default(autoincrement())
-  uuid           String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id")
-  quantity       Decimal   @default(1) @db.Decimal(15, 5)
-  discount       Decimal   @default(0) @db.Decimal(5, 2)
-  line           String    @default("") @db.VarChar(20)
-  lineInt        Int       @default(0) @map("line_int")
-  reference      String    @default("") @db.VarChar(100)
-  notes          String    @default("") @db.VarChar(500)
-  link           String    @default("") @db.VarChar(2000)
-  targetDate     DateTime? @db.Date @map("target_date")
-  description    String    @default("") @db.VarChar(250)
-  context        Json?     @db.JsonB
-  price          Decimal?  @db.Decimal(19, 6)
-  /// ISO 4217 snapshot of `price`, taken from the fixed system currency when
-  /// the extra line is written. Legacy rows keep the code copied from the old
-  /// order header, including a retired code; a header with no code copies NULL
-  /// (unknown). Stored values are never relabelled.
-  currencyCode   String?   @db.VarChar(3) @map("currency_code")
-  orderId        Int       @map("order_id")
+  id             Int           @id @default(autoincrement())
+  uuid           String        @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id")
+  quantity       Decimal       @default(1) @db.Decimal(15, 5)
+  discount       Decimal       @default(0) @db.Decimal(5, 2)
+  line           String        @default("") @db.VarChar(20)
+  lineInt        Int           @default(0) @map("line_int")
+  reference      String        @default("") @db.VarChar(100)
+  notes          String        @default("") @db.VarChar(500)
+  link           String        @default("") @db.VarChar(2000)
+  targetDate     DateTime?     @map("target_date") @db.Date
+  description    String        @default("") @db.VarChar(250)
+  context        Json?         @db.JsonB
+  price          Decimal?      @db.Decimal(19, 6)
+  orderId        Int           @map("order_id")
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   order          PurchaseOrder @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -764,57 +667,48 @@ model PurchaseOrderExtraLine {
 
 /// One immutable delivery event: an exact purchase line quantity received into
 /// one branch. `quantity` is in order units and `stockQuantity` in the branch
-/// stock unit. Corrections insert one compensating negative row through
-/// `reversalOfId`; the original row is preserved and rows are never updated or
-/// deleted. Historic aggregate receipts were migrated as `legacyBaseline` rows
-/// with unknown per-event stock quantity, price, actor and time, because only
-/// the line's aggregate received quantity survived.
+/// stock unit. Historic aggregates without event details are marked `legacyBaseline`.
 model PurchaseReceipt {
-  id                 Int       @id @default(autoincrement())
-  uuid               String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId     String    @map("organization_id")
-  orderId            Int       @map("order_id")
-  lineId             Int       @map("line_id")
-  branchId           Int       @map("branch_id")
-  itemId             Int?      @map("item_id")
+  id                 Int                   @id @default(autoincrement())
+  uuid               String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String                @map("organization_id")
+  orderId            Int                   @map("order_id")
+  lineId             Int                   @map("line_id")
+  branchId           Int                   @map("branch_id")
+  itemId             Int?                  @map("item_id")
   /// Immutable item identity snapshot; survives item deletion.
-  itemUuid           String?   @db.Uuid @map("item_uuid")
-  quantity           Decimal   @db.Decimal(15, 5)
+  itemUuid           String?               @map("item_uuid") @db.Uuid
+  quantity           Decimal               @db.Decimal(15, 5)
   /// Branch stock quantity the event added. Null only on a legacy baseline.
-  stockQuantity      Decimal?  @db.Decimal(20, 5) @map("stock_quantity")
-  unitCode           String?   @db.VarChar(20) @map("unit_code")
-  packQuantityNative Decimal?  @db.Decimal(20, 10) @map("pack_quantity_native")
-  purchasePrice      Decimal?  @db.Decimal(19, 6) @map("purchase_price")
+  stockQuantity      Decimal?              @map("stock_quantity") @db.Decimal(20, 5)
+  unitCode           String?               @map("unit_code") @db.VarChar(20)
+  packQuantityNative Decimal?              @map("pack_quantity_native") @db.Decimal(20, 10)
+  purchasePrice      Decimal?              @map("purchase_price") @db.Decimal(19, 6)
   /// Line discount percentage snapshot. Required on a real receipt so the net
   /// acquisition amount stays exact even after the live line changes; null on
   /// a legacy baseline whose per-event discount is unknown.
-  discount           Decimal?  @db.Decimal(5, 2)
-  currencyCode       String?   @db.VarChar(3) @map("currency_code")
-  notes              String?   @db.VarChar(512)
-  userId             String?   @map("user_id")
+  discount           Decimal?              @db.Decimal(5, 2)
+  notes              String?               @db.VarChar(512)
+  createdById        String?               @map("created_by_id")
   /// Event time. Null only on a legacy baseline whose time is unknown.
-  occurredAt         DateTime? @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  occurredAt         DateTime?             @default(now()) @map("occurred_at") @db.Timestamptz(6)
   /// Client replay key, unique per receipt line. Null on legacy baselines.
-  requestKey         String?   @map("request_key") @db.VarChar(100)
-  legacyBaseline     Boolean   @default(false) @map("legacy_baseline")
-  /// Set on the single compensating event that reverses this receipt.
-  reversalOfId       Int?      @unique @map("reversal_of_id")
-  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  order              PurchaseOrder @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  requestKey         String?               @map("request_key") @db.VarChar(100)
+  legacyBaseline     Boolean               @default(false) @map("legacy_baseline")
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  order              PurchaseOrder         @relation(fields: [organizationId, orderId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   line               PurchaseOrderLineItem @relation(fields: [organizationId, lineId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  branch             Branch        @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  item               Part?         @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  user               User?         @relation("PurchaseReceiptCreatedBy", fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  reversalOf         PurchaseReceipt? @relation("PurchaseReceiptReversal", fields: [reversalOfId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  reversal           PurchaseReceipt? @relation("PurchaseReceiptReversal")
+  branch             Branch                @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  item               Part?                 @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  createdBy          User?                 @relation("PurchaseReceiptCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([organizationId, requestKey, lineId])
   @@index([organizationId, orderId, id])
   @@index([organizationId, orderId, branchId])
   @@index([lineId])
   @@index([itemId])
-  @@index([userId])
+  @@index([createdById])
   @@map("purchase_receipt")
 }
 
@@ -823,52 +717,51 @@ model PurchaseReceipt {
 /// identity after a live item is deleted; the quantity transitions are the
 /// values recorded at the time of the sale.
 model Build {
-  id                 Int       @id @default(autoincrement())
-  uuid               String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId     String    @map("organization_id")
-  branchId           Int       @map("branch_id")
-  reference          String    @db.VarChar(64)
-  referenceInt       BigInt    @default(0) @map("reference_int")
-  requestKey         String    @db.VarChar(100) @map("request_key")
-  requestedRecipeId  Int       @map("requested_recipe_id")
-  requestedRecipeUuid String   @db.Uuid @map("requested_recipe_uuid")
-  recipeId           Int?      @map("recipe_id")
-  recipeName         String    @db.VarChar(100) @map("recipe_name")
-  recipeVersion      Int       @map("recipe_version")
+  id                   Int                @id @default(autoincrement())
+  uuid                 String             @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String             @map("organization_id")
+  branchId             Int                @map("branch_id")
+  reference            String             @db.VarChar(64)
+  referenceInt         BigInt             @default(0) @map("reference_int")
+  requestKey           String             @map("request_key") @db.VarChar(100)
+  requestedRecipeId    Int                @map("requested_recipe_id")
+  requestedRecipeUuid  String             @map("requested_recipe_uuid") @db.Uuid
+  recipeId             Int?               @map("recipe_id")
+  recipeName           String             @map("recipe_name") @db.VarChar(100)
+  recipeVersion        Int                @map("recipe_version")
   /// Immutable UUID of the recipe definition whose graph and price were
   /// frozen: the company root UUID when uncustomized, or the branch-local
   /// customization UUID. Null on historical sales recorded before provenance
   /// existed.
-  recipeDefinitionUuid String? @db.Uuid @map("recipe_definition_uuid")
+  recipeDefinitionUuid String?            @map("recipe_definition_uuid") @db.Uuid
   /// Company root version that a branch customization was pinned at. Null when
   /// the sale used the company template or a branch-local recipe directly.
-  recipeSourceVersion Int?     @map("recipe_source_version")
-  quantity           Int
-  ingredientCount    Int       @map("component_count")
+  recipeSourceVersion  Int?               @map("recipe_source_version")
+  quantity             Int
+  ingredientCount      Int                @map("component_count")
   /// Immutable money snapshot of the sold recipe price at recording time.
   /// Null on historical sales whose monetary value is unknown.
-  unitPrice          Decimal?  @map("unit_price") @db.Decimal(19, 6)
-  totalPrice         Decimal?  @map("total_price") @db.Decimal(19, 6)
-  currencyCode       String?   @db.VarChar(3) @map("currency_code")
-  batchId            Int?      @map("batch_id")
-  channelId          Int?      @map("channel_id")
-  businessDate       DateTime? @map("business_date") @db.Date
-  sourceSheet        String?   @map("source_sheet") @db.VarChar(200)
-  sourceRow          Int?      @map("source_row")
-  sourceChannelText  String?   @map("source_channel_text") @db.VarChar(200)
-  sourceProductText  String?   @map("source_product_text") @db.VarChar(200)
-  createdAt          DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
-  createdById        String?   @map("created_by_id")
-  createdByName      String    @db.Text @map("created_by_name")
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  branch             Branch       @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  recipe             Recipe?      @relation(fields: [recipeId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  createdBy          User?        @relation("BuildCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  batch              SalesBatch?  @relation(fields: [organizationId, batchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  channel            SalesChannel? @relation(fields: [organizationId, channelId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  components         BuildComponent[]
-  consumptions       BuildConsumption[]
-  receipts           MoneyMovement[]
+  unitPrice            Decimal?           @map("unit_price") @db.Decimal(19, 6)
+  totalPrice           Decimal?           @map("total_price") @db.Decimal(19, 6)
+  batchId              Int?               @map("batch_id")
+  channelId            Int?               @map("channel_id")
+  businessDate         DateTime?          @map("business_date") @db.Date
+  sourceSheet          String?            @map("source_sheet") @db.VarChar(200)
+  sourceRow            Int?               @map("source_row")
+  sourceChannelText    String?            @map("source_channel_text") @db.VarChar(200)
+  sourceProductText    String?            @map("source_product_text") @db.VarChar(200)
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById          String?            @map("created_by_id")
+  createdByName        String             @map("created_by_name") @db.Text
+  organization         Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch               Branch             @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  recipe               Recipe?            @relation(fields: [recipeId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  createdBy            User?              @relation("BuildCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  batch                SalesBatch?        @relation(fields: [organizationId, batchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  channel              SalesChannel?      @relation(fields: [organizationId, channelId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  components           BuildComponent[]
+  consumptions         BuildConsumption[]
+  transactions         Transaction[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, reference])
@@ -884,28 +777,28 @@ model Build {
 
 /// One ingredient line frozen into a completed sale.
 model BuildComponent {
-  id               Int      @id @default(autoincrement())
-  uuid             String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String   @map("organization_id")
-  buildId          Int      @map("build_id")
-  recipeLineRef    Int      @map("recipe_line_ref")
-  componentRef     Int      @map("component_ref")
-  recipeLineUuidRef String  @db.Uuid @map("recipe_line_uuid_ref")
-  componentUuidRef String   @db.Uuid @map("component_uuid_ref")
-  recipeLineId     Int?     @map("recipe_line_id")
-  componentId      Int?     @map("component_id")
-  componentName    String   @db.VarChar(100) @map("component_name")
-  componentIpn     String?  @db.VarChar(100) @map("component_ipn")
-  componentUnits   String   @default("") @db.VarChar(20) @map("component_units")
-  recipeQuantity   Decimal  @db.Decimal(15, 5) @map("recipe_quantity")
-  requiredQuantity Decimal  @db.Decimal(15, 5) @map("required_quantity")
-  consumedQuantity Decimal  @db.Decimal(15, 5) @map("consumed_quantity")
-  note             String   @default("") @db.VarChar(500)
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  build            Build    @relation(fields: [organizationId, buildId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  recipeLine       RecipeLine? @relation("BuildComponentRecipeLine", fields: [recipeLineId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  component        Part?    @relation("BuildComponentItem", fields: [componentId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  consumptions     BuildConsumption[]
+  id                Int                @id @default(autoincrement())
+  uuid              String             @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String             @map("organization_id")
+  buildId           Int                @map("build_id")
+  recipeLineRef     Int                @map("recipe_line_ref")
+  componentRef      Int                @map("component_ref")
+  recipeLineUuidRef String             @map("recipe_line_uuid_ref") @db.Uuid
+  componentUuidRef  String             @map("component_uuid_ref") @db.Uuid
+  recipeLineId      Int?               @map("recipe_line_id")
+  componentId       Int?               @map("component_id")
+  componentName     String             @map("component_name") @db.VarChar(100)
+  componentIpn      String?            @map("component_ipn") @db.VarChar(100)
+  componentUnits    String             @default("") @map("component_units") @db.VarChar(20)
+  recipeQuantity    Decimal            @map("recipe_quantity") @db.Decimal(15, 5)
+  requiredQuantity  Decimal            @map("required_quantity") @db.Decimal(15, 5)
+  consumedQuantity  Decimal            @map("consumed_quantity") @db.Decimal(15, 5)
+  note              String             @default("") @db.VarChar(500)
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  build             Build              @relation(fields: [organizationId, buildId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  recipeLine        RecipeLine?        @relation("BuildComponentRecipeLine", fields: [recipeLineId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  component         Part?              @relation("BuildComponentItem", fields: [componentId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  consumptions      BuildConsumption[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, buildId, id])
@@ -919,25 +812,25 @@ model BuildComponent {
 /// null after deletion; the quantity transition columns keep the historical
 /// fact intact.
 model BuildConsumption {
-  id                Int      @id @default(autoincrement())
-  uuid              String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String   @map("organization_id")
-  buildId           Int      @map("build_id")
-  buildComponentId  Int      @map("build_component_id")
-  itemRef           Int      @map("item_ref")
-  itemUuidRef       String   @db.Uuid @map("item_uuid_ref")
-  itemId            Int?     @map("item_id")
-  quantity          Decimal  @db.Decimal(20, 5)
-  quantityBefore    Decimal  @db.Decimal(20, 5) @map("quantity_before")
-  quantityAfter     Decimal  @db.Decimal(20, 5) @map("quantity_after")
-  createdAt         DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  createdById       String?  @map("created_by_id")
-  createdByName     String   @db.Text @map("created_by_name")
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  build             Build    @relation(fields: [organizationId, buildId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  buildComponent    BuildComponent @relation(fields: [organizationId, buildComponentId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
-  item              Part?    @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  createdBy         User?    @relation("BuildConsumptionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  id               Int            @id @default(autoincrement())
+  uuid             String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String         @map("organization_id")
+  buildId          Int            @map("build_id")
+  buildComponentId Int            @map("build_component_id")
+  itemRef          Int            @map("item_ref")
+  itemUuidRef      String         @map("item_uuid_ref") @db.Uuid
+  itemId           Int?           @map("item_id")
+  quantity         Decimal        @db.Decimal(20, 5)
+  quantityBefore   Decimal        @map("quantity_before") @db.Decimal(20, 5)
+  quantityAfter    Decimal        @map("quantity_after") @db.Decimal(20, 5)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById      String?        @map("created_by_id")
+  createdByName    String         @map("created_by_name") @db.Text
+  organization     Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  build            Build          @relation(fields: [organizationId, buildId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  buildComponent   BuildComponent @relation(fields: [organizationId, buildComponentId], references: [organizationId, id], onDelete: NoAction, onUpdate: NoAction)
+  item             Part?          @relation(fields: [itemId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  createdBy        User?          @relation("BuildConsumptionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([organizationId, id])
   @@index([buildId])
@@ -950,14 +843,14 @@ model BuildConsumption {
 /// Reusable organization sales channel selected manually or resolved from a
 /// batch's explicit source-value mapping. Never deleted while referenced.
 model SalesChannel {
-  id             Int      @id @default(autoincrement())
-  uuid           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id")
-  name           String   @db.VarChar(100)
-  active         Boolean  @default(true)
-  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt      DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id             Int                   @id @default(autoincrement())
+  uuid           String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                @map("organization_id")
+  name           String                @db.VarChar(100)
+  active         Boolean               @default(true)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization   Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   batchChannels  SalesBatchChannel[]
   mappings       SalesChannelMapping[]
   builds         Build[]
@@ -972,13 +865,13 @@ model SalesChannel {
 /// channel. It is written only by an explicit draft mapping and is reused for
 /// later uploads; no fuzzy or automatic resolution happens.
 model SalesChannelMapping {
-  id             Int      @id @default(autoincrement())
-  uuid           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id")
-  sourceValue    String   @map("source_value") @db.VarChar(200)
-  channelId      Int      @map("channel_id")
-  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt      DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+  id             Int          @id @default(autoincrement())
+  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id")
+  sourceValue    String       @map("source_value") @db.VarChar(200)
+  channelId      Int          @map("channel_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   channel        SalesChannel @relation(fields: [organizationId, channelId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
 
@@ -991,36 +884,36 @@ model SalesChannelMapping {
 /// One uploaded sales workbook. There is deliberately no content/date/channel
 /// uniqueness: uploading the same file twice creates independent batches.
 model SalesBatch {
-  id                Int       @id @default(autoincrement())
-  uuid              String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId    String    @map("organization_id")
-  branchId          Int       @map("branch_id")
-  reference         String    @db.VarChar(64)
-  referenceInt      BigInt    @default(0) @map("reference_int")
-  businessDate      DateTime  @map("business_date") @db.Date
+  id                Int                 @id @default(autoincrement())
+  uuid              String              @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String              @map("organization_id")
+  branchId          Int                 @map("branch_id")
+  reference         String              @db.VarChar(64)
+  referenceInt      BigInt              @default(0) @map("reference_int")
+  businessDate      DateTime            @map("business_date") @db.Date
   /// 10 draft, 20 processed.
-  status            Int       @default(10)
-  sourceFileName    String    @map("source_file_name") @db.VarChar(255)
-  sourceFile        String    @map("source_file") @db.VarChar(100)
-  sourceFileSize    Int       @map("source_file_size")
-  sheetNames        String[]  @default([]) @map("sheet_names")
-  sheetName         String?   @map("sheet_name") @db.VarChar(200)
-  headerRow         Int?      @map("header_row")
-  channelColumn     String?   @map("channel_column") @db.VarChar(3)
-  productColumn     String?   @map("product_column") @db.VarChar(3)
-  quantityColumn    String?   @map("quantity_column") @db.VarChar(3)
-  productCodeColumn String?   @map("product_code_column") @db.VarChar(3)
-  excludedRows      Int[]     @default([]) @map("excluded_rows")
-  rowCount          Int       @default(0) @map("row_count")
-  quantityTotal     Int       @default(0) @map("quantity_total")
-  channelCount      Int       @default(0) @map("channel_count")
-  processedAt       DateTime? @map("processed_at") @db.Timestamptz(6)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
-  createdById       String?   @map("created_by_id")
-  createdByName     String    @db.Text @map("created_by_name")
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  branch            Branch       @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  createdBy         User?        @relation("SalesBatchCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  status            Int                 @default(10)
+  sourceFileName    String              @map("source_file_name") @db.VarChar(255)
+  sourceFile        String              @map("source_file") @db.VarChar(100)
+  sourceFileSize    Int                 @map("source_file_size")
+  sheetNames        String[]            @default([]) @map("sheet_names")
+  sheetName         String?             @map("sheet_name") @db.VarChar(200)
+  headerRow         Int?                @map("header_row")
+  channelColumn     String?             @map("channel_column") @db.VarChar(3)
+  productColumn     String?             @map("product_column") @db.VarChar(3)
+  quantityColumn    String?             @map("quantity_column") @db.VarChar(3)
+  productCodeColumn String?             @map("product_code_column") @db.VarChar(3)
+  excludedRows      Int[]               @default([]) @map("excluded_rows")
+  rowCount          Int                 @default(0) @map("row_count")
+  quantityTotal     Int                 @default(0) @map("quantity_total")
+  channelCount      Int                 @default(0) @map("channel_count")
+  processedAt       DateTime?           @map("processed_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById       String?             @map("created_by_id")
+  createdByName     String              @map("created_by_name") @db.Text
+  organization      Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch            Branch              @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy         User?               @relation("SalesBatchCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
   channels          SalesBatchChannel[]
   builds            Build[]
   zReports          PosDeviceZReport[]
@@ -1036,16 +929,16 @@ model SalesBatch {
 /// Explicit draft mapping from one exact source channel cell value to an
 /// organization channel. No fuzzy or automatic channel creation.
 model SalesBatchChannel {
-  id             Int      @id @default(autoincrement())
-  uuid           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id")
-  batchId        Int      @map("batch_id")
-  sourceValue    String   @map("source_value") @db.VarChar(200)
+  id             Int           @id @default(autoincrement())
+  uuid           String        @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String        @map("organization_id")
+  batchId        Int           @map("batch_id")
+  sourceValue    String        @map("source_value") @db.VarChar(200)
   /// NULL is a deliberate batch-local "unmapped" override. It stops the
   /// reusable organization mapping from silently re-resolving this value.
-  channelId      Int?     @map("channel_id")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  batch          SalesBatch   @relation(fields: [organizationId, batchId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
+  channelId      Int?          @map("channel_id")
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  batch          SalesBatch    @relation(fields: [organizationId, batchId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
   channel        SalesChannel? @relation(fields: [organizationId, channelId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
 
   @@unique([organizationId, id])
@@ -1062,17 +955,17 @@ model SalesBatchChannel {
 /// "code:<value>" rows stay untouched but are ignored, and a new manual code
 /// mapping is rejected.
 model SalesProductMapping {
-  id             Int      @id @default(autoincrement())
-  uuid           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id")
-  branchId       Int      @map("branch_id")
-  productKey     String   @map("product_key") @db.VarChar(250)
-  productLabel   String   @map("product_label") @db.VarChar(200)
-  sourceCode     String?  @map("source_code") @db.VarChar(100)
-  sourceText     String?  @map("source_text") @db.VarChar(200)
-  recipeId       Int      @map("recipe_id")
-  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt      DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+  id             Int          @id @default(autoincrement())
+  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id")
+  branchId       Int          @map("branch_id")
+  productKey     String       @map("product_key") @db.VarChar(250)
+  productLabel   String       @map("product_label") @db.VarChar(200)
+  sourceCode     String?      @map("source_code") @db.VarChar(100)
+  sourceText     String?      @map("source_text") @db.VarChar(200)
+  recipeId       Int          @map("recipe_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   branch         Branch       @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   recipe         Recipe       @relation(fields: [recipeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1089,19 +982,19 @@ model SalesProductMapping {
 /// of deleted so historical Z reports keep their device link, and the owning
 /// branch is fixed once the device has reports.
 model PosDevice {
-  id             Int      @id @default(autoincrement())
-  uuid           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id")
-  branchId       Int      @map("branch_id")
-  name           String   @db.VarChar(100)
-  bankName       String   @map("bank_name") @db.VarChar(100)
-  terminalId     String   @map("terminal_id") @db.VarChar(100)
-  active         Boolean  @default(true)
-  version        Int      @default(0)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  branch         Branch       @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  id             Int                @id @default(autoincrement())
+  uuid           String             @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String             @map("organization_id")
+  branchId       Int                @map("branch_id")
+  name           String             @db.VarChar(100)
+  bankName       String             @map("bank_name") @db.VarChar(100)
+  terminalId     String             @map("terminal_id") @db.VarChar(100)
+  active         Boolean            @default(true)
+  version        Int                @default(0)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch         Branch             @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   zReports       PosDeviceZReport[]
 
   @@unique([organizationId, id])
@@ -1110,27 +1003,23 @@ model PosDevice {
   @@map("pos_device")
 }
 
-/// One bank POS end-of-day (Z) report. It is reconciliation evidence only: it
-/// may cover part of exactly one processed sales batch, never links individual
-/// sales, and writes no finance row. `currencyCode` is the creation-time
-/// system currency snapshot and is never rewritten, so an edit keeps it even
-/// after the system default changes.
+/// One bank POS end-of-day (Z) report. It is reconciliation evidence only:
+/// it may cover part of one processed sales batch and writes no finance row.
 model PosDeviceZReport {
-  id             Int      @id @default(autoincrement())
-  uuid           String   @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String   @map("organization_id")
-  posDeviceId    Int      @map("pos_device_id")
+  id             Int          @id @default(autoincrement())
+  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id")
+  posDeviceId    Int          @map("pos_device_id")
   /// Nullable because an unmatched report is allowed; at most one batch.
-  salesBatchId   Int?     @map("sales_batch_id")
-  reportNumber   String   @map("report_number") @db.VarChar(100)
-  businessDate   DateTime @map("business_date") @db.Date
-  closedAt       DateTime @map("closed_at") @db.Timestamptz(6)
-  totalAmount    Decimal  @map("total_amount") @db.Decimal(19, 6)
-  currencyCode   String   @map("currency_code") @db.VarChar(3)
-  note           String   @db.VarChar(500)
-  version        Int      @default(0)
-  createdAt      DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
-  updatedAt      DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+  salesBatchId   Int?         @map("sales_batch_id")
+  reportNumber   String       @map("report_number") @db.VarChar(100)
+  businessDate   DateTime     @map("business_date") @db.Date
+  closedAt       DateTime     @map("closed_at") @db.Timestamptz(6)
+  totalAmount    Decimal      @map("total_amount") @db.Decimal(19, 6)
+  note           String       @db.VarChar(500)
+  version        Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   posDevice      PosDevice    @relation(fields: [organizationId, posDeviceId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   salesBatch     SalesBatch?  @relation(fields: [organizationId, salesBatchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
@@ -1140,145 +1029,6 @@ model PosDeviceZReport {
   @@index([organizationId, posDeviceId, id])
   @@index([organizationId, salesBatchId])
   @@map("pos_device_z_report")
-}
-
-/// Dormant common helper. Organization delete is restricted while rows exist.
-model Tag {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  name           String       @db.VarChar(100)
-  slug           String       @db.VarChar(100)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  items          TaggedItem[]
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, name], map: "tag_name_key")
-  @@unique([organizationId, slug], map: "tag_slug_key")
-  @@map("tag")
-}
-
-model TaggedItem {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  tagId          Int          @map("tag_id")
-  contentTypeId  Int          @map("content_type_id")
-  objectId       Int          @map("object_id")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  tag            Tag          @relation(fields: [organizationId, tagId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  contentType    ModelType    @relation(fields: [contentTypeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@unique([contentTypeId, objectId, tagId])
-  @@index([tagId])
-  @@index([objectId])
-  @@map("tagged_item")
-}
-
-model SelectionList {
-  id             Int                  @id @default(autoincrement())
-  uuid           String               @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String               @map("organization_id")
-  name           String               @db.VarChar(100)
-  description    String               @default("") @db.VarChar(250)
-  locked         Boolean              @default(false)
-  active         Boolean              @default(true)
-  sourceString   String               @default("") @db.VarChar(1000) @map("source_string")
-  defaultId      Int?                 @map("default_id")
-  created        DateTime             @default(now()) @db.Timestamptz(6)
-  lastUpdated    DateTime             @default(now()) @db.Timestamptz(6) @map("last_updated")
-  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  defaultEntry   SelectionListEntry?  @relation("SelectionListDefault", fields: [defaultId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  entries        SelectionListEntry[] @relation("SelectionListEntries")
-
-  @@unique([organizationId, id])
-  @@unique([organizationId, name], map: "selection_list_name_key")
-  @@index([defaultId])
-  @@map("selection_list")
-}
-
-model SelectionListEntry {
-  id             Int            @id @default(autoincrement())
-  uuid           String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String         @map("organization_id")
-  listId         Int?           @map("list_id")
-  value          String         @db.VarChar(255)
-  label          String         @db.VarChar(255)
-  description    String         @default("") @db.VarChar(250)
-  active         Boolean        @default(true)
-  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  list           SelectionList? @relation("SelectionListEntries", fields: [organizationId, listId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-  defaultFor     SelectionList[] @relation("SelectionListDefault")
-
-  @@unique([organizationId, id])
-  @@unique([listId, value])
-  @@map("selection_list_entry")
-}
-
-model Note {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  updated        DateTime?    @db.Timestamptz(6)
-  updatedById    String?      @map("updated_by_id")
-  template       Boolean      @default(false)
-  modelTypeId    Int?         @map("model_type_id")
-  modelId        Int?         @map("model_id")
-  primary        Boolean      @default(false)
-  title          String       @db.VarChar(100)
-  description    String       @default("") @db.VarChar(250)
-  content        String       @default("") @db.Text
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  updatedBy      User?        @relation("NoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  modelType      ModelType?   @relation(fields: [modelTypeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  images         NotesImage[]
-
-  @@unique([organizationId, id])
-  @@index([modelTypeId, modelId])
-  @@index([updatedById])
-  @@map("note")
-}
-
-model NotesImage {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  image          String       @db.VarChar(100)
-  userId         String?      @map("user_id")
-  date           DateTime     @default(now()) @db.Timestamptz(6)
-  noteId         Int          @map("note_id")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  note           Note         @relation(fields: [organizationId, noteId], references: [organizationId, id], onDelete: Cascade, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@index([userId])
-  @@index([noteId])
-  @@map("notes_image")
-}
-
-model Attachment {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  modelType      String       @map("model_type") @db.VarChar(100)
-  modelId        Int          @map("model_id")
-  attachment     String?      @db.VarChar(100)
-  thumbnail      String?      @db.VarChar(100)
-  link           String?      @db.VarChar(2000)
-  comment        String       @default("") @db.VarChar(250)
-  uploadUserId   String?      @map("upload_user_id")
-  uploadDate     DateTime?    @default(now()) @db.Date @map("upload_date")
-  isImage        Boolean      @default(false) @map("is_image")
-  fileSize       Int          @default(0) @map("file_size")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  uploadUser     User?        @relation("AttachmentUploadUser", fields: [uploadUserId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@index([modelType, modelId])
-  @@index([uploadUserId])
-  @@map("attachment")
 }
 
 /// One stored binary object. The row is the complete index of what lives on
@@ -1301,7 +1051,7 @@ model MediaFile {
   purpose         String        @db.VarChar(32)
   status          Int           @default(10)
   organizationId  String?       @map("organization_id")
-  uploaderId      String?       @map("uploader_id")
+  createdById     String?       @map("uploader_id")
   /// Exact binding written on claim, for example `/media/<uuid>` for the
   /// organization logo.
   reference       String?       @db.VarChar(160)
@@ -1313,190 +1063,365 @@ model MediaFile {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  uploader        User?         @relation("MediaFileUploader", fields: [uploaderId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  createdBy       User?         @relation("MediaFileCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  invoice         Invoice?
 
+  @@unique([organizationId, id])
+  @@unique([organizationId, purpose, reference])
   @@index([status, expiresAt])
   @@index([status, deleteStartedAt])
   @@index([organizationId, status])
-  @@index([uploaderId, status])
-  @@unique([organizationId, purpose, reference])
+  @@index([createdById, status])
   @@map("media_file")
 }
 
-model NotificationEntry {
-  id             Int       @id @default(autoincrement())
-  uuid           String    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id")
-  updated        DateTime? @default(now()) @db.Timestamptz(6)
-  key            String    @db.VarChar(250)
-  uid            String    @db.VarChar(255)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+/// Global identity shared by supplier links and current-account ledgers.
+/// A contact belongs to no organization and is never deleted: deactivation
+/// preserves every historical financial reference. `kind` is null only for
+/// contacts migrated from supplier history whose legal kind was never recorded;
+/// no endpoint can set it back to null.
+model Contact {
+  id             Int         @id @default(autoincrement())
+  uuid           String      @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind           String?     @db.VarChar(20)
+  displayName    String      @map("display_name") @db.VarChar(200)
+  legalName      String      @default("") @map("legal_name") @db.VarChar(200)
+  taxId          String      @default("") @map("tax_id") @db.VarChar(50)
+  phone          String      @default("") @db.VarChar(50)
+  email          String      @default("") @db.VarChar(254)
+  active         Boolean     @default(true)
+  version        Int         @default(0)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  suppliers      Supplier[]  @relation("SupplierContact")
+  currentLedgers Ledger[]    @relation("LedgerOwnerContact")
+  personnel      Personnel[]
 
-  @@unique([organizationId, id])
-  @@unique([organizationId, key, uid], map: "notification_entry_key_uid_key")
-  @@map("notification_entry")
+  @@map("contact")
 }
 
-model NotificationMessage {
-  id                  Int          @id @default(autoincrement())
-  uuid                String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId      String       @map("organization_id")
-  targetContentTypeId Int          @map("target_content_type_id")
-  targetObjectId      String       @map("target_object_id") @db.VarChar(255)
-  sourceContentTypeId Int?         @map("source_content_type_id")
-  sourceObjectId      String?      @map("source_object_id") @db.VarChar(255)
-  userId              String?      @map("user_id")
-  category            String       @db.VarChar(250)
-  name                String       @db.VarChar(250)
-  message             String?      @db.VarChar(250)
-  link                String?      @db.VarChar(500)
-  creation            DateTime     @default(now()) @db.Timestamptz(6)
-  read                Boolean      @default(false)
-  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  targetContentType   ModelType    @relation("NotificationTargetType", fields: [targetContentTypeId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  sourceContentType   ModelType?   @relation("NotificationSourceType", fields: [sourceContentTypeId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  user                User?        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+/// One account of the double-entry ledger. Ownership is exactly one of a
+/// global contact (current account), a company or a branch (that resolves its
+/// company); cash/bank accounts are private to one company while a contact
+/// current account may be shared with several companies through the implicit
+/// organization relation. All amounts are denominated in TRY.
+/// Kinds: current, cash, bank, legacy plus internal income, expense, purchase,
+/// deposit_paid (asset) and deposit_held (liability) accounts that are the
+/// counterpart of money entering or leaving cash or of an invoice's refundable
+/// deposit offset. A ledger is deactivated instead of deleted.
+model Ledger {
+  id                  Int            @id @default(autoincrement())
+  uuid                String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String         @db.VarChar(100)
+  kind                String         @db.VarChar(20)
+  active              Boolean        @default(true)
+  version             Int            @default(0)
+  ownerContactId      Int?           @map("owner_contact_id")
+  ownerOrganizationId String?        @map("owner_organization_id")
+  ownerBranchId       Int?           @map("owner_branch_id")
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ownerContact        Contact?       @relation("LedgerOwnerContact", fields: [ownerContactId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  ownerOrganization   Organization?  @relation("LedgerOwnerOrganization", fields: [ownerOrganizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  ownerBranch         Branch?        @relation("LedgerOwnerBranch", fields: [ownerBranchId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  organizations       Organization[] @relation("LedgerOrganizations")
+  suppliers           Supplier[]     @relation("SupplierCurrentLedger")
+  debitTransactions   Transaction[]  @relation("TransactionDebitLedger")
+  creditTransactions  Transaction[]  @relation("TransactionCreditLedger")
+  personnel           Personnel[]
 
-  @@unique([organizationId, id])
-  @@index([userId, read, creation])
-  @@index([sourceContentTypeId])
-  @@index([targetContentTypeId])
-  @@map("notification_message")
+  @@index([ownerOrganizationId, kind])
+  @@index([ownerContactId])
+  @@index([ownerBranchId])
+  @@map("ledger")
 }
 
-model WebhookEndpoint {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  endpointId     String       @map("endpoint_id") @db.VarChar(255)
-  name           String?      @db.VarChar(255)
-  active         Boolean      @default(true)
-  userId         String?      @map("user_id")
-  token          String?      @db.VarChar(255)
-  secret         String?      @db.VarChar(255)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  messages       WebhookMessage[]
+/// One balanced, immutable financial event: the debit account receives the
+/// amount and the credit account gives it up. Amounts are always positive, both
+/// accounts belong to the same company, and the signed balance of an account
+/// is the exact sum of its posted debits minus credits. Status: 10
+/// draft, 20 posted, 30 cancelled; only a manual draft moves between them.
+/// Kinds: 20 income, 30 expense, 40 supplier payment, 50 sale receipt, 60
+/// purchase, 61 purchase invoice, 62 sale invoice, 63 purchase return, 64 sale
+/// return, 65 deposit offset, 70 manual transfer. A posted row is immutable.
+/// The unique `requestKey` makes a repeated request replay its original instead
+/// of posting twice. `invoiceId` keeps invoice provenance, and invoice entries
+/// are inserted only by invoice posting.
+model Transaction {
+  id              Int            @id @default(autoincrement())
+  uuid            String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String         @map("organization_id")
+  branchId        Int?           @map("branch_id")
+  debitLedgerId   Int            @map("debit_ledger_id")
+  creditLedgerId  Int            @map("credit_ledger_id")
+  amount          Decimal        @db.Decimal(19, 6)
+  status          Int            @default(20)
+  kind            Int
+  occurredAt      DateTime       @map("occurred_at") @db.Date
+  note            String         @default("") @db.VarChar(500)
+  requestKey      String?        @map("request_key") @db.VarChar(100)
+  buildId         Int?           @map("build_id")
+  supplierId      Int?           @map("supplier_id")
+  purchaseOrderId Int?           @map("purchase_order_id")
+  invoiceId       Int?           @map("invoice_id")
+  version         Int            @default(0)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById     String?        @map("created_by_id")
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch          Branch?        @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  debitLedger     Ledger         @relation("TransactionDebitLedger", fields: [debitLedgerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  creditLedger    Ledger         @relation("TransactionCreditLedger", fields: [creditLedgerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  build           Build?         @relation(fields: [organizationId, buildId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  supplier        Supplier?      @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  purchaseOrder   PurchaseOrder? @relation(fields: [organizationId, purchaseOrderId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  invoice         Invoice?       @relation(fields: [organizationId, invoiceId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy       User?          @relation("TransactionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([organizationId, id])
-  @@index([userId])
-  @@map("webhook_endpoint")
-}
-
-model WebhookMessage {
-  id             Int              @id @default(autoincrement())
-  uuid           String           @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String           @map("organization_id")
-  host           String           @db.VarChar(255)
-  header         String?          @db.VarChar(255)
-  body           Json?            @db.JsonB
-  endpointId     Int?             @map("endpoint_id")
-  workedOn       Boolean          @default(false) @map("worked_on")
-  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  endpoint       WebhookEndpoint? @relation(fields: [endpointId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
-  @@index([endpointId, workedOn])
-  @@map("webhook_message")
-}
-
-/// One persistent money configuration per organization. The canonical currency
-/// is captured from the configured system default on the first explicit
-/// financial action and never by a read; a later system-default change never
-/// relabels recorded history.
-model OrganizationFinance {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @unique @map("organization_id")
-  currencyCode   String       @db.VarChar(3) @map("currency_code")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-
-  @@map("organization_finance")
-}
-
-/// One cash movement in the organization finance currency. A positive amount is
-/// cash inflow and a negative amount is cash outflow; the balance is the exact
-/// sum of posted rows, never a mutable balance field. Kinds: 20 income, 30
-/// expense, 40 supplier payment, 50 sale receipt, 60 purchase, 90 reversal. Only
-/// a purchase row carries a reservation lifecycle: `status` 10 is reserved on
-/// hold, 20 posted and 30 cancelled, and every other kind stays at 20. A
-/// reversal row carries the negated amount, the same source links and a unique
-/// `reversalOfId`, so an original entry is reversed at most once and net sums
-/// stay exact.
-model MoneyMovement {
-  id             Int          @id @default(autoincrement())
-  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String       @map("organization_id")
-  entryKind      Int          @map("entry_kind")
-  status         Int          @default(20)
-  currencyCode   String       @db.VarChar(3) @map("currency_code")
-  amount         Decimal      @db.Decimal(19, 6)
-  occurredAt     DateTime     @map("occurred_at") @db.Date
-  note           String       @default("") @db.VarChar(500)
-  requestKey     String?      @map("request_key") @db.VarChar(100)
-  reversalOfId   Int?         @unique @map("reversal_of_id")
-  buildId        Int?         @map("build_id")
-  supplierId     Int?         @map("supplier_id")
-  /// The single purchase order this row reserves or posts. Unique per
-  /// organization for the purchase kind, so one order has one lifecycle row.
-  purchaseOrderId Int?        @map("purchase_order_id")
-  /// True while the reservation cannot be summed exactly: no priced line yet,
-  /// a missing or unknown price, or a line in another currency.
-  pricingIncomplete Boolean   @default(false) @map("pricing_incomplete")
-  /// Lines of the order that cannot contribute an exact amount to the hold.
-  pricingIssueCount Int       @default(0) @map("pricing_issue_count")
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  createdById    String?      @map("created_by_id")
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  build          Build?       @relation(fields: [buildId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  supplier       Supplier?    @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  purchaseOrder  PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  reversalOf     MoneyMovement? @relation("MoneyMovementReversal", fields: [reversalOfId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  reversal       MoneyMovement? @relation("MoneyMovementReversal")
-  supplierEntry  SupplierLedgerEntry?
-  createdBy      User?        @relation("MoneyMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
-
-  @@unique([organizationId, id])
+  @@unique([organizationId, requestKey])
   @@index([organizationId, occurredAt, id])
   @@index([organizationId, status])
+  @@index([organizationId, debitLedgerId])
+  @@index([organizationId, creditLedgerId])
   @@index([buildId])
   @@index([supplierId])
   @@index([purchaseOrderId])
-  @@map("money_movement")
+  @@index([invoiceId])
+  @@map("finance_transaction")
 }
 
-/// One posted supplier ledger entry in the organization finance currency.
-/// Positive amounts increase what we owe the supplier (debt) and negative
-/// amounts reduce it (credit / advance); the outstanding balance is the exact
-/// sum of posted rows and may stay negative. Kinds: 20 purchase,
-/// 30 payment, 90 reversal.
-model SupplierLedgerEntry {
-  id              Int          @id @default(autoincrement())
-  uuid            String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId  String       @map("organization_id")
-  supplierId      Int          @map("supplier_id")
-  entryKind       Int          @map("entry_kind")
-  currencyCode    String       @db.VarChar(3) @map("currency_code")
-  amount          Decimal      @db.Decimal(19, 6)
-  occurredAt      DateTime     @map("occurred_at") @db.Date
-  note            String       @default("") @db.VarChar(500)
-  requestKey      String?      @map("request_key") @db.VarChar(100)
-  reversalOfId    Int?         @unique @map("reversal_of_id")
-  purchaseOrderId Int?         @map("purchase_order_id")
-  moneyMovementId Int?         @unique @map("money_movement_id")
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  createdById     String?      @map("created_by_id")
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  supplier        Supplier     @relation(fields: [supplierId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  moneyMovement   MoneyMovement? @relation(fields: [moneyMovementId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  reversalOf      SupplierLedgerEntry? @relation("SupplierLedgerEntryReversal", fields: [reversalOfId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  reversal        SupplierLedgerEntry? @relation("SupplierLedgerEntryReversal")
-  createdBy       User?        @relation("SupplierLedgerEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+/// The priced expectation of one open purchase order. It never touches cash or
+/// supplier debt: completion posts the real Transaction and drops the
+/// reservation, cancellation releases it. At most one row exists per order.
+/// Status: 10 on hold, 30 cancelled.
+model PurchaseReservation {
+  id                Int           @id @default(autoincrement())
+  uuid              String        @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String        @map("organization_id")
+  purchaseOrderId   Int           @map("purchase_order_id")
+  supplierId        Int?          @map("supplier_id")
+  amount            Decimal       @db.Decimal(19, 6)
+  status            Int           @default(10)
+  pricingIncomplete Boolean       @default(false) @map("pricing_incomplete")
+  pricingIssueCount Int           @default(0) @map("pricing_issue_count")
+  note              String        @default("") @db.VarChar(500)
+  occurredAt        DateTime      @map("occurred_at") @db.Date
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById       String?       @map("created_by_id")
+  organization      Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  purchaseOrder     PurchaseOrder @relation(fields: [organizationId, purchaseOrderId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  supplier          Supplier?     @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy         User?         @relation("PurchaseReservationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@unique([organizationId, purchaseOrderId])
+  @@unique([organizationId, id])
+  @@index([organizationId, status])
+  @@index([supplierId])
+  @@map("purchase_reservation")
+}
+
+/// One personnel assignment of an individual contact to a company branch.
+/// Personnel are not native accounts and carry no HR/payroll fields: the row
+/// only links the branch to the person's global Contact and to that contact's
+/// current Ledger. The same person may be
+/// assigned to several branches or companies and keeps one shared current
+/// account, so the balance is always the company's own posted total. The
+/// composite branch reference keeps company and branch together; a contact,
+/// ledger or branch with assignments is never deleted.
+model Personnel {
+  id               Int               @id @default(autoincrement())
+  uuid             String            @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String            @map("organization_id")
+  branchId         Int               @map("branch_id")
+  contactId        Int               @map("contact_id")
+  ledgerId         Int               @map("ledger_id")
+  active           Boolean           @default(true)
+  version          Int               @default(0)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch           Branch            @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  contact          Contact           @relation(fields: [contactId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  ledger           Ledger            @relation(fields: [ledgerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  assetAssignments AssetAssignment[]
+
+  @@unique([organizationId, branchId, id])
+  @@unique([organizationId, branchId, contactId])
+  @@index([organizationId, branchId, active, id])
+  @@index([organizationId, contactId])
+  @@index([contactId])
+  @@index([ledgerId])
+  @@map("personnel")
+}
+
+/// One recorded invoice document: a purchase, sale, purchase return or sale
+/// return. This is an internal record, never a GIB issuance or an e-invoice
+/// integration. Drafts carry the entered header amounts and an optional PDF.
+/// Posting freezes the amounts and supplier's legal identity and never moves stock.
+/// `depositOffset` is a refundable-deposit offset and never reduces
+/// the taxable subtotal, the discount or the VAT; `payableTotal` is
+/// `total - depositOffset`. One posted purchase invoice may link one completed
+/// purchase order (enforced by a partial unique index in the migration), which
+/// carries the goods receipt and only the financial difference is posted.
+/// Kinds: 10 purchase, 20 sale, 30 purchase return, 40 sale return.
+/// Document types: 10 paper, 20 e_invoice, 30 e_archive.
+/// Status: 10 draft, 20 posted, 30 cancelled.
+/// Discount types: 0 none, 10 percent, 20 amount.
+model Invoice {
+  id                 Int            @id @default(autoincrement())
+  uuid               String         @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String         @map("organization_id")
+  supplierId         Int            @map("supplier_id")
+  purchaseOrderId    Int?           @map("purchase_order_id")
+  documentId         Int?           @map("document_id")
+  number             String         @db.VarChar(64)
+  kind               Int
+  documentType       Int            @map("document_type")
+  status             Int            @default(10)
+  date               DateTime       @db.Date
+  dueDate            DateTime?      @map("due_date") @db.Date
+  notes              String         @default("") @db.VarChar(500)
+  discountType       Int            @default(0) @map("discount_type")
+  /// Percentage discount, set exactly when discountType is 10; otherwise null.
+  discountPercent    Decimal?       @map("discount_percent") @db.Decimal(5, 2)
+  /// Fixed discount amount, set exactly when discountType is 20; otherwise null.
+  discountAmount     Decimal?       @map("discount_amount") @db.Decimal(19, 6)
+  subtotal           Decimal        @default(0) @db.Decimal(19, 6)
+  discountTotal      Decimal        @default(0) @map("discount_total") @db.Decimal(19, 6)
+  vatTotal           Decimal        @default(0) @map("vat_total") @db.Decimal(19, 6)
+  total              Decimal        @default(0) @db.Decimal(19, 6)
+  depositOffset      Decimal        @default(0) @map("deposit_offset") @db.Decimal(19, 6)
+  payableTotal       Decimal        @default(0) @map("payable_total") @db.Decimal(19, 6)
+  supplierName       String         @default("") @map("supplier_name") @db.VarChar(100)
+  supplierTaxId      String         @default("") @map("supplier_tax_id") @db.VarChar(50)
+  supplierLine1      String         @default("") @map("supplier_line1") @db.VarChar(50)
+  supplierLine2      String         @default("") @map("supplier_line2") @db.VarChar(50)
+  supplierPostalCode String         @default("") @map("supplier_postal_code") @db.VarChar(10)
+  supplierPostalCity String         @default("") @map("supplier_postal_city") @db.VarChar(50)
+  supplierProvince   String         @default("") @map("supplier_province") @db.VarChar(50)
+  supplierCountry    String         @default("") @map("supplier_country") @db.VarChar(50)
+  /// Client replay key of the create request; a repeated key returns the
+  /// original invoice instead of creating a second one.
+  requestKey         String?        @map("request_key") @db.VarChar(100)
+  version            Int            @default(0)
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdById        String?        @map("created_by_id")
+  organization       Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  supplier           Supplier       @relation(fields: [organizationId, supplierId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  purchaseOrder      PurchaseOrder? @relation(fields: [organizationId, purchaseOrderId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy          User?          @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  document           MediaFile?     @relation(fields: [organizationId, documentId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  transactions       Transaction[]
 
   @@unique([organizationId, id])
-  @@index([organizationId, supplierId, occurredAt, id])
+  @@unique([organizationId, number])
+  @@unique([organizationId, requestKey])
+  @@unique([organizationId, documentId])
+  @@index([organizationId, status, date, id])
+  @@index([organizationId, kind, status, id])
+  @@index([supplierId])
   @@index([purchaseOrderId])
-  @@map("supplier_ledger_entry")
+  @@index([createdById])
+  @@map("invoice")
+}
+
+/// Company-owned physical assets, separate from the sellable item catalog.
+model Asset {
+  id             Int                  @id @default(autoincrement())
+  uuid           String               @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String               @map("organization_id")
+  name           String               @db.VarChar(120)
+  description    String               @default("") @db.VarChar(500)
+  fields         Json                 @default("[]")
+  version        Int                  @default(0)
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  stocks         AssetStock[]
+  identities     AssetStockIdentity[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, name, id])
+  @@map("asset")
+}
+
+/// One branch position per variant, or one physical unit with unique identity values.
+model AssetStock {
+  id             Int                  @id @default(autoincrement())
+  uuid           String               @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String               @map("organization_id")
+  assetId        Int                  @map("asset_id")
+  branchId       Int                  @map("branch_id")
+  values         Json
+  variantKey     String               @map("variant_key")
+  available      Int
+  asset          Asset                @relation(fields: [organizationId, assetId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  branch         Branch               @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  identities     AssetStockIdentity[]
+  assignments    AssetAssignment[]
+  movements      AssetMovement[]
+
+  @@unique([organizationId, branchId, id])
+  @@unique([organizationId, assetId, id])
+  @@unique([organizationId, branchId, assetId, variantKey], map: "asset_stock_variant_key")
+  @@index([organizationId, assetId, id])
+  @@map("asset_stock")
+}
+
+/// A physical identifier stays reserved across branches and after loss or damage.
+model AssetStockIdentity {
+  id             Int        @id @default(autoincrement())
+  uuid           String     @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String     @map("organization_id")
+  assetId        Int        @map("asset_id")
+  stockId        Int        @map("stock_id")
+  fieldKey       String     @map("field_key") @db.VarChar(40)
+  value          String     @db.VarChar(100)
+  asset          Asset      @relation(fields: [organizationId, assetId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  stock          AssetStock @relation(fields: [organizationId, assetId, stockId], references: [organizationId, assetId, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@unique([organizationId, assetId, fieldKey, value], map: "asset_stock_identity_value_key")
+  @@index([organizationId, assetId, stockId])
+  @@map("asset_stock_identity")
+}
+
+model AssetAssignment {
+  id             Int             @id @default(autoincrement())
+  uuid           String          @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @map("organization_id")
+  branchId       Int             @map("branch_id")
+  stockId        Int             @map("stock_id")
+  personnelId    Int             @map("personnel_id")
+  quantity       Int
+  remaining      Int
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  stock          AssetStock      @relation(fields: [organizationId, branchId, stockId], references: [organizationId, branchId, id], onDelete: Restrict, onUpdate: NoAction)
+  personnel      Personnel       @relation(fields: [organizationId, branchId, personnelId], references: [organizationId, branchId, id], onDelete: Restrict, onUpdate: NoAction)
+  branch         Branch          @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  movements      AssetMovement[]
+
+  @@unique([organizationId, branchId, stockId, id], map: "asset_assignment_stock_id_key")
+  @@index([organizationId, personnelId, id])
+  @@index([organizationId, branchId, remaining])
+  @@index([organizationId, stockId, id])
+  @@map("asset_assignment")
+}
+
+model AssetMovement {
+  id             Int              @id @default(autoincrement())
+  uuid           String           @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @map("organization_id")
+  branchId       Int              @map("branch_id")
+  stockId        Int              @map("stock_id")
+  assignmentId   Int?             @map("assignment_id")
+  kind           String           @db.VarChar(12)
+  quantity       Int
+  note           String           @default("") @db.VarChar(500)
+  createdById    String           @map("created_by_id")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  stock          AssetStock       @relation(fields: [organizationId, branchId, stockId], references: [organizationId, branchId, id], onDelete: Restrict, onUpdate: NoAction)
+  assignment     AssetAssignment? @relation(fields: [organizationId, branchId, stockId, assignmentId], references: [organizationId, branchId, stockId, id], onDelete: Restrict, onUpdate: NoAction)
+  branch         Branch           @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([organizationId, stockId, id])
+  @@map("asset_movement")
 }

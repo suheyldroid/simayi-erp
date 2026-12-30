@@ -6,7 +6,7 @@ export abstract class TrackingFormatter {
     const { item, branch, ...entry } = row;
     return {
       ...entry,
-      date: row.date.toISOString(),
+      createdAt: row.createdAt.toISOString(),
       deltas: row.deltas == null ? null : CatalogService.jsonObject(row.deltas),
       quantityBefore:
         row.quantityBefore == null ? null : row.quantityBefore.toString(),

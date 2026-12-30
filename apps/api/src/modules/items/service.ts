@@ -131,10 +131,8 @@ export abstract class ItemsService {
         unitId: unit.id,
         image,
         ipn: CatalogService.blankToNull(body.ipn),
-        defaultExpiry: body.defaultExpiry ?? 0,
         active: body.active ?? true,
-        creationDate: new Date(),
-        creationUserId: actor.userId,
+        createdById: actor.userId,
         version: 0,
       },
     });
@@ -224,7 +222,6 @@ export abstract class ItemsService {
           unitId: true,
           image: true,
           ipn: true,
-          defaultExpiry: true,
           active: true,
         },
       });
@@ -309,7 +306,6 @@ export abstract class ItemsService {
             body.ipn === undefined
               ? existing.ipn
               : CatalogService.blankToNull(body.ipn),
-          defaultExpiry: body.defaultExpiry ?? existing.defaultExpiry,
           active: body.active ?? existing.active,
           version: { increment: 1 },
         },
@@ -322,54 +318,72 @@ export abstract class ItemsService {
   }
 
   static async destroy(actor: TenantActor, uuid: string) {
-    return CatalogService.write("item", async (db) => {
-      await ItemStockService.lock(db);
-      const existing = await db.part.findFirst({
-        where: { organizationId: actor.organizationId, uuid },
-        select: { id: true, image: true },
-      });
-      if (!existing) throw new createError.NotFound("Item was not found");
-      // Purchase receipt events are immutable history; deleting the catalog
-      // item would only null their live link, so reject intentionally while
-      // any event (including a reversed one) still references it.
-      const receipts = await db.purchaseReceipt.count({
-        where: { organizationId: actor.organizationId, itemId: existing.id },
-      });
-      if (receipts > 0)
-        throw new createError.Conflict(
-          "An item with purchase receipt history cannot be deleted",
-        );
-      const balances = await db.branchStock.count({
-        where: {
-          organizationId: actor.organizationId,
-          itemId: existing.id,
-          stock: { not: new Prisma.Decimal(0) },
-        },
-      });
-      if (balances > 0)
-        throw new createError.Conflict(
-          "An item with stock cannot be deleted. Remove its branch stock first.",
-        );
-      // Zero balances are configuration, not history; they die with the item.
-      await db.branchStock.deleteMany({
-        where: { organizationId: actor.organizationId, itemId: existing.id },
-      });
-      await db.part.delete({
-        where: {
-          organizationId_id: {
-            organizationId: actor.organizationId,
-            id: existing.id,
+    const organizationId = actor.organizationId;
+    return prisma.$transaction(
+      async (db) => {
+        await CatalogService.lockItem(db);
+        await ItemStockService.lock(db);
+        const existing = await db.part.findFirst({
+          where: { organizationId, uuid },
+          select: { id: true, image: true },
+        });
+        if (!existing) throw new createError.NotFound("Item was not found");
+        const itemId = existing.id;
+        const receipt = await db.purchaseReceipt.findFirst({
+          where: { organizationId, itemId },
+          select: { id: true },
+        });
+        if (receipt)
+          throw new createError.Conflict(
+            "An item with purchase receipt history cannot be deleted",
+          );
+        const balance = await db.branchStock.findFirst({
+          where: {
+            organizationId,
+            itemId,
+            stock: { not: new Prisma.Decimal(0) },
           },
-        },
-      });
-      if (existing.image !== null)
-        await MediaFilesService.releaseImage(
-          db,
-          actor.organizationId,
-          mediaPurpose.itemImage,
-          uuid,
+          select: { itemId: true },
+        });
+        if (balance)
+          throw new createError.Conflict(
+            "An item with stock cannot be deleted. Remove its branch stock first.",
+          );
+        const [{ openOrder }] = await db.$queryRaw<[{ openOrder: boolean }]>(
+          Prisma.sql`
+          SELECT EXISTS (
+            SELECT 1
+            FROM purchase_order_line_item po_line
+            JOIN purchase_order po
+              ON po.organization_id = po_line.organization_id
+             AND po.id = po_line.order_id
+            WHERE po_line.organization_id = ${organizationId}
+              AND po_line.item_id = ${itemId}
+              AND po.status IN (10, 20, 25)
+              AND po_line.quantity > po_line.received
+          ) AS "openOrder"
+        `,
         );
-      return { success: true as const };
-    });
+        if (openOrder)
+          throw new createError.Conflict(
+            "An item with outstanding purchase order quantities cannot be deleted",
+          );
+        // Zero balances are configuration, not history; they die with the item.
+        await db.branchStock.deleteMany({ where: { organizationId, itemId } });
+        await db.part.delete({
+          where: { organizationId_id: { organizationId, id: itemId } },
+        });
+        if (existing.image !== null)
+          await MediaFilesService.releaseImage(
+            db,
+            organizationId,
+            mediaPurpose.itemImage,
+            uuid,
+          );
+        return { success: true as const };
+      },
+      // The guard reads must see writes committed while waiting for the locks.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
   }
 }

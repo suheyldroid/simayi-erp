@@ -365,6 +365,7 @@ export abstract class BranchesService {
       openPurchaseOrders,
       draftSalesBatches,
       activePosDevices,
+      openAssetAssignments,
     ] = await Promise.all([
       db.branchStock.count({
         where: { organizationId, branchId, stock: { not: 0 } },
@@ -382,18 +383,23 @@ export abstract class BranchesService {
       db.posDevice.count({
         where: { organizationId, branchId, active: true },
       }),
+      db.assetAssignment.count({
+        where: { organizationId, branchId, remaining: { gt: 0 } },
+      }),
     ]);
     if (
       stockBalances ||
       openPurchaseOrders ||
       draftSalesBatches ||
-      activePosDevices
+      activePosDevices ||
+      openAssetAssignments
     )
       throw branchInUse({
         stockBalances,
         openPurchaseOrders,
         draftSalesBatches,
         activePosDevices,
+        openAssetAssignments,
       });
   }
 }

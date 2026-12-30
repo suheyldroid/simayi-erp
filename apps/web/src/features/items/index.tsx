@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import {
   captureBranchScope,
   isBranchScopeCurrent,
@@ -13,10 +14,12 @@ import {
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ImportButton } from '@/features/imports/entry-button'
 import { errorMessage, itemApi } from './api'
 import { ItemForm } from './components/item-form'
@@ -28,17 +31,7 @@ const itemLabel = (item: Item) =>
   item.name || item.ipn || t('catalog:items.fallbackName')
 
 export function ItemsCatalog() {
-  return (
-    <section className='space-y-6'>
-      <div>
-        <h2 className='text-2xl font-bold'>{t('catalog:items.title')}</h2>
-        <p className='text-muted-foreground'>
-          {t('catalog:items.description')}
-        </p>
-      </div>
-      <ItemDirectory />
-    </section>
-  )
+  return <ItemDirectory />
 }
 
 function CreateItemAction() {
@@ -105,19 +98,23 @@ function ItemDirectory() {
         id: 'name',
         header: t('catalog:common.name'),
         accessorFn: (item) => itemLabel(item),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'ipn',
         header: 'IPN',
         accessorFn: (item) => item.ipn ?? '',
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => String(getValue() ?? '') || '—',
       },
       {
         id: 'category',
         header: t('catalog:common.category'),
         accessorFn: (item) => item.category?.pathstring ?? '',
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => String(getValue() ?? '') || '—',
       },
       {
         id: 'status',
@@ -126,49 +123,67 @@ function ItemDirectory() {
           item.active
             ? t('catalog:common.active')
             : t('catalog:common.inactive'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.active ? 'positive' : 'neutral'}>
+            {row.original.active
+              ? t('catalog:common.active')
+              : t('catalog:common.inactive')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'actions',
         header: t('catalog:common.actions'),
         enableSorting: false,
-        meta: { label: t('catalog:common.actions'), width: 110 },
+        meta: { label: t('catalog:common.actions'), width: 72 },
         cell: ({ row }) => (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/settings/items/$itemId',
-              { itemId: row.original.uuid }
-            )}
-            aria-label={t('catalog:items.viewDetails', {
-              name: itemLabel(row.original),
-            })}
-            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:common.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                branchUuid,
+                '/settings/items/$itemId',
+                { itemId: row.original.uuid }
+              )}
+              aria-label={t('catalog:items.viewDetails', {
+                name: itemLabel(row.original),
+              })}
+              title={t('catalog:common.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       },
     ],
     [organizationSlug, branchUuid]
   )
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        {/* The item catalog is company-owned; a branch-mirrored page must not
-            open the branch-scoped import sheet under the Company category. */}
-        {branchUuid === null ? <ImportButton /> : null}
-        <CreateItemAction />
-      </div>
-      {items.isPending && <p role='status'>{t('catalog:items.loading')}</p>}
-      {items.isError && (
-        <p role='alert'>
-          {errorMessage(items.error)}{' '}
-          <Button variant='outline' onClick={() => void items.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        title={t('catalog:items.title')}
+        description={t('catalog:items.description')}
+        actions={
+          <>
+            {/* The item catalog is company-owned; a branch-mirrored page must not
+                open the branch-scoped import sheet under the Company category. */}
+            {branchUuid === null ? <ImportButton /> : null}
+            <CreateItemAction />
+          </>
+        }
+      />
+      {items.isPending && (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:items.loading')}
         </p>
+      )}
+      {items.isError && (
+        <PageErrorState
+          message={errorMessage(items.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void items.refetch()}
+        />
       )}
       <SortableDataTable
         data={items.data?.items ?? []}
@@ -194,6 +209,6 @@ function ItemDirectory() {
           onPageSizeChange: setPageSize,
         }}
       />
-    </div>
+    </section>
   )
 }

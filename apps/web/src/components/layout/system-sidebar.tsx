@@ -17,10 +17,10 @@ import { type NavGroup as NavGroupData } from './types'
 export function SystemSidebar({ groups }: { groups: NavGroupData[] }) {
   return (
     <Sidebar collapsible='icon' variant='sidebar'>
-      <SidebarHeader>
+      <SidebarHeader className='border-b border-border-subtle p-3'>
         <AppTitle />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className='gap-2 px-1 py-3'>
         {groups.map((group) => (
           <NavGroup key={group.title} {...group} items={group.items} />
         ))}

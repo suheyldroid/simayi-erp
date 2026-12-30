@@ -14,6 +14,11 @@ import {
 } from '@/components/ui/sheet'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import {
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { avatarReferencePrefix } from './avatar-api'
@@ -35,42 +40,35 @@ export function ProfilePage() {
         <Search className='me-auto' />
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            {t('global:settings.profile.title')}
-          </h1>
-          <p className='text-muted-foreground'>
-            {t('global:settings.profile.description')}
-          </p>
-        </div>
-        <section className='max-w-xl space-y-4'>
+      <Main className='space-y-8'>
+        <PageHeader
+          title={t('global:settings.profile.title')}
+          description={t('global:settings.profile.description')}
+        />
+        <div className='max-w-2xl space-y-4'>
           {session.isPending ? (
-            <p role='status'>{t('global:settings.profile.loading')}</p>
+            <p role='status' className='text-sm text-muted-foreground'>
+              {t('global:settings.profile.loading')}
+            </p>
           ) : null}
           {session.isError ? (
-            <div role='alert' className='space-y-2'>
-              <p>{t('global:settings.profile.loadFailed')}</p>
-              <Button
-                variant='outline'
-                size='sm'
-                onClick={() => void session.refetch()}
-              >
-                {t('global:shared.retry')}
-              </Button>
-            </div>
+            <PageErrorState
+              message={t('global:settings.profile.loadFailed')}
+              retryLabel={t('global:shared.retry')}
+              onRetry={() => void session.refetch()}
+            />
           ) : null}
           {session.isSuccess && user == null ? (
-            <p role='alert'>
-              {t('global:settings.profile.sessionUnavailable')}
-            </p>
+            <PageErrorState
+              message={t('global:settings.profile.sessionUnavailable')}
+            />
           ) : null}
           {session.isSuccess && user ? (
             // Remount on the account identity boundary so a pending edit can
             // never carry over to another signed-in user.
             <ProfileSummary key={user.id} user={user} />
           ) : null}
-        </section>
+        </div>
       </Main>
     </>
   )
@@ -90,37 +88,43 @@ function ProfileSummary({ user }: { user: SessionUser }) {
   }
 
   return (
-    <div className='space-y-6'>
-      <div className='flex flex-wrap items-center gap-4'>
-        <Avatar className='size-16 rounded-lg'>
-          <AvatarImage
-            src={image ? imageUrl(image) : undefined}
-            alt=''
-            crossOrigin={
-              image?.startsWith(avatarReferencePrefix)
-                ? 'use-credentials'
-                : undefined
-            }
-          />
-          <AvatarFallback className='rounded-lg'>{initials}</AvatarFallback>
-        </Avatar>
-        <div className='min-w-0 space-y-1'>
-          <p className='font-medium break-all'>{user.name}</p>
-          <p className='text-sm break-all text-muted-foreground'>
-            {user.email}
-          </p>
+    <>
+      <SectionCard>
+        <div className='flex flex-wrap items-center gap-5'>
+          <Avatar className='size-16 border border-border-subtle'>
+            <AvatarImage
+              src={image ? imageUrl(image) : undefined}
+              alt=''
+              crossOrigin={
+                image?.startsWith(avatarReferencePrefix)
+                  ? 'use-credentials'
+                  : undefined
+              }
+            />
+            <AvatarFallback className='text-sm font-medium'>
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div className='min-w-0 flex-1 space-y-1'>
+            <p className='text-base font-medium break-all text-foreground'>
+              {user.name}
+            </p>
+            <p className='text-sm break-all text-muted-foreground'>
+              {user.email}
+            </p>
+          </div>
+          <Button
+            variant='outline'
+            className='w-full sm:w-auto'
+            onClick={() => setOpen(true)}
+          >
+            {t('global:settings.profile.editTrigger')}
+          </Button>
         </div>
-        <Button
-          variant='outline'
-          className='w-full sm:ms-auto sm:w-auto'
-          onClick={() => setOpen(true)}
-        >
-          {t('global:settings.profile.editTrigger')}
-        </Button>
-      </div>
-      <p className='text-sm text-muted-foreground'>
-        {t('global:settings.profile.emailReadOnly')}
-      </p>
+        <p className='border-t border-border-subtle pt-4 text-sm text-muted-foreground'>
+          {t('global:settings.profile.emailReadOnly')}
+        </p>
+      </SectionCard>
 
       <Sheet open={open} onOpenChange={changeOpen}>
         <SheetContent
@@ -151,6 +155,6 @@ function ProfileSummary({ user }: { user: SessionUser }) {
           ) : null}
         </SheetContent>
       </Sheet>
-    </div>
+    </>
   )
 }

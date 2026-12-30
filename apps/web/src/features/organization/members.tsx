@@ -1,4 +1,3 @@
-import { t } from '@/lib/i18n'
 import { MembersPanel } from './members-panel'
 import { useOrganizationSettingsAccess } from './settings-access'
 import { OrganizationSettingsPage } from './settings-page'
@@ -19,17 +18,12 @@ function MembersContent() {
   const { organizationId, actorRoles, canManage } =
     useOrganizationSettingsAccess()
   return (
-    <section className='space-y-4'>
-      <h3 className='text-xl font-semibold'>
-        {t('global:organizationMembers.heading')}
-      </h3>
-      <MembersPanel
-        organizationId={organizationId}
-        actorRoles={actorRoles}
-        canCreate={canManage}
-        canUpdate={canManage}
-        canDelete={canManage}
-      />
-    </section>
+    <MembersPanel
+      organizationId={organizationId}
+      actorRoles={actorRoles}
+      canCreate={canManage}
+      canUpdate={canManage}
+      canDelete={canManage}
+    />
   )
 }

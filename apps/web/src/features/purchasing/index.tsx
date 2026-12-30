@@ -10,13 +10,8 @@ export function PurchasingPage() {
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <h1 className='text-2xl font-bold'>
-            {t('operations:purchasing.index.title')}
-          </h1>
-        </div>
-        <OrdersDirectory />
+      <Main className='space-y-8'>
+        <OrdersDirectory title={t('operations:purchasing.index.title')} />
       </Main>
     </>
   )

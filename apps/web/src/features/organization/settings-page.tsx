@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { organizationSessionQuery } from '@/lib/auth'
 import { t } from '@/lib/i18n'
 import { useOrganizationBoundary } from '@/lib/organization-boundary'
-import { Button } from '@/components/ui/button'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { organizationApi } from './api'
 import { splitMemberRoles } from './model'
 import {
@@ -72,61 +72,65 @@ export function OrganizationSettingsPage({
       : null
 
   return (
-    <section className='space-y-6'>
-      <header className='flex flex-wrap items-start justify-between gap-3'>
-        <div className='min-w-0 space-y-1'>
-          <div className='flex flex-wrap items-baseline gap-2'>
-            <h2 className='text-2xl font-bold'>{organization.name}</h2>
-            <span className='text-xs text-muted-foreground'>
-              {t('global:organizationGate.idPrefix')}{' '}
-              <span className='font-mono break-all'>{organization.id}</span>
+    <section className='space-y-8'>
+      <PageHeader
+        as='h2'
+        title={organization.name}
+        description={
+          <>
+            {t('global:organizationGate.idPrefix')}{' '}
+            <span className='font-mono text-xs break-all'>
+              {organization.id}
             </span>
-          </div>
-        </div>
-        {access ? (
-          <div className='flex flex-wrap items-center gap-2'>
-            <EditOrganizationSheet
-              key={organization.id}
-              organization={organization}
-              canUpdate={canManage}
-            />
-            <DeleteOrganizationButton
-              key={`${organization.id}:delete`}
-              organization={organization}
-              canDelete={isOwner}
-            />
-          </div>
-        ) : null}
-      </header>
+          </>
+        }
+        actions={
+          access ? (
+            <>
+              <EditOrganizationSheet
+                key={organization.id}
+                organization={organization}
+                canUpdate={canManage}
+              />
+              <DeleteOrganizationButton
+                key={`${organization.id}:delete`}
+                organization={organization}
+                canDelete={isOwner}
+              />
+            </>
+          ) : undefined
+        }
+      />
       {session.isPending ? (
-        <p role='status'>{t('global:organizationGate.loadingMembership')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('global:organizationGate.loadingMembership')}
+        </p>
       ) : null}
       {session.isError ? (
-        <p role='alert'>
-          {t('global:organizationGate.sessionLoadFailed')}{' '}
-          <Button variant='outline' onClick={() => void session.refetch()}>
-            {t('global:shared.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('global:organizationGate.sessionLoadFailed')}
+          retryLabel={t('global:shared.retry')}
+          onRetry={() => void session.refetch()}
+        />
       ) : null}
       {membership.isPending ? (
-        <p role='status'>{t('global:organizationGate.loadingMembership')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('global:organizationGate.loadingMembership')}
+        </p>
       ) : null}
       {membership.isError ? (
-        <p role='alert'>
-          {t('global:organizationGate.membershipLoadFailed')}{' '}
-          <Button variant='outline' onClick={() => void membership.refetch()}>
-            {t('global:shared.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('global:organizationGate.membershipLoadFailed')}
+          retryLabel={t('global:shared.retry')}
+          onRetry={() => void membership.refetch()}
+        />
       ) : null}
       {membershipMismatch ? (
-        <p role='alert'>
-          {t('global:organizationGate.mismatch')}{' '}
-          <Button variant='outline' onClick={() => window.location.reload()}>
-            {t('global:organizationGate.reload')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('global:organizationGate.mismatch')}
+          retryLabel={t('global:organizationGate.reload')}
+          onRetry={() => window.location.reload()}
+        />
       ) : null}
       {access ? (
         <OrganizationSettingsAccessContext.Provider value={access}>

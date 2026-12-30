@@ -111,13 +111,9 @@ export abstract class SalesFormatter {
       }),
       receipts: receipts.map((receipt) => ({
         uuid: receipt.uuid,
-        kind: (receipt.entryKind === 90 ? "reversal" : "receipt") as
-          "receipt" | "reversal",
         amount: receipt.amount.toString(),
         occurredAt: receipt.occurredAt.toISOString().slice(0, 10),
         note: receipt.note,
-        reversalOfUuid: receipt.reversalOf?.uuid ?? null,
-        reversed: receipt.reversal !== null,
         createdAt: receipt.createdAt.toISOString(),
         createdById: receipt.createdById,
       })),

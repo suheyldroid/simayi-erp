@@ -7,6 +7,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import {
   captureBranchScope,
@@ -22,11 +24,20 @@ import {
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { itemApi } from '@/features/items/api'
 import type { Item } from '@/features/items/model'
 import { errorMessage, itemCategoryApi } from './api'
@@ -65,13 +76,17 @@ function CategoryItems({ uuid }: { uuid: string }) {
         id: 'name',
         header: t('catalog:itemCategories.columns.name'),
         accessorFn: (item) => itemLabel(item),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'ipn',
         header: 'IPN',
         accessorFn: (item) => item.ipn ?? '',
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => String(getValue() ?? '') || '—',
       },
       {
         id: 'status',
@@ -80,51 +95,54 @@ function CategoryItems({ uuid }: { uuid: string }) {
           item.active
             ? t('catalog:common.active')
             : t('catalog:common.inactive'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.active ? 'positive' : 'neutral'}>
+            {row.original.active
+              ? t('catalog:common.active')
+              : t('catalog:common.inactive')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'actions',
         header: t('catalog:common.actions'),
         enableSorting: false,
-        meta: { label: t('catalog:common.actions'), width: 110 },
+        meta: { label: t('catalog:common.actions'), width: 72 },
         cell: ({ row }) => (
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/settings/items/$itemId',
-              { itemId: row.original.uuid }
-            )}
-            aria-label={t('catalog:items.viewDetails', {
-              name: itemLabel(row.original),
-            })}
-            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:common.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              {...organizationLocation(
+                organizationSlug,
+                branchUuid,
+                '/settings/items/$itemId',
+                { itemId: row.original.uuid }
+              )}
+              aria-label={t('catalog:items.viewDetails', {
+                name: itemLabel(row.original),
+              })}
+              title={t('catalog:common.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       },
     ],
     [organizationSlug, branchUuid]
   )
   return (
-    <section className='space-y-2'>
-      <h3 className='text-xl font-semibold'>
-        {t('catalog:itemCategories.itemsHeading')}
-      </h3>
+    <SectionCard title={t('catalog:itemCategories.itemsHeading')}>
       {categoryItems.isPending && (
-        <p role='status'>{t('catalog:items.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:items.loading')}
+        </p>
       )}
       {categoryItems.isError && (
-        <p role='alert'>
-          {errorMessage(categoryItems.error)}{' '}
-          <Button
-            variant='outline'
-            onClick={() => void categoryItems.refetch()}
-          >
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(categoryItems.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void categoryItems.refetch()}
+        />
       )}
       <SortableDataTable
         data={categoryItems.data?.items ?? []}
@@ -141,7 +159,7 @@ function CategoryItems({ uuid }: { uuid: string }) {
           onPageSizeChange: setPageSize,
         }}
       />
-    </section>
+    </SectionCard>
   )
 }
 
@@ -222,7 +240,7 @@ function DeleteCategoryAction({ category }: { category: Category }) {
     <>
       <Button
         type='button'
-        variant='outline'
+        variant='destructive'
         disabled={deletion.isPending}
         onClick={() => setOpen(true)}
       >
@@ -297,156 +315,179 @@ export function CategoryDetail() {
     category.uuid === uuid
       ? category
       : null
+  const backLink = (
+    <Link
+      {...organizationLocation(
+        organizationSlug,
+        branchUuid,
+        '/settings/item-categories'
+      )}
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('catalog:itemCategories.back')}</span>
+    </Link>
+  )
+  const metaLine = liveCategory
+    ? [
+        t('catalog:items.meta.id', { uuid: liveCategory.uuid }),
+        t('catalog:itemCategories.metaCounts', {
+          items: liveCategory.itemCount.toLocaleString(locale),
+          children: liveCategory.childCount.toLocaleString(locale),
+        }),
+      ].join(' · ')
+    : undefined
   return (
-    <section className='space-y-6'>
-      <div>
-        <Link
-          {...organizationLocation(
-            organizationSlug,
-            branchUuid,
-            '/settings/item-categories'
-          )}
-          className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-        >
-          {t('catalog:itemCategories.back')}
-        </Link>
-        <h2 className='mt-2 text-2xl font-bold'>
-          {liveCategory
+    <section className='space-y-8'>
+      <PageHeader
+        as='h2'
+        back={backLink}
+        title={
+          liveCategory
             ? categoryLabel(liveCategory.pathstring, liveCategory.name)
-            : t('catalog:itemCategories.detailTitle')}
-        </h2>
-      </div>
+            : t('catalog:itemCategories.detailTitle')
+        }
+        description={metaLine}
+        actions={
+          liveCategory ? (
+            <>
+              <EditCategoryAction
+                key={`edit-${liveCategory.uuid}`}
+                category={liveCategory}
+              />
+              <AddChildCategoryAction
+                key={`child-${liveCategory.uuid}`}
+                category={liveCategory}
+              />
+              <DeleteCategoryAction
+                key={`delete-${liveCategory.uuid}`}
+                category={liveCategory}
+              />
+            </>
+          ) : undefined
+        }
+      />
       {uuid === null && (
-        <p role='alert'>{t('catalog:itemCategories.notFound')}</p>
+        <PageErrorState message={t('catalog:itemCategories.notFound')} />
       )}
       {uuid !== null && details.isPending && (
-        <p role='status'>{t('catalog:itemCategories.loadingOne')}</p>
+        <DetailLoadingSkeleton label={t('catalog:itemCategories.loadingOne')} />
       )}
       {details.isError && detailStatus === 404 && (
-        <p role='alert'>{t('catalog:itemCategories.notFound')}</p>
+        <PageErrorState message={t('catalog:itemCategories.notFound')} />
       )}
       {details.isError && detailStatus !== 404 && (
-        <p role='alert'>
-          {t('catalog:itemCategories.loadError')}{' '}
-          <Button variant='outline' onClick={() => void details.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('catalog:itemCategories.loadError')}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void details.refetch()}
+        />
       )}
       {liveCategory && category && !details.isError && (
         <>
-          <section className='space-y-4 rounded-md border border-border p-4'>
-            <div className='flex flex-wrap items-start justify-between gap-3'>
-              <div>
-                <h3 className='text-xl font-semibold'>
-                  {t('catalog:itemCategories.detailTitle')}
-                </h3>
-                <p className='text-sm text-muted-foreground'>
-                  {[
-                    t('catalog:items.meta.id', { uuid: category.uuid }),
-                    category.structural
-                      ? t('catalog:itemCategories.metaStructural')
-                      : t('catalog:itemCategories.metaItems'),
-                    t('catalog:itemCategories.metaCounts', {
-                      items: category.itemCount.toLocaleString(locale),
-                      children: category.childCount.toLocaleString(locale),
-                    }),
-                  ].join(' · ')}
+          {(category.description || category.parentUuid != null) && (
+            <SectionCard title={t('catalog:itemCategories.detailTitle')}>
+              {category.description && (
+                <p className='text-sm leading-relaxed text-foreground'>
+                  {category.description}
                 </p>
-              </div>
-              <div className='flex flex-wrap gap-2'>
-                <EditCategoryAction
-                  key={`edit-${category.uuid}`}
-                  category={category}
-                />
-                <AddChildCategoryAction
-                  key={`child-${category.uuid}`}
-                  category={category}
-                />
-                <DeleteCategoryAction
-                  key={`delete-${category.uuid}`}
-                  category={category}
-                />
-              </div>
-            </div>
-            {category.description && (
-              <p className='text-sm'>{category.description}</p>
-            )}
-            {category.parentUuid != null && (
-              <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-                <dt>{t('catalog:itemCategories.parent')}</dt>
-                <dd>
-                  <Link
-                    {...organizationLocation(
-                      organizationSlug,
-                      branchUuid,
-                      '/settings/item-categories/$categoryId',
-                      { categoryId: category.parentUuid }
-                    )}
-                    className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                  >
-                    {category.parentUuid}
-                  </Link>
-                </dd>
-              </dl>
-            )}
-          </section>
-          <section className='space-y-2'>
-            <h3 className='text-xl font-semibold'>
-              {t('catalog:itemCategories.childrenHeading')}
-            </h3>
+              )}
+              {category.parentUuid != null && (
+                <KeyValueGrid columns={2}>
+                  <KeyValueItem
+                    label={t('catalog:itemCategories.parent')}
+                    value={
+                      <Link
+                        {...organizationLocation(
+                          organizationSlug,
+                          branchUuid,
+                          '/settings/item-categories/$categoryId',
+                          { categoryId: category.parentUuid }
+                        )}
+                        className='text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                      >
+                        {category.parentUuid}
+                      </Link>
+                    }
+                  />
+                </KeyValueGrid>
+              )}
+            </SectionCard>
+          )}
+          <SectionCard title={t('catalog:itemCategories.childrenHeading')}>
             {children.isPending && (
-              <p role='status'>{t('catalog:itemCategories.childrenLoading')}</p>
-            )}
-            {children.isError && (
-              <p role='alert'>
-                {errorMessage(children.error)}{' '}
-                <Button
-                  variant='outline'
-                  onClick={() => void children.refetch()}
-                >
-                  {t('catalog:common.retry')}
-                </Button>
+              <p role='status' className='text-sm text-muted-foreground'>
+                {t('catalog:itemCategories.childrenLoading')}
               </p>
             )}
+            {children.isError && (
+              <PageErrorState
+                message={errorMessage(children.error)}
+                retryLabel={t('catalog:common.retry')}
+                onRetry={() => void children.refetch()}
+              />
+            )}
             {children.data && (
-              <ul className='space-y-1 text-sm'>
-                {children.data.items.map((child) => (
-                  <li key={child.uuid}>
-                    <Link
-                      {...organizationLocation(
-                        organizationSlug,
-                        branchUuid,
-                        '/settings/item-categories/$categoryId',
-                        { categoryId: child.uuid }
-                      )}
-                      className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                    >
-                      {categoryLabel(child.pathstring, child.name)}
-                    </Link>
-                    <span className='text-muted-foreground'>
-                      {' · '}
-                      {t('catalog:itemCategories.metaCounts', {
-                        items: child.itemCount.toLocaleString(locale),
-                        children: child.childCount.toLocaleString(locale),
-                      })}
-                    </span>
-                  </li>
-                ))}
-                {children.data.items.length === 0 && (
-                  <li>{t('catalog:itemCategories.childrenEmpty')}</li>
+              <>
+                {children.data.items.length === 0 ? (
+                  <p className='text-sm text-muted-foreground'>
+                    {t('catalog:itemCategories.childrenEmpty')}
+                  </p>
+                ) : (
+                  <ul className='divide-y divide-border-subtle text-sm'>
+                    {children.data.items.map((child) => (
+                      <li
+                        key={child.uuid}
+                        className='flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0'
+                      >
+                        <div className='min-w-0'>
+                          <span className='font-medium text-foreground'>
+                            {categoryLabel(child.pathstring, child.name)}
+                          </span>
+                          <span className='ms-2 text-xs text-muted-foreground tabular-nums'>
+                            {t('catalog:itemCategories.metaCounts', {
+                              items: child.itemCount.toLocaleString(locale),
+                              children: child.childCount.toLocaleString(locale),
+                            })}
+                          </span>
+                        </div>
+                        <Button asChild size='icon' variant='ghost'>
+                          <Link
+                            {...organizationLocation(
+                              organizationSlug,
+                              branchUuid,
+                              '/settings/item-categories/$categoryId',
+                              { categoryId: child.uuid }
+                            )}
+                            aria-label={t(
+                              'catalog:itemCategories.viewDetails',
+                              {
+                                name: categoryLabel(
+                                  child.pathstring,
+                                  child.name
+                                ),
+                              }
+                            )}
+                            title={t('catalog:common.details')}
+                          >
+                            <ArrowRightIcon size={16} aria-hidden='true' />
+                          </Link>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
                 {children.data.total > children.data.items.length && (
-                  <li className='text-muted-foreground'>
+                  <p className='border-t border-border-subtle pt-3 text-xs text-muted-foreground tabular-nums'>
                     {t('catalog:itemCategories.childrenTruncated', {
                       shown: children.data.items.length.toLocaleString(locale),
                       total: children.data.total.toLocaleString(locale),
                     })}
-                  </li>
+                  </p>
                 )}
-              </ul>
+              </>
             )}
-          </section>
+          </SectionCard>
           <CategoryItems key={`items-${category.uuid}`} uuid={category.uuid} />
         </>
       )}

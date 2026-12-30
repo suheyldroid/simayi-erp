@@ -3,9 +3,10 @@ import { organizationSessionQuery } from '@/lib/auth'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import { t } from '@/lib/i18n'
 import { useOrganizationBoundary } from '@/lib/organization-boundary'
-import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { DashboardBuilder } from '@/features/dashboard/builder'
 import { errorMessage } from '@/features/dashboard/builder/api'
@@ -23,51 +24,46 @@ export function OrganizationDashboard() {
     useOrganizationBoundary()
   const branch = useOptionalBranch()
   const session = useQuery(organizationSessionQuery)
+  const scopeLabel = branch
+    ? t('dashboard:overview.branchOnly', {
+        branch: branch.branch.name,
+      })
+    : t('dashboard:overview.companyWide')
 
   return (
     <>
       <Header fixed>
-        <div className='ms-auto'>
-          <ProfileDropdown />
-        </div>
+        <ProfileDropdown />
       </Header>
       <Main id='content' className='space-y-8'>
-        <div className='flex flex-wrap items-start justify-between gap-3'>
-          <div className='space-y-1'>
-            <h1 className='text-2xl font-bold tracking-tight'>
-              {t('dashboard:overview.title')}
-            </h1>
-            <p className='text-muted-foreground'>
+        <PageHeader
+          title={t('dashboard:overview.title')}
+          badge={
+            <StatusBadge tone={branch ? 'info' : 'neutral'}>
+              {scopeLabel}
+            </StatusBadge>
+          }
+          description={
+            <>
               {t('dashboard:overview.subtitle', {
                 organization: organization.name || organizationSlug,
-              })}
-            </p>
-            <p className='text-sm text-muted-foreground'>
-              {t('dashboard:overview.dataScope')}{' '}
-              <span className='font-medium text-foreground'>
-                {branch
-                  ? t('dashboard:overview.branchOnly', {
-                      branch: branch.branch.name,
-                    })
-                  : t('dashboard:overview.companyWide')}
-              </span>
-              . {t('dashboard:overview.hint')}
-            </p>
-          </div>
-          <ImportButton />
-        </div>
+              })}{' '}
+              {t('dashboard:overview.hint')}
+            </>
+          }
+          actions={<ImportButton />}
+        />
         {session.isPending ? (
-          <p role='status'>{t('dashboard:common.loadingAccount')}</p>
+          <p role='status' className='text-sm text-muted-foreground'>
+            {t('dashboard:common.loadingAccount')}
+          </p>
         ) : null}
         {session.isError ? (
-          <div role='alert' className='space-y-2'>
-            <p>
-              {t('dashboard:common.accountError')} {errorMessage(session.error)}
-            </p>
-            <Button variant='outline' onClick={() => void session.refetch()}>
-              {t('dashboard:common.retry')}
-            </Button>
-          </div>
+          <PageErrorState
+            message={`${t('dashboard:common.accountError')} ${errorMessage(session.error)}`}
+            retryLabel={t('dashboard:common.retry')}
+            onRetry={() => void session.refetch()}
+          />
         ) : null}
         {session.data ? (
           <DashboardBuilder

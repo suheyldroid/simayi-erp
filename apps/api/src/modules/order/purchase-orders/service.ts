@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import type { TenantActor } from "@/lib/tenant";
 import { CatalogService } from "@/lib/catalog";
 import { BranchesService } from "@/modules/branches/service";
-import { movementStatus } from "../../finance/model";
+import { reservationStatus } from "../../finance/model";
 import { FinanceService } from "../../finance/service";
 import { SupplierService } from "../../supplier/service";
 import { OrderService } from "../service";
@@ -19,6 +19,7 @@ import {
 } from "./model";
 
 const open = new Set([10, 20, 25]);
+const maximumAmount = new Decimal(10).pow(13);
 
 export abstract class PurchaseOrdersService {
   static flag(
@@ -125,58 +126,31 @@ export abstract class PurchaseOrdersService {
     return SupplierService.loadByUuid(db, organizationId, uuid);
   }
 
-  static async responsible(
-    db: PurchaseOrdersDatabase,
-    organizationId: string,
-    uuid: string | null | undefined,
-  ) {
-    if (uuid == null) return null;
-    const owner = await db.owner.findFirst({
-      where: { organizationId, uuid },
-      select: { id: true },
-    });
-    if (!owner) throw new createError.NotFound("Owner was not found");
-    return owner;
-  }
-
   /**
-   * Exact order total from the current item and extra lines. A missing price
-   * is counted separately so completion can reject it, and a zero price stays
-   * a real zero instead of being confused with a missing price. Priced lines
-   * only total when every one of them records the same currency; a legacy line
-   * without a currency or a mix of currencies has no single honest total.
-   *
-   * With `holdCurrency`, the same pass also yields the reservation: only amounts
-   * already recorded in that one code are summed, and every other line (no
-   * price, no currency, another currency) is counted instead of being treated
-   * as zero or added across currencies.
+   * Exact subtotal of priced item and extra lines. Missing prices remain
+   * explicit so completion can reject them without treating them as zero.
+   * Open orders value each item at the greater of ordered and received so an
+   * accepted over-delivery never understates the provision; completed orders
+   * value only received items, skipping zero-received lines entirely.
    */
   static async totals(
     db: Prisma.TransactionClient,
     organizationId: string,
     orderId: number,
-    holdCurrency: string | null = null,
+    mode: "open" | "completed",
   ): Promise<{
     total: Prisma.Decimal | null;
-    currencyCode: string | null;
-    pricedCount: number;
     missingPriceCount: number;
-    unknownCurrencyCount: number;
-    mixedCurrency: boolean;
     lineCount: number;
-    hold: {
-      amount: Prisma.Decimal;
-      pricingIncomplete: boolean;
-      pricingIssueCount: number;
-    } | null;
+    hasIncompleteDelivery: boolean;
   }> {
     const lines = await db.purchaseOrderLineItem.findMany({
       where: { organizationId, orderId },
       select: {
         quantity: true,
+        received: true,
         purchasePrice: true,
         discount: true,
-        currencyCode: true,
       },
     });
     const extras = await db.purchaseOrderExtraLine.findMany({
@@ -185,93 +159,46 @@ export abstract class PurchaseOrdersService {
         quantity: true,
         price: true,
         discount: true,
-        currencyCode: true,
       },
     });
-    const amounts = new Map<string, Prisma.Decimal>();
-    let holdAmount = new Decimal(0);
-    let holdIssueCount = 0;
-    let pricedCount = 0;
+    let amount = new Decimal(0);
     let missingPriceCount = 0;
-    let unknownCurrencyCount = 0;
+    let lineCount = 0;
+    let hasIncompleteDelivery = false;
     const add = (
       quantity: Prisma.Decimal,
       price: Prisma.Decimal | null,
       discount: Prisma.Decimal,
-      currencyCode: string | null,
     ) => {
-      if (price == null) {
+      lineCount += 1;
+      if (price === null) {
         missingPriceCount += 1;
-        if (holdCurrency !== null) holdIssueCount += 1;
         return;
       }
-      pricedCount += 1;
-      if (currencyCode == null) {
-        unknownCurrencyCount += 1;
-        if (holdCurrency !== null) holdIssueCount += 1;
-        return;
-      }
-      const amount = quantity
-        .mul(price)
-        .mul(new Decimal(1).minus(discount.div(100)));
-      amounts.set(
-        currencyCode,
-        (amounts.get(currencyCode) ?? new Decimal(0)).plus(amount),
+      amount = amount.plus(
+        quantity.mul(price).mul(new Decimal(1).minus(discount.div(100))),
       );
-      if (holdCurrency === null) return;
-      if (currencyCode === holdCurrency) holdAmount = holdAmount.plus(amount);
-      else holdIssueCount += 1;
     };
-    for (const line of lines)
-      add(line.quantity, line.purchasePrice, line.discount, line.currencyCode);
+    for (const line of lines) {
+      if (mode === "completed") {
+        hasIncompleteDelivery ||= line.received.lt(line.quantity);
+        if (line.received.lte(0)) continue;
+        add(line.received, line.purchasePrice, line.discount);
+        continue;
+      }
+      const quantity = line.received.gt(line.quantity)
+        ? line.received
+        : line.quantity;
+      add(quantity, line.purchasePrice, line.discount);
+    }
     for (const extra of extras)
-      add(extra.quantity, extra.price, extra.discount, extra.currencyCode);
-    const mixedCurrency = amounts.size > 1;
-    const single =
-      pricedCount > 0 && unknownCurrencyCount === 0 && amounts.size === 1
-        ? [...amounts.entries()][0]
-        : null;
-    const lineCount = lines.length + extras.length;
+      add(extra.quantity, extra.price, extra.discount);
     return {
-      total: single ? single[1].toDecimalPlaces(6) : null,
-      currencyCode: single ? single[0] : null,
-      pricedCount,
+      total: lineCount > missingPriceCount ? amount.toDecimalPlaces(6) : null,
       missingPriceCount,
-      unknownCurrencyCount,
-      mixedCurrency,
       lineCount,
-      hold:
-        holdCurrency === null
-          ? null
-          : {
-              amount: holdAmount.toDecimalPlaces(6),
-              // An empty order holds nothing yet, so its zero is pending rather
-              // than a confirmed cost.
-              pricingIncomplete: lineCount === 0 || holdIssueCount > 0,
-              pricingIssueCount: holdIssueCount,
-            },
+      hasIncompleteDelivery,
     };
-  }
-
-  /**
-   * Reservation currency of one order. A posted or cancelled reservation is
-   * final, so no finance write happens for it; a legacy open order without a
-   * row creates one from the fixed system currency on its next write.
-   */
-  private static async reservationCurrency(
-    db: Prisma.TransactionClient,
-    actor: TenantActor,
-    order: PurchaseOrdersRecord,
-  ): Promise<string | null> {
-    if (!open.has(order.status)) return null;
-    const hold = await FinanceService.purchaseHold(
-      db,
-      actor.organizationId,
-      order.id,
-    );
-    if (hold !== null && hold.status !== movementStatus.onHold) return null;
-    if (hold !== null) return hold.currencyCode;
-    return FinanceService.currency(db, actor.organizationId);
   }
 
   /**
@@ -286,82 +213,89 @@ export abstract class PurchaseOrdersService {
   ): Promise<void> {
     const organizationId = actor.organizationId;
     const order = await PurchaseOrdersService.load(db, organizationId, orderId);
-    const currencyCode = await PurchaseOrdersService.reservationCurrency(
-      db,
-      actor,
-      order,
-    );
     const totals = await PurchaseOrdersService.totals(
       db,
       organizationId,
       orderId,
-      currencyCode,
+      "open",
     );
     const rounded = totals.total === null ? null : totals.total.toFixed(6);
     if (rounded) decimal(rounded, 6, 13);
-    // The reservation is stored in DECIMAL(19,6) as well. A known subtotal that
-    // does not fit is rejected here instead of failing inside the insert.
-    if (totals.hold !== null) decimal(totals.hold.amount.toFixed(6), 6, 13);
     await db.purchaseOrder.update({
       where: { organizationId_id: { organizationId, id: orderId } },
       data: { organizationId, totalPrice: rounded },
     });
-    if (currencyCode === null || totals.hold === null) return;
-    await FinanceService.savePurchaseHold(db, actor, {
-      purchaseOrderId: order.id,
-      purchaseOrderReference: order.reference,
-      supplierId: order.supplierId,
-      currencyCode,
-      amount: totals.hold.amount,
-      pricingIncomplete: totals.hold.pricingIncomplete,
-      pricingIssueCount: totals.hold.pricingIssueCount,
-    });
-  }
-
-  private static async apply<T>(
-    db: Prisma.TransactionClient,
-    organizationId: string,
-    order: PurchaseOrdersRecord,
-    version: number,
-    run: (
-      db: Prisma.TransactionClient,
-      order: PurchaseOrdersRecord,
-    ) => Promise<T>,
-  ): Promise<T> {
-    PurchaseOrdersService.assertOpen(order);
-    await PurchaseOrdersService.claim(
+    if (!open.has(order.status)) return;
+    const reservation = await FinanceService.purchaseReservation(
       db,
       organizationId,
       order.id,
-      version,
-      {},
     );
-    return run(db, order);
+    if (reservation !== null && reservation.status !== reservationStatus.onHold)
+      return;
+    await FinanceService.savePurchaseReservation(db, actor, {
+      purchaseOrderId: order.id,
+      purchaseOrderReference: order.reference,
+      supplierId: order.supplierId,
+      amount: totals.total ?? new Decimal(0),
+      pricingIncomplete: totals.lineCount === 0 || totals.missingPriceCount > 0,
+      pricingIssueCount: totals.missingPriceCount,
+    });
   }
 
-  /** Public UUID boundary for version-claiming writes. */
+  /** Edits an order line and refreshes the parent order in the same write. */
   static async changeUuid<T>(
     actor: TenantActor,
     uuid: string,
     version: number,
-    run: (
+    change: (
       db: Prisma.TransactionClient,
       order: PurchaseOrdersRecord,
     ) => Promise<T>,
-    branchUuids: readonly (string | null | undefined)[] = [],
   ): Promise<T> {
+    return PurchaseOrdersService.edit(
+      actor,
+      uuid,
+      version,
+      [],
+      change,
+      (result) => result,
+    );
+  }
+
+  private static async edit<T, R>(
+    actor: TenantActor,
+    uuid: string,
+    version: number,
+    branchUuids: readonly string[],
+    change: (
+      db: Prisma.TransactionClient,
+      order: PurchaseOrdersRecord,
+    ) => Promise<T>,
+    present: (result: T, db: Prisma.TransactionClient) => R | Promise<R>,
+  ): Promise<R> {
     const organizationId = actor.organizationId;
     return PurchaseOrdersService.write(
       organizationId,
       branchUuids,
-      async (db) =>
-        PurchaseOrdersService.apply(
+      async (db) => {
+        const order = await PurchaseOrdersService.resolve(
           db,
           organizationId,
-          await PurchaseOrdersService.resolve(db, organizationId, uuid),
+          uuid,
+        );
+        PurchaseOrdersService.assertOpen(order);
+        await PurchaseOrdersService.claim(
+          db,
+          organizationId,
+          order.id,
           version,
-          run,
-        ),
+          {},
+        );
+        const result = await change(db, order);
+        await PurchaseOrdersService.recalculate(db, actor, order.id);
+        return present(result, db);
+      },
     );
   }
 
@@ -478,11 +412,6 @@ export abstract class PurchaseOrdersService {
           organizationId,
           body.supplierUuid,
         );
-        const responsible = await PurchaseOrdersService.responsible(
-          db,
-          organizationId,
-          body.responsibleUuid,
-        );
         const reference = await OrderService.reference(
           "PURCHASEORDER_REFERENCE_PATTERN",
           body.reference,
@@ -512,10 +441,8 @@ export abstract class PurchaseOrdersService {
             supplierReference: body.supplierReference?.trim() ?? "",
             supplierId: supplier.id,
             branchId,
-            responsibleId: responsible?.id ?? null,
             startDate: OrderService.optionalDay(body.startDate) ?? null,
             targetDate: OrderService.optionalDay(body.targetDate) ?? null,
-            creationDate: OrderService.today(),
             createdById: actor.userId,
             updatedAt: new Date(),
             barcodeData: barcode.barcodeData,
@@ -539,10 +466,11 @@ export abstract class PurchaseOrdersService {
     body: PurchaseOrdersModel["patch"],
   ) {
     const organizationId = actor.organizationId;
-    return PurchaseOrdersService.changeUuid(
+    return PurchaseOrdersService.edit(
       actor,
       uuid,
       body.version,
+      body.branchUuid == null ? [] : [body.branchUuid],
       async (db, existing) => {
         // Origin is a commercial fact: it may only change while the order is
         // still a draft and no delivery event exists.
@@ -609,14 +537,6 @@ export abstract class PurchaseOrdersService {
                 organizationId,
                 supplierUuid,
               );
-        const responsible =
-          body.responsibleUuid === undefined
-            ? undefined
-            : await PurchaseOrdersService.responsible(
-                db,
-                organizationId,
-                body.responsibleUuid,
-              );
         const barcode =
           body.barcodeData === undefined
             ? null
@@ -629,9 +549,6 @@ export abstract class PurchaseOrdersService {
             organizationId,
             ...(origin === undefined ? {} : { branchId: origin }),
             ...(supplier === null ? {} : { supplierId: supplier.id }),
-            ...(responsible === undefined
-              ? {}
-              : { responsibleId: responsible?.id ?? null }),
             ...(body.description === undefined
               ? {}
               : { description: body.description.trim() }),
@@ -653,14 +570,12 @@ export abstract class PurchaseOrdersService {
               : {}),
           },
         });
-        // A header write can change the supplier metadata of the reservation,
-        // so the same transaction refreshes it from the stored order.
-        await PurchaseOrdersService.recalculate(db, actor, existing.id);
-        return PurchaseOrdersFormatter.toOrder(
-          await PurchaseOrdersService.load(db, organizationId, existing.id),
-        );
+        return existing.id;
       },
-      body.branchUuid == null ? [] : [body.branchUuid],
+      async (id, db) =>
+        PurchaseOrdersFormatter.toOrder(
+          await PurchaseOrdersService.load(db, organizationId, id),
+        ),
     );
   }
 
@@ -712,50 +627,34 @@ export abstract class PurchaseOrdersService {
         throw new createError.UnprocessableEntity(
           "Only placed orders can be completed",
         );
-      const lines = await db.purchaseOrderLineItem.findMany({
-        where: { organizationId, orderId: order.id },
-        select: { quantity: true, received: true },
-      });
-      if (
-        lines.some((line) => line.received.lt(line.quantity)) &&
-        body.acceptIncomplete !== true
-      )
-        throw new createError.UnprocessableEntity(
-          "Some lines are not fully received",
-        );
-      // Completion is the only purchase transition that turns the reservation
-      // into cash and creates the supplier payable, so the financial
-      // requirements are validated here before the order changes state.
+      // Completion closes the reservation and posts a payable, not cash.
       const totals = await PurchaseOrdersService.totals(
         db,
         organizationId,
         order.id,
+        "completed",
       );
       if (totals.lineCount === 0)
         throw new createError.UnprocessableEntity(
-          "Add at least one item or extra line before completing this purchase order",
+          "A purchase order with no received items or extra lines cannot be completed; cancel it instead",
+        );
+      if (totals.hasIncompleteDelivery && body.acceptIncomplete !== true)
+        throw new createError.UnprocessableEntity(
+          "Some lines are not fully received",
         );
       if (totals.missingPriceCount > 0)
         throw new createError.UnprocessableEntity(
-          "Every purchase line and extra line must have a price before completion",
+          "Every received purchase line and extra line must have a price before completion",
         );
-      // Legacy lines can predate the per-line currency snapshot. Their amounts
-      // are kept exactly as recorded and completion fails instead of assuming
-      // a currency or summing codes that do not match.
-      if (totals.unknownCurrencyCount > 0)
-        throw new createError.UnprocessableEntity(
-          "Every priced item and extra line must record its currency before completion",
-        );
-      if (totals.mixedCurrency)
-        throw new createError.UnprocessableEntity(
-          "This purchase order has lines in more than one currency and cannot be totaled; correct the lines before completion",
-        );
-      if (totals.total === null || totals.currencyCode === null)
+      if (totals.total === null)
         throw new createError.InternalServerError(
           "Purchase order total was not resolved",
         );
       const total = totals.total;
-      const orderCurrency = totals.currencyCode;
+      if (total.gte(maximumAmount))
+        throw new createError.UnprocessableEntity(
+          "Purchase order total exceeds the supported amount",
+        );
       const supplierUuid = order.supplier?.uuid ?? null;
       if (supplierUuid === null)
         throw new createError.UnprocessableEntity(
@@ -768,11 +667,6 @@ export abstract class PurchaseOrdersService {
       if (!supplier)
         throw new createError.UnprocessableEntity(
           "The purchase order supplier is not available in this organization",
-        );
-      const financeCurrency = await FinanceService.currency(db, organizationId);
-      if (financeCurrency !== orderCurrency)
-        throw new createError.UnprocessableEntity(
-          `This purchase order is in ${orderCurrency}, but this organization records money in ${financeCurrency}`,
         );
       const completeDate = OrderService.today();
       await PurchaseOrdersService.claim(
@@ -791,9 +685,9 @@ export abstract class PurchaseOrdersService {
         purchaseOrderId: order.id,
         purchaseOrderReference: order.reference,
         supplierId: supplier.id,
-        currencyCode: financeCurrency,
         amount: total,
         occurredAt: completeDate,
+        branchId: order.branchId,
       });
       return PurchaseOrdersFormatter.toOrder(
         await PurchaseOrdersService.load(db, organizationId, order.id),
@@ -834,7 +728,11 @@ export abstract class PurchaseOrdersService {
       // Cancelling drops a reservation without ever touching cash; placing or
       // holding keeps it reserved until completion or cancellation.
       if (patch.status === 40)
-        await FinanceService.releasePurchaseHold(db, organizationId, order.id);
+        await FinanceService.releasePurchaseReservation(
+          db,
+          organizationId,
+          order.id,
+        );
       return PurchaseOrdersFormatter.toOrder(
         await PurchaseOrdersService.load(db, organizationId, order.id),
       );

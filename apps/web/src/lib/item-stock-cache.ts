@@ -26,19 +26,34 @@ export async function invalidateItemStockCaches(
  * lands after a branch switch must not touch the new branch's cache.
  *
  * A branch write also stale-proofs the same company's all-branches aggregate
- * (`<org>::company`), derived from the captured organization scope. Otherwise
- * a branch mutation followed by a return to the company stock page would keep
- * serving the pre-mutation aggregate within its stale time. The aggregate is
- * never derived from the ambient organization, so a settlement that lands
- * after an organization switch cannot touch another tenant's cache.
+ * (`captured.companyScope`). Otherwise a branch mutation followed by a return
+ * to the company stock page would keep serving the pre-mutation aggregate
+ * within its stale time.
  */
 export async function invalidateBranchStockCaches(
   client: Pick<QueryClient, 'invalidateQueries'>,
   captured: CapturedBranchScope
 ) {
-  const companyScope = `${captured.organizationScope}::company`
-  await Promise.all([
-    client.invalidateQueries({ queryKey: ['stock', captured.scope] }),
-    client.invalidateQueries({ queryKey: ['stock', companyScope] }),
-  ])
+  await invalidateBranchStockCachesFor(client, [captured])
+}
+
+/**
+ * Multi-destination invalidation (e.g. a receipt split across branches): every
+ * destination branch is refreshed once and the same-company aggregate is
+ * refreshed once per company, never once per destination row.
+ */
+export async function invalidateBranchStockCachesFor(
+  client: Pick<QueryClient, 'invalidateQueries'>,
+  captured: readonly CapturedBranchScope[]
+) {
+  const scopes = new Set<string>()
+  for (const entry of captured) {
+    scopes.add(entry.scope)
+    scopes.add(entry.companyScope)
+  }
+  await Promise.all(
+    Array.from(scopes, (scope) =>
+      client.invalidateQueries({ queryKey: ['stock', scope] })
+    )
+  )
 }

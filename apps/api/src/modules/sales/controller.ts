@@ -20,18 +20,6 @@ export const salesController = new Elysia({ name: "sales" })
     response: SalesModel.list,
     detail: { summary: "List recorded sales" },
   })
-  .post(
-    "/sales/",
-    ({ actor, body, set }) => {
-      set.status = 201;
-      return SalesService.store(actor, body);
-    },
-    {
-      body: SalesModel.body,
-      response: { 201: SalesModel.sale },
-      detail: { summary: "Record a sale and consume its recipe stock" },
-    },
-  )
   .get(
     "/sales/:uuid",
     ({ actor, params }) => SalesService.show(actor, params.uuid),

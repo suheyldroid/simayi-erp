@@ -5,7 +5,7 @@ import { SalesModel } from "../model";
 
 export const ReceiptsModel = {
   params: t.Object({ uuid: resourceUuid }),
-  body: FinanceModel.positiveMoneyBody,
+  body: FinanceModel.cashMoneyBody,
   sale: SalesModel.sale,
 } as const;
 export type ReceiptsModel = {

@@ -144,9 +144,13 @@ branchApi.interceptors.request.use((config) => {
   if (organizationId) headers.set(ORGANIZATION_HEADER, organizationId)
   headers.set(BRANCH_HEADER, config.branchUuid)
   config.headers = headers
-  // Branch-transition abort: a pending request from the previous selection can
-  // never resolve into the new branch subtree.
-  if (!config.signal) config.signal = getBranchRequestSignal()
+  // Branch-transition abort applies to reads so a pending read from the
+  // previous selection can never resolve into the new branch subtree. Writes
+  // keep running so their outcome settles the original captured scope, while
+  // the visit signal still suppresses stale UI effects.
+  const method = (config.method ?? 'get').toLowerCase()
+  if (!config.signal && (method === 'get' || method === 'head'))
+    config.signal = getBranchRequestSignal()
   return config
 })
 

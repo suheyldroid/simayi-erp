@@ -2,6 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import { captureBranchScope, isBranchScopeCurrent } from '@/lib/branch-scope'
@@ -15,7 +16,16 @@ import {
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { ItemStockPanel } from '@/features/stock/components/stock-panel'
 import { errorMessage, itemApi } from './api'
 import { ItemForm } from './components/item-form'
@@ -76,7 +86,7 @@ function DeleteItemAction({
     <>
       <Button
         type='button'
-        variant='outline'
+        variant='destructive'
         disabled={deletion.isPending}
         onClick={() => setTarget(item)}
       >
@@ -141,137 +151,153 @@ export function ItemDetail() {
     item.uuid === uuid
       ? item
       : null
+  const backLink = (
+    <Link
+      {...organizationLocation(organizationSlug, branchUuid, '/settings/items')}
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('catalog:items.back')}</span>
+    </Link>
+  )
+  const metaLine = liveItem
+    ? [
+        t('catalog:items.meta.id', { uuid: liveItem.uuid }),
+        liveItem.ipn
+          ? t('catalog:items.meta.ipn', { ipn: liveItem.ipn })
+          : null,
+        liveItem.category ? liveItem.category.pathstring : null,
+        t('catalog:items.meta.version', { version: liveItem.version }),
+      ]
+        .filter((part) => part !== null)
+        .join(' · ')
+    : undefined
   return (
-    <section className='space-y-6'>
-      <div>
-        <Link
-          {...organizationLocation(
-            organizationSlug,
-            branchUuid,
-            '/settings/items'
-          )}
-          className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-        >
-          {t('catalog:items.back')}
-        </Link>
-        <h2 className='mt-2 text-2xl font-bold'>
-          {liveItem ? itemLabel(liveItem) : t('catalog:items.detailTitle')}
-        </h2>
-      </div>
-      {uuid === null && <p role='alert'>{t('catalog:items.notFound')}</p>}
+    <section className='space-y-8'>
+      <PageHeader
+        as='h2'
+        back={backLink}
+        title={liveItem ? itemLabel(liveItem) : t('catalog:items.detailTitle')}
+        badge={
+          liveItem ? (
+            <StatusBadge tone={liveItem.active ? 'positive' : 'neutral'}>
+              {liveItem.active
+                ? t('catalog:common.active')
+                : t('catalog:common.inactive')}
+            </StatusBadge>
+          ) : undefined
+        }
+        description={metaLine}
+        actions={
+          liveItem ? (
+            <>
+              <EditItemAction
+                key={`edit-${organizationSlug}-${liveItem.uuid}`}
+                item={liveItem}
+              />
+              {!liveItem.hasReceipts && (
+                <DeleteItemAction
+                  key={`delete-${organizationSlug}-${liveItem.uuid}`}
+                  item={liveItem}
+                  organizationSlug={organizationSlug}
+                />
+              )}
+            </>
+          ) : undefined
+        }
+      />
+      {uuid === null && (
+        <PageErrorState message={t('catalog:items.notFound')} />
+      )}
       {uuid !== null && details.isPending && (
-        <p role='status'>{t('catalog:items.loadingOne')}</p>
+        <DetailLoadingSkeleton label={t('catalog:items.loadingOne')} />
       )}
       {details.isError && detailStatus === 404 && (
-        <p role='alert'>{t('catalog:items.notFound')}</p>
+        <PageErrorState message={t('catalog:items.notFound')} />
       )}
       {details.isError && detailStatus !== 404 && (
-        <p role='alert'>
-          {t('catalog:items.loadError')}{' '}
-          <Button variant='outline' onClick={() => void details.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('catalog:items.loadError')}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void details.refetch()}
+        />
       )}
       {liveItem && item && !details.isError && (
         <>
-          <section className='space-y-4 rounded-md border border-border p-4'>
-            <div className='flex flex-wrap items-start justify-between gap-3'>
-              <div>
-                <h3 className='text-xl font-semibold'>
-                  {t('catalog:items.detailTitle')}
-                </h3>
-                <p className='text-sm text-muted-foreground'>
-                  {[
-                    t('catalog:items.meta.id', { uuid: item.uuid }),
-                    item.ipn
-                      ? t('catalog:items.meta.ipn', { ipn: item.ipn })
-                      : null,
-                    item.category ? item.category.pathstring : null,
-                    t('catalog:items.meta.version', { version: item.version }),
-                  ]
-                    .filter((part) => part !== null)
-                    .join(' · ')}
-                </p>
-              </div>
-              <div className='flex flex-wrap gap-2'>
-                <EditItemAction
-                  key={`edit-${organizationSlug}-${item.uuid}`}
-                  item={item}
-                />
-                {!item.hasReceipts && (
-                  <DeleteItemAction
-                    key={`delete-${organizationSlug}-${item.uuid}`}
-                    item={item}
-                    organizationSlug={organizationSlug}
-                  />
-                )}
-              </div>
-            </div>
-            {item.description && <p className='text-sm'>{item.description}</p>}
+          <SectionCard title={t('catalog:items.detailTitle')}>
+            {item.description && (
+              <p className='text-sm leading-relaxed text-foreground'>
+                {item.description}
+              </p>
+            )}
+            <KeyValueGrid columns={3}>
+              <KeyValueItem
+                label={t('catalog:items.fields.category')}
+                value={
+                  item.category ? (
+                    <Link
+                      {...organizationLocation(
+                        organizationSlug,
+                        branchUuid,
+                        '/settings/item-categories/$categoryId',
+                        { categoryId: item.category.uuid }
+                      )}
+                      className='text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                    >
+                      {item.category.pathstring}
+                    </Link>
+                  ) : (
+                    '—'
+                  )
+                }
+              />
+              <KeyValueItem
+                label={t('catalog:items.fields.unit')}
+                value={
+                  <>
+                    {item.unit ? (
+                      <span>
+                        {item.unit.name} · {item.unit.code}
+                      </span>
+                    ) : item.units ? (
+                      item.units
+                    ) : (
+                      t('catalog:items.unresolvedLegacy')
+                    )}
+                    {item.unit && !item.unit.active
+                      ? t('catalog:items.inactiveSuffix')
+                      : null}
+                  </>
+                }
+              />
+              <KeyValueItem
+                label={t('catalog:items.fields.status')}
+                value={
+                  <StatusBadge tone={item.active ? 'positive' : 'neutral'}>
+                    {item.active
+                      ? t('catalog:common.active')
+                      : t('catalog:common.inactive')}
+                  </StatusBadge>
+                }
+              />
+              <KeyValueItem
+                label={t('catalog:items.fields.created')}
+                value={new Date(item.createdAt).toLocaleDateString(locale)}
+                numeric
+              />
+              <KeyValueItem
+                label={t('catalog:items.fields.image')}
+                value={<span className='break-all'>{item.image || '—'}</span>}
+              />
+            </KeyValueGrid>
             {item.hasReceipts && (
-              <p className='text-sm text-muted-foreground'>
+              <p className='border-t border-border-subtle pt-4 text-sm text-muted-foreground'>
                 {t('catalog:items.receiptsLock')}
               </p>
             )}
-            <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-              <dt>{t('catalog:items.fields.category')}</dt>
-              <dd>
-                {item.category ? (
-                  <Link
-                    {...organizationLocation(
-                      organizationSlug,
-                      branchUuid,
-                      '/settings/item-categories/$categoryId',
-                      { categoryId: item.category.uuid }
-                    )}
-                    className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                  >
-                    {item.category.pathstring}
-                  </Link>
-                ) : (
-                  '—'
-                )}
-              </dd>
-              <dt>{t('catalog:items.fields.unit')}</dt>
-              <dd>
-                {item.unit ? (
-                  <span>
-                    {item.unit.name} · {item.unit.code}
-                  </span>
-                ) : item.units ? (
-                  item.units
-                ) : (
-                  t('catalog:items.unresolvedLegacy')
-                )}
-                {item.unit && !item.unit.active
-                  ? t('catalog:items.inactiveSuffix')
-                  : null}
-              </dd>
-              <dt>{t('catalog:items.fields.defaultExpiry')}</dt>
-              <dd>
-                {t('catalog:items.expiryDays', {
-                  days: item.defaultExpiry.toLocaleString(locale),
-                })}
-              </dd>
-              <dt>{t('catalog:items.fields.image')}</dt>
-              <dd className='break-all'>{item.image || '—'}</dd>
-              <dt>{t('catalog:items.fields.status')}</dt>
-              <dd>
-                {item.active
-                  ? t('catalog:common.active')
-                  : t('catalog:common.inactive')}
-              </dd>
-              <dt>{t('catalog:items.fields.created')}</dt>
-              <dd>
-                {item.creationDate
-                  ? new Date(item.creationDate).toLocaleDateString(locale)
-                  : '—'}
-              </dd>
-            </dl>
-          </section>
+          </SectionCard>
           <section className='space-y-4'>
-            <h3 className='text-xl font-semibold'>
+            <h3 className='text-base font-semibold tracking-tight text-foreground'>
               {t('catalog:items.stockHeading')}
             </h3>
             <ItemStockPanel

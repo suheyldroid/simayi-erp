@@ -17,7 +17,6 @@ const category = z.object({
   description: z.string(),
   parentUuid: resourceUuid.nullable(),
   pathstring: z.string(),
-  structural: z.boolean(),
   childCount: z.number().int().nonnegative(),
   itemCount: z.number().int().nonnegative(),
 })
@@ -32,7 +31,6 @@ export const ItemCategoriesModel = {
     name: z.string().trim().min(1).max(100),
     description: z.string().max(250),
     parentUuid: formUuid.optional(),
-    structural: z.boolean(),
   }),
 }
 export type Category = z.infer<typeof category>

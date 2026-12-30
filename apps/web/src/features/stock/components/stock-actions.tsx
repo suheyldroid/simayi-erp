@@ -203,7 +203,10 @@ export function ItemStockActions({
             : t('catalog:stock.actions.removedToast')
       )
     },
-    onError: () => setConfirmation(null),
+    onError: (_caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
+      setConfirmation(null)
+    },
   })
   const captured = draft
   const openDraft = (operation: StockOperation) => {

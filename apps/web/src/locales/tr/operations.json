@@ -1,4 +1,305 @@
 {
+  "assets": {
+    "index": {
+      "title": "Demirbaşlar",
+      "description": "Şirket genelindeki demirbaş kataloğu. Alanlar tür, kimlik/varyant ve zorunluluk kurallarıyla tanımlanır; şube stokları ve zimmetler katalog kaydından yönetilir."
+    },
+    "state": {
+      "hasStock": "Stok kaydı var",
+      "noStock": "Henüz stok kaydı yok"
+    },
+    "list": {
+      "columns": {
+        "name": "Ad",
+        "description": "Açıklama",
+        "fields": "Alanlar",
+        "stock": "Stok durumu",
+        "actions": "İşlemler"
+      },
+      "details": "Detaylar",
+      "detailsLabel": "{{name}} demirbaşının detayları",
+      "create": "Yeni demirbaş",
+      "searchLabel": "Demirbaşlarda ara",
+      "searchPlaceholder": "Ad veya açıklama ara",
+      "loading": "Demirbaş kataloğu yükleniyor…",
+      "caption": "Demirbaş kataloğu (sayfa içi sıralama)",
+      "emptySearch": "Bu aramayla eşleşen demirbaş yok.",
+      "emptyPage": "Bu sayfada demirbaş yok.",
+      "empty": "Bu şirkette henüz demirbaş tanımı yok.",
+      "fieldCount": "{{count}} alan",
+      "noFields": "Alan yok"
+    },
+    "detail": {
+      "back": "Demirbaşlara dön",
+      "title": "Demirbaş",
+      "notFound": "Demirbaş bulunamadı.",
+      "loading": "Demirbaş yükleniyor…",
+      "edit": "Düzenle",
+      "infoTitle": "Katalog bilgisi",
+      "fieldsTitle": "Alan tanımları",
+      "fieldsDescription": "Stok girişinde doldurulacak alanlar; kimlik alanları her kayıtta benzersizdir, pasif varyantlar yeni girişte kullanılmaz.",
+      "fields": {
+        "description": "Açıklama",
+        "fieldCount": "Alan sayısı",
+        "version": "Sürüm",
+        "stockState": "Stok durumu"
+      }
+    },
+    "fields": {
+      "none": "Alan tanımlı değil; demirbaş yalnızca adetle takip edilir.",
+      "caption": "Demirbaş alan tanımları",
+      "columns": {
+        "label": "Etiket",
+        "key": "Anahtar",
+        "type": "Tür",
+        "mode": "Kip",
+        "required": "Zorunluluk",
+        "state": "Durum",
+        "options": "Seçenekler"
+      },
+      "types": {
+        "text": "Metin",
+        "number": "Sayı",
+        "date": "Tarih",
+        "select": "Seçim"
+      },
+      "modes": {
+        "variant": "Varyant",
+        "identity": "Kimlik"
+      },
+      "required": "Zorunlu",
+      "optional": "İsteğe bağlı",
+      "active": "Etkin",
+      "inactive": "Pasif",
+      "optionsEmpty": "—"
+    },
+    "form": {
+      "createTitle": "Yeni demirbaş",
+      "editTitle": "Demirbaşı düzenle",
+      "description": "Katalog şirket genelinde paylaşılır. En fazla 8 alan tanımlayabilir; alanları metin, sayı, tarih veya seçim olarak yapılandırabilirsiniz.",
+      "name": "Ad",
+      "namePlaceholder": "örn. Dizüstü bilgisayar",
+      "descriptionLabel": "Açıklama",
+      "descriptionPlaceholder": "Demirbaşın kullanımı veya kapsamı hakkında kısa açıklama",
+      "fieldsTitle": "Alanlar",
+      "fieldCount": "{{count}} / {{max}} alan",
+      "fieldsHint": "En fazla {{max}} alan eklenebilir. Kimlik alanları her zaman zorunludur ve değerleri bu demirbaşta şirket genelinde benzersiz olmalıdır. Pasif alanlar yeni stok girişinde gösterilmez; basit adet takibi için alan eklemeyebilirsiniz.",
+      "lockedNotice": "Bu demirbaşa stok girişi yapıldığı için mevcut alanların türü, kipi ve zorunluluğu ile kimlik alanlarının etkinliği değiştirilemez. Mevcut varyant alanları pasife alınabilir, seçeneklerine yenileri eklenebilir; yeni alanlar yalnızca isteğe bağlı varyant olarak eklenebilir.",
+      "addField": "Alan ekle",
+      "fieldsEmpty": "Henüz alan yok. Adet bazlı takip için boş bırakabilirsiniz.",
+      "fieldHeading": "Alan {{index}}",
+      "fieldKeyLabel": "Anahtar",
+      "fieldLabel": "Etiket",
+      "fieldLabelPlaceholder": "örn. Seri numarası",
+      "fieldType": "Tür",
+      "fieldMode": "Kip",
+      "fieldRequired": "Zorunlu",
+      "identityRequiredHint": "Kimlik alanları her zaman zorunludur.",
+      "fieldActive": "Etkin",
+      "removeField": "Alanı kaldır",
+      "fieldOptions": "Seçenekler",
+      "lockedOptionsHint": "Mevcut seçenekler korunur; yeni seçenek ekleyebilirsiniz.",
+      "noOptions": "Henüz seçenek eklenmedi.",
+      "addOption": "Seçenek ekle",
+      "removeOption": "Kaldır",
+      "optionPlaceholder": "Seçenek değeri",
+      "optionLabel": "{{field}} alanı {{index}}. seçenek",
+      "untitledField": "Alan {{index}}",
+      "lockedFieldHint": "{{label}} alanının türü, kipi ve zorunluluğu stok sonrası kilitlidir.",
+      "createSubmit": "Demirbaşı oluştur",
+      "saveSubmit": "Değişiklikleri kaydet",
+      "created": "Demirbaş oluşturuldu",
+      "updated": "Demirbaş güncellendi",
+      "errors": {
+        "maxFields": "En fazla {{max}} alan tanımlanabilir.",
+        "labelRequired": "{{index}}. alan için bir etiket girin.",
+        "keyInvalid": "{{index}}. alanın anahtarı geçersiz.",
+        "duplicateKey": "{{key}} anahtarı birden fazla alanda kullanılamaz.",
+        "identityRequired": "{{label}} kimlik alanı zorunlu ve etkin olmalıdır.",
+        "selectOptions": "{{label}} seçim alanı için en az bir seçenek girin.",
+        "optionEmpty": "{{label}} alanında boş seçenek bırakılamaz.",
+        "duplicateOption": "{{label}} alanında aynı seçenek birden fazla kez kullanılamaz.",
+        "lockedType": "{{label}} alanının türü stok girişinden sonra değiştirilemez.",
+        "lockedMode": "{{label}} alanının kipi stok girişinden sonra değiştirilemez.",
+        "lockedRequired": "{{label}} alanının zorunluluğu stok girişinden sonra değiştirilemez.",
+        "lockedIdentity": "{{label}} kimlik alanı stok girişinden sonra pasife alınamaz.",
+        "lockedOption": "{{label}} alanının mevcut seçenekleri kaldırılamaz veya değiştirilemez.",
+        "lockedExistingRemoved": "{{label}} alanı stok girişinden sonra kaldırılamaz.",
+        "newFieldLocked": "{{label}} yeni alanı yalnızca isteğe bağlı varyant olarak eklenebilir."
+      }
+    },
+    "select": {
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "range": "{{from}}–{{to}} / {{total}}"
+    },
+    "stock": {
+      "title": "Stok envanteri",
+      "titleBranch": "{{branch}} stoğu",
+      "description": "Bu şubedeki demirbaş stok kalemleri. Zimmetleme ve stok girişi etkin şubede yapılır.",
+      "descriptionCompany": "Tüm şubelerdeki demirbaş stok kalemleri. Şirket görünümü salt okunurdur; stok girişi ve zimmetleme ilgili şubede yapılır.",
+      "loading": "Stok kalemleri yükleniyor…",
+      "caption": "{{branch}} stoğu",
+      "captionCompany": "Tüm şubelerin demirbaş stoğu",
+      "empty": "Bu şubede henüz stok kalemi yok.",
+      "emptyCompany": "Henüz stok kalemi yok.",
+      "columns": {
+        "values": "Değerler",
+        "branch": "Şube",
+        "available": "Kullanılabilir",
+        "actions": "İşlemler"
+      },
+      "noValues": "Değer yok",
+      "availableInline": "{{count}} adet",
+      "unavailable": "Tükendi",
+      "intake": "Stok girişi",
+      "issue": "Zimmetle"
+    },
+    "intake": {
+      "title": "Stok girişi",
+      "description": "{{asset}} için bu şubeye yeni stok kalemi ekleyin. Değerler ve adet sunucuda normalize edilir.",
+      "branch": "Şube",
+      "branchInactive": "Seçilen şube pasif; stok girişi yapılamaz.",
+      "branchHint": "Stok girişi bu etkin şubeye eklenir. Yalnızca etkin alanlar doldurulur.",
+      "valuesTitle": "Demirbaş değerleri",
+      "valuesHint": "Kimlik alanları her kayıtta benzersizdir. Pasif alanlar yeni girişte gösterilmez; sayı alanlarına ondalık değer girebilirsiniz.",
+      "noActiveFields": "Bu demirbaşta etkin alan yok; yalnızca adet girilecek.",
+      "quantity": "Adet",
+      "quantityHint": "Pozitif tam sayı girin.",
+      "note": "Not (isteğe bağlı)",
+      "notePlaceholder": "Stok girişiyle ilgili kısa not",
+      "requiredField": "{{label}} alanı zorunludur.",
+      "invalidNumber": "{{label}} alanına geçerli bir sayı girin.",
+      "invalidQuantity": "Adet pozitif bir tam sayı olmalıdır.",
+      "submit": "Stok girişini kaydet",
+      "created": "Stok girişi kaydedildi",
+      "identityQuantityHint": "Kimlik alanı olan demirbaşlar birim birim stoklanır; adet 1 olarak sabittir.",
+      "invalidIdentityQuantity": "Kimlik alanı olan demirbaşlarda adet 1 olmalıdır.",
+      "valueTooLong": "{{label}} alanı en fazla 100 karakter olabilir."
+    },
+    "issue": {
+      "title": "Demirbaş zimmetle",
+      "description": "{{asset}} için kullanılabilir stok seçip bu şubenin etkin personeline zimmetleyin.",
+      "branch": "Şube",
+      "branchInactive": "Seçilen şube pasif; zimmetleme yapılamaz.",
+      "branchHint": "Zimmet yalnızca bu etkin şubedeki kullanılabilir stok ve bu şubenin etkin personeli için yapılabilir.",
+      "stock": "Stok kalemi",
+      "stockPlaceholder": "Stok kalemi seçin",
+      "stockSearchLabel": "Stok kalemlerinde ara",
+      "stockSearchPlaceholder": "Değer veya kimlik ara",
+      "stockLoading": "Stok kalemleri yükleniyor…",
+      "stockEmpty": "Bu şubede stok kalemi yok.",
+      "stockNoAvailable": "Bu sayfada kullanılabilir stok kalemi yok.",
+      "personnel": "Personel",
+      "personnelPlaceholder": "Personel seçin",
+      "personnelSearchLabel": "Personelde ara",
+      "personnelSearchPlaceholder": "Ad veya telefon ara",
+      "personnelLoading": "Personel yükleniyor…",
+      "personnelEmpty": "Bu şubede etkin personel bulunamadı.",
+      "chooseStock": "Zimmetlenecek stok kalemini seçin.",
+      "choosePersonnel": "Zimmetlenecek etkin personeli seçin.",
+      "quantity": "Adet",
+      "quantityHint": "Pozitif tam sayı; seçilen stok kalemindeki kullanılabilir miktardan fazla olamaz.",
+      "invalidQuantity": "Adet pozitif bir tam sayı olmalıdır.",
+      "exceedsAvailable": "Adet, kullanılabilir stok miktarını ({{available}}) aşamaz.",
+      "note": "Not (isteğe bağlı)",
+      "notePlaceholder": "Zimmetle ilgili kısa not",
+      "submit": "Zimmetle",
+      "created": "Demirbaş zimmetlendi"
+    },
+    "assignments": {
+      "title": "Zimmetler",
+      "description": "Açık zimmetler iade bekliyor olarak önce listelenir. Personel pasif olsa da kullanılabilir iade alınabilir. Şirket görünümü salt okunurdur; işlem için ilgili şubeyi açın.",
+      "loading": "Zimmetler yükleniyor…",
+      "caption": "{{asset}} demirbaş zimmetleri",
+      "empty": "Bu şubede bu demirbaş için zimmet yok.",
+      "emptyCompany": "Bu demirbaş için henüz zimmet yok.",
+      "columns": {
+        "asset": "Demirbaş",
+        "personnel": "Personel",
+        "stock": "Stok kalemi",
+        "branch": "Şube",
+        "quantity": "Zimmetlenen",
+        "remaining": "Kalan",
+        "status": "Durum",
+        "createdAt": "Zimmet tarihi",
+        "actions": "İşlemler"
+      },
+      "statusOpen": "Zimmette",
+      "statusAwaitingReturn": "İade bekliyor",
+      "statusClosed": "Kapandı",
+      "close": "İade / Kapat",
+      "inactivePersonnel": "Personel pasif",
+      "deactivateNotice": "Personeli pasife almak atanmış demirbaşları iade etmez; bekleyen zimmetler personel pasif olsa da iade bekliyor olarak görünür."
+    },
+    "personnel": {
+      "title": "Demirbaş zimmetleri",
+      "description": "Personele zimmetlenen demirbaşlar. Açık zimmetler iade bekliyor olarak önce listelenir ve personel pasif olsa da kullanılabilir iade alınabilir. Şirket görünümü salt okunurdur; işlem için ilgili şubeyi açın.",
+      "loading": "Demirbaş zimmetleri yükleniyor…",
+      "caption": "{{name}} personelinin demirbaş zimmetleri",
+      "empty": "Bu personelin demirbaş zimmeti yok.",
+      "awaitingReturn": "Personel pasif durumda; bekleyen zimmetler iade bekliyor."
+    },
+    "close": {
+      "title": "Zimmeti kapat",
+      "description": "{{personnel}} personelinin {{asset}} zimmeti için iade veya kapatma kaydı oluşturun.",
+      "summaryAsset": "Demirbaş",
+      "summaryPersonnel": "Personel",
+      "summaryStock": "Stok kalemi",
+      "summaryBranch": "Şube",
+      "inactivePersonnelHint": "Personel pasif olsa da kullanılabilir iade alınabilir.",
+      "branchInactive": "Zimmetin bağlı olduğu şube pasif; iade veya kapatma yapılamaz.",
+      "kind": "İşlem türü",
+      "kinds": {
+        "return": "Kullanılabilir iade",
+        "lost": "Kayıp",
+        "damaged": "Hasarlı"
+      },
+      "kindHintReturn": "Kullanılabilir iade: girilen miktar şube stoğuna geri eklenir.",
+      "kindHintLost": "Kayıp: stok geri eklenmez; açıklama zorunludur.",
+      "kindHintDamaged": "Hasarlı: stok geri eklenmez; açıklama zorunludur.",
+      "quantity": "Miktar",
+      "quantityHint": "Pozitif tam sayı; kalan zimmet miktarı olan {{remaining}} değerinden fazla olamaz.",
+      "note": "Açıklama",
+      "notePlaceholder": "İade, kayıp veya hasar kaydıyla ilgili açıklama",
+      "noteRequiredHint": "Kayıp ve hasarlı kapatmada açıklama zorunludur.",
+      "invalidQuantity": "Miktar pozitif bir tam sayı olmalıdır.",
+      "exceedsRemaining": "Miktar, kalan zimmet miktarını ({{remaining}}) aşamaz.",
+      "noteRequired": "Kayıp veya hasarlı kapatma için açıklama girin.",
+      "submit": "Kaydı kapat",
+      "returned": "Kullanılabilir iade kaydedildi",
+      "lost": "Kayıp olarak kapatıldı",
+      "damaged": "Hasarlı olarak kapatıldı"
+    },
+    "movements": {
+      "title": "Hareket geçmişi",
+      "descriptionCompany": "{{asset}} için tüm şubelerdeki stok giriş, zimmet, iade, kayıp ve hasar hareketleri.",
+      "descriptionBranch": "{{asset}} için {{branch}} şubesindeki stok giriş, zimmet, iade, kayıp ve hasar hareketleri.",
+      "loading": "Hareketler yükleniyor…",
+      "caption": "{{asset}} demirbaş hareketleri",
+      "empty": "Bu şubede bu demirbaş için hareket yok.",
+      "emptyCompany": "Bu demirbaş için henüz hareket yok.",
+      "columns": {
+        "createdAt": "Tarih",
+        "kind": "Tür",
+        "stock": "Stok kalemi",
+        "branch": "Şube",
+        "personnel": "Personel",
+        "quantity": "Adet",
+        "note": "Not",
+        "createdBy": "Kaydeden"
+      },
+      "kinds": {
+        "intake": "Stok girişi",
+        "issue": "Zimmet",
+        "return": "İade",
+        "lost": "Kayıp",
+        "damaged": "Hasarlı"
+      },
+      "noPersonnel": "—"
+    },
+    "openInBranch": "Şubede aç"
+  },
   "common": {
     "cancel": "Vazgeç",
     "delete": "Sil",
@@ -73,7 +374,7 @@
   "purchasing": {
     "index": {
       "title": "Satınalma",
-      "description": "Şirket veya bir şube tarafından açılan satınalma siparişleri. Her mal kabul teslimatın yapılacağı şubeyi seçer ve değiştirilemez olay geçmişi tutar. Satırları, ek kalemleri, durumu, mal kabul kayıtlarını ve düzeltmeleri yönetmek için bir sipariş açın."
+      "description": "Şirket veya bir şube tarafından açılan satınalma siparişleri. Her mal kabul, teslimatın yapılacağı şubeyi belirtir ve değiştirilemez bir kayıt oluşturur. Satırları, ek kalemleri ve sipariş durumunu yönetmek, mal kabulü yapmak veya geçmişi görüntülemek için bir sipariş açın."
     },
     "companyOrigin": "Şirket kaynaklı",
     "systemCurrency": "sistem para birimi",
@@ -163,13 +464,13 @@
       "complete": "Tamamla",
       "thisOrder": "bu satınalma siparişi",
       "requirementsTitle": "Tamamlama koşulları",
-      "requirementsDescription": "Açık bir sipariş, fiyatı bilinen satırlarını finans içinde nakde dokunmadan rezerve eder. Tamamlama, bu rezervi tam nakit alımına çeviren ve tedarikçi borcunu kapatan tek satınalma geçişidir; son toplam, sabit sistem para birimindeki tüm fiyatlı malzeme ve ek kalemlerdir.",
+      "requirementsDescription": "Sipariş tamamlanınca yalnız teslim alınan miktar ve ek giderler cari borca yazılır. Bu işlem nakit çıkışı yapmaz.",
       "requirements": {
         "supplier": "Bir tedarikçi atanmış",
         "currency": "Sistem para birimi yapılandırılmış",
         "currencyWithCode": "Sistem para birimi yapılandırılmış ({{currency}})",
-        "lines": "En az bir malzeme veya ek satır var",
-        "prices": "Her malzeme ve ek satırın bir fiyatı var",
+        "lines": "En az bir teslim alınmış malzeme veya ek gider var",
+        "prices": "Teslim alınan malzemelerin ve ek giderlerin fiyatı var",
         "currencyMatch": "Her satır fiyatı sistem para biriminde",
         "currencyMatchWithCode": "Her satır fiyatı sistem para biriminde ({{currency}})",
         "received": "Tüm satırlar kabul edilmiş veya eksik tamamlama işaretlenmiş"
@@ -178,7 +479,7 @@
       "missing": "Eksik",
       "currencyLoadError": "Sistem para birimi yüklenemedi.",
       "loadLinesHint": "Fiyat ve mal kabul koşullarını değerlendirmek için malzeme ve ek satırları yükleyin.",
-      "acceptIncomplete": "Satırlar tamamen kabul edilmese de tamamla",
+      "acceptIncomplete": "Kalan teslimleri beklemeden tamamla",
       "statusToast": "Sipariş durumu: {{status}}",
       "cancelTitle": "Satınalma siparişini iptal et",
       "cancelDescription": "{{reference}} iptal edilsin mi? İptal, siparişi, satırlarını ve kabul edilmiş stoğu geçmiş olarak korur. İptal edilen sipariş yeniden verilemez veya tamamlanamaz.",
@@ -211,7 +512,7 @@
       "unitPriceColumn": "Birim fiyat",
       "actions": "İşlemler",
       "deleteTitle": "Satınalma siparişi satırını sil",
-      "deleteDescription": "Bir satır yalnızca mal kabul olayı ve kabul edilmiş stoğu yokken silinebilir. Ters çevrilen mal kabul kayıtları geçmişinin parçası olarak kalır."
+      "deleteDescription": "Yalnızca mal kabul geçmişi olmayan bir satır silinebilir."
     },
     "extras": {
       "title": "Ek kalemler",
@@ -232,8 +533,7 @@
     },
     "receipts": {
       "title": "Mal kabul geçmişi",
-      "description": "Her mal kabul olayı hedef şubeyi ve o andaki birim, fiyat ve para birimi görüntülerini korur. Düzeltmeler dengeleyici bir olay kaydeder ve aslı asla silmez. Bilinmeyen eski bir görüntü “Kaydedilmedi” olarak kalır; asla sıfır sayılmaz.",
-      "readOnly": "Düzeltmeler yalnızca sipariş verildi durumundayken kullanılabilir. {{status}} durumundaki siparişler mal kabul geçmişini salt okunur tutar.",
+      "description": "Her mal kabul hedef şubeyi, birimi ve o andaki fiyatı korur. Eski kayıtlardaki eksik bilgiler sıfır sayılmaz.",
       "lineFilter": "Satır",
       "allLines": "Tüm satırlar",
       "lineFallback": "Satır {{uuid}}",
@@ -257,40 +557,32 @@
         "recordedBy": "Kaydeden"
       },
       "eventLegacy": "Eski başlangıç kaydı",
-      "eventReversal": "Ters kayıt",
       "eventReceipt": "Mal kabul",
       "notRecorded": "Kaydedilmedi",
-      "corrects": "{{uuid}} kaydını düzeltir",
-      "reversedBy": "{{uuid}} tarafından ters çevrildi",
-      "reverse": "Ters çevir",
-      "reversed": "Mal kabul ters çevrildi",
-      "empty": "Henüz mal kabul olayı kaydedilmedi.",
-      "reverseTitle": "Mal kabulü ters çevir",
-      "reverseDescription": "{{branch}} stoğundan {{quantity}} kabulü ters çevrilsin mi? Bu, dengeleyici bir mal kabul olayı kaydeder ve kabul edilen miktarı geri alır. Asıl olay geçmişte kalır.",
-      "keepReceipt": "Mal kabulü koru"
+      "empty": "Henüz mal kabul olayı kaydedilmedi."
     },
     "receive": {
       "title": "Mal kabul",
       "open": "Stok kabul et",
       "sheetTitle": "Stok kabul et",
       "sheetDescription": "Miktarlar ve sipariş sürümü {{version}} bu form açıldığında sabitlenir. Seçilen her satır birlikte, her biri kendi hedef şubesine kabul edilir. Aynı gönderimi yeniden denemek tek bir istek anahtarını kullanır, böylece iki kez kabul asla oluşmaz.",
-      "nothing": "Kabul edilecek bir şey yok: her satır ya tamamen kabul edilmiş ya da bir malzemesi yok.",
-      "branchOriginHint": "Kalan her satır, tam kalan miktarıyla seçili başlar ve hedef olarak siparişin kaynak şubesini kullanır. Kısmi kabul için miktarı değiştirin veya satır başına aynı şirketteki başka bir şubeyi seçin.",
-      "companyOriginHint": "Kalan her satır, tam kalan miktarıyla seçili başlar. Şirket kaynaklı siparişin varsayılan hedefi yoktur; bu nedenle kabul edilen her satır için hedef şubeyi seçin.",
+      "nothing": "Bu siparişte kabul edilebilir bir malzeme satırı yok.",
+      "branchOriginHint": "Kalan sipariş miktarı önerilir. Eksik veya fazla teslimde gerçekten gelen miktarı girin. Hedef olarak siparişin kaynak şubesi önerilir.",
+      "companyOriginHint": "Kalan sipariş miktarı önerilir. Eksik veya fazla teslimde gerçekten gelen miktarı girin ve her kabul için hedef şubeyi seçin.",
       "noActiveBranch": "Bu şirkette etkin bir şube yok, bu yüzden hiçbir mal kabul hedef şube seçemez.",
       "lineSummary": "Sipariş edilen {{ordered}} · kabul edilen {{received}} · kalan {{outstanding}} {{unit}}",
-      "amountSliderLabel": "{{item}} için kabul edilecek miktar",
       "amountInputLabel": "{{item}} için kabul edilecek kesin miktar ({{unit}})",
       "destination": "Hedef şube",
       "chooseDestination": "Hedef seçin",
       "chooseDestinationFor": "{{item}} için bir hedef şube seçin.",
       "inactiveDestination": "{{item}} için seçilen hedef şube pasif veya kullanılamıyor. Etkin bir şube seçin.",
       "invalidAmount": "{{item}} için miktar en fazla beş ondalık basamaklı bir sayı olmalıdır.",
-      "overReceive": "{{item}} için miktar kalan miktarı aşamaz.",
+      "overReceive": "Planı {{amount}} {{unit}} aşıyor. Fazla miktar da stoğa ve sipariş tutarına dahil edilir.",
       "selectOne": "Pozitif miktarlı en az bir satır seçin.",
       "setAll": "Tüm hedefleri ayarla",
       "chooseBranch": "Bir şube seçin",
       "pending": "Kabul ediliyor…",
+      "immutableHint": "Kaydedilen mal kabuller düzenlenemez veya geri alınamaz.",
       "submit": "{{count}} satırı kabul et",
       "recorded": "Mal kabul kaydedildi",
       "recordedMany": "{{count}} mal kabul kaydı oluşturuldu"
@@ -299,9 +591,7 @@
   "sales": {
     "index": {
       "title": "Satış",
-      "chooseBranch": "Bir şubenin satışlarını incelemek ve kaydetmek için şube seçin.",
-      "description": "{{branch}} şubesinde kaydedilen satışlar. Her satış, geçerli reçetesini, fiyatını ve bu şubeden tüketilen stoğu dondurur.",
-      "companyDescription": "Tüm şubelerde kaydedilen satışlar; her satır kaynağındaki şubeyi gösterir."
+      "importNote": "Satışlar yalnızca ModPOS Excel dosyası yüklenerek kaydedilir."
     },
     "list": {
       "columns": {
@@ -320,10 +610,7 @@
       },
       "details": "Detaylar",
       "detailsLabel": "{{label}} numaralı satışın detayları",
-      "batches": "Satış partileri",
-      "record": "Satış kaydet",
-      "branchLabel": "Şube",
-      "recorded": "Satış kaydedildi",
+      "import": "ModPOS Excel yükle",
       "searchLabel": "Satışlarda ara",
       "searchPlaceholder": "Satışlarda ara",
       "loading": "Satışlar yükleniyor…",
@@ -331,27 +618,6 @@
       "captionCompany": "Tüm şubelerde kaydedilen satışlar",
       "empty": "Bu aramayla eşleşen satış yok.",
       "emptyCompany": "Bu şirkette henüz satış kaydedilmedi."
-    },
-    "create": {
-      "title": "Satış kaydet",
-      "description": "{{branch}} için etkin bir reçeteyi kaydeder ve bileşen stoğunu tüketir. İstek anahtarı, tekrarlanan bir gönderimin satışı iki kez kaydetmesini önler.",
-      "descriptionCompany": "Kayıt, seçtiğiniz aktif şubenin stoğundan düşülecek.",
-      "chooseBranch": "Satış yapılacak şubeyi seçin.",
-      "chooseRecipe": "Bir reçete seçin",
-      "missingPrice": "Bu reçetenin satış fiyatı yok. Satmadan önce Reçeteler bölümünde bir fiyat belirleyin.",
-      "chooseChannel": "Bir satış kanalı seçin",
-      "recipe": "Reçete",
-      "unitPriceNote": "Birim fiyat: {{price}} {{currency}}. Satış toplamı bu fiyatın miktarla çarpımıdır ve satış kaydedildiğinde dondurulur.",
-      "quantity": "Miktar",
-      "shortageTitle": "Yetersiz bileşen stoğu",
-      "shortageLine": "{{name}}: gereken {{required}}{{units}}, mevcut {{available}}, eksik {{missing}}",
-      "submit": "Satış kaydet",
-      "notSellable": "Bu reçete satılabilir olarak işaretlenmemiş."
-    },
-    "channel": {
-      "label": "Satış kanalı",
-      "placeholder": "Bir kanal seçin",
-      "showing": "{{total}} kanaldan {{shown}} tanesi gösteriliyor."
     },
     "detail": {
       "back": "Satışa dön",
@@ -392,24 +658,16 @@
       "receiptsCaption": "Bu satış için kaydedilen tahsilatlar",
       "receipts": {
         "date": "Tarih",
-        "type": "Tür",
         "amount": "Tutar",
         "note": "Not",
-        "status": "Durum",
         "actions": "İşlemler",
         "details": "Detaylar",
-        "reverse": "Ters çevir",
-        "reversal": "Ters kayıt",
-        "receipt": "Tahsilat",
-        "reversed": "Ters çevrildi",
-        "posted": "Kaydedildi",
         "empty": "Bu satış için henüz tahsilat kaydedilmedi."
       },
       "receiptFormTitle": "Satış tahsilatı kaydet",
       "receiptFormDescription": "Tahsilat, bu satışa karşı bir nakit girişi kaydeder. Kalan tutarı aşamaz ve aynı istek anahtarıyla yeniden deneme iki kez kayıt oluşturmaz.",
       "receiptFormHint": "Kalan {{amount}} {{currency}}",
       "receiptRecorded": "Tahsilat kaydedildi",
-      "receiptReversed": "Tahsilat ters çevrildi",
       "ingredientsTitle": "Bileşen görüntüsü",
       "ingredientsCaption": "Bu satış için kaydedilen bileşenler",
       "ingredientColumns": {
@@ -429,11 +687,7 @@
         "before": "Önce",
         "after": "Sonra"
       },
-      "consumptionEmpty": "Bu satış için malzeme stoğu tüketilmedi.",
-      "reversalTitle": "Satış tahsilatını ters çevir",
-      "reversalDescription": "Ters çevirme, bağlantılı tek bir nakit çıkışı kaydeder, kalan tutarı yeniden serbest bırakır ve asıl tahsilatı değiştirilemez tutar. Bu işlem geri alınamaz veya yinelenemez.",
-      "keepReceipt": "Tahsilatı koru",
-      "reversalConfirm": "Tahsilatı ters çevir"
+      "consumptionEmpty": "Bu satış için malzeme stoğu tüketilmedi."
     }
   },
   "batches": {
@@ -531,10 +785,7 @@
       "saleDetails": "{{reference}} numaralı satışın detayları",
       "deleteDraftTitle": "Taslak parti silinsin mi?",
       "deleteDraftDescription": "Taslak ve saklanan çalışma kitabı kaldırılır. Stok değişmez.",
-      "deleteDraftConfirm": "Taslağı sil",
-      "deleteProcessedTitle": "İşlenmiş parti silinsin mi?",
-      "deleteProcessedDescription": "Bu işlem yalnızca bu partinin tükettiği stoğu ters çevirir, satışlarını kaldırır ve partiyi siler. Diğer satışlar etkilenmez. Satışlarında mal kabul geçmişi olan veya bağlantılı POS Z raporu bulunan bir parti silinemez.",
-      "deleteProcessedConfirm": "Sil ve stoğu ters çevir"
+      "deleteDraftConfirm": "Taslağı sil"
     },
     "preview": {
       "title": "Çalışma kitabı önizlemesi",
@@ -708,15 +959,18 @@
     },
     "ledger": {
       "title": "Tedarikçi defteri",
-      "description": "Tek bir şirket geneli tedarikçi defteri. Bir satınalma siparişinin tamamlanması toplamını borç olarak kaydeder ve eşit tutarlı otomatik bir ödemeyle kapatır; böylece tamamlanan siparişte ödenmemiş tutar kalmaz ve aynı işlem nakdi bir kez çıkarır. Elle ödeme, kesin nakit çıkışını ve aynı borç azalmasını kaydeder. Şube yalnızca bağlantılı satınalma siparişinin kaynağı olarak gösterilir.",
+      "description": "Kesinleşmiş cari borç ve açık siparişlerden bekleyen provizyon ayrı gösterilir. Yalnız ödeme kaydı nakdi azaltır.",
       "recordPayment": "Ödeme kaydet",
       "loading": "Tedarikçi defteri yükleniyor…",
       "fields": {
         "currency": "Para birimi",
-        "outstanding": "Kalan"
+        "outstanding": "Güncel cari borç",
+        "pendingProvision": "Bekleyen provizyon",
+        "projectedOutstanding": "Provizyon dahil tahmini borç"
       },
       "notConfigured": "Finans henüz yapılandırılmadı",
       "negativeBalance": "Negatif bakiye tedarikçi alacağı (avans) anlamına gelir.",
+      "pendingPricing": "{{count}} bekleyen siparişin fiyatı eksik. Yalnız bilinen tutarlar gösteriliyor.",
       "caption": "{{supplier}} için defter kayıtları",
       "columns": {
         "date": "Tarih",
@@ -725,25 +979,17 @@
         "note": "Not",
         "sourceBranch": "Kaynak şube",
         "reference": "Referans",
-        "status": "Durum",
-        "actions": "İşlemler"
+        "status": "Durum"
       },
       "companyWide": "Şirket geneli",
       "purchaseOrder": "Satınalma siparişi",
-      "moneyMovement": "Para hareketi",
-      "reversal": "Ters kayıt",
-      "reversed": "Ters çevrildi",
+      "invoice": "Fatura",
       "posted": "Kaydedildi",
-      "reverse": "Ters çevir",
       "empty": "Bu tedarikçi için henüz defter kaydı yok.",
       "paymentFormTitle": "Tedarikçi ödemesi kaydet",
       "paymentFormDescription": "Bir ödeme kesin bir nakit çıkışı kaydeder ve bu tedarikçiye olan borcu aynı tutarda azaltır. Borcun üzerindeki ödeme tedarikçi alacağı bırakır.",
       "paymentRecorded": "Tedarikçi ödemesi kaydedildi",
-      "paymentReversed": "Tedarikçi ödemesi ters çevrildi",
-      "reversalTitle": "Tedarikçi ödemesini ters çevir",
-      "reversalDescription": "{{amount}} {{currency}} tutarındaki ödeme ters çevrilsin mi? Nakit girişi ve borç azalması birlikte, bir kez ters çevrilir.",
-      "keepPayment": "Ödemeyi koru",
-      "reversalConfirm": "Ödemeyi ters çevir"
+      "transaction": "İşlem"
     },
     "select": {
       "placeholder": "Tedarikçi seç",
@@ -835,6 +1081,98 @@
       "checkDetails": "Cihaz bilgilerini kontrol edin.",
       "submitCreate": "Cihaz oluştur",
       "submitSave": "Cihazı kaydet"
+    }
+  },
+  "personnel": {
+    "index": {
+      "title": "Personeller",
+      "description": "Şube personel atamaları. Her personel, şirket cari hesabıyla bağlantılıdır; şubeler arasında aynı hesap paylaşılır ve maaş, tahakkuk veya ödeme kaydı burada tutulmaz.",
+      "companyDescription": "Bu şirketteki tüm personel atamaları. Aynı kişinin farklı şubelerdeki atamaları aynı cari hesabı paylaşır."
+    },
+    "state": {
+      "active": "Etkin",
+      "inactive": "Pasif"
+    },
+    "list": {
+      "columns": {
+        "contact": "Personel",
+        "branch": "Şube",
+        "balance": "Cari bakiye",
+        "state": "Durum",
+        "actions": "İşlemler"
+      },
+      "details": "Detaylar",
+      "detailsLabel": "{{name}} personelinin detayları",
+      "create": "Yeni personel",
+      "created": "Personel ataması oluşturuldu",
+      "searchLabel": "Personelde ara",
+      "searchPlaceholder": "Ad veya şube ara",
+      "loading": "Personel atamaları yükleniyor…",
+      "caption": "{{branch}} şubesinin personel atamaları (sayfa içi sıralama)",
+      "captionCompany": "Tüm şubelerin personel atamaları (sayfa içi sıralama)",
+      "emptySearch": "Bu aramayla eşleşen personel yok.",
+      "emptyPage": "Bu sayfada personel yok.",
+      "empty": "Bu şubede henüz personel ataması yok.",
+      "emptyCompany": "Bu şirkette henüz personel ataması yok.",
+      "balanceHint": "Bakiye, personelin şirket cari hesabıdır; şubeye özel bir hesap değildir."
+    },
+    "detail": {
+      "back": "Personellere dön",
+      "title": "Personel ataması",
+      "notFound": "Personel ataması bulunamadı.",
+      "loading": "Personel ataması yükleniyor…",
+      "contactTitle": "Personel",
+      "assignmentTitle": "Atama",
+      "accountTitle": "Cari hesap",
+      "activate": "Etkinleştir",
+      "activating": "Etkinleştiriliyor…",
+      "activated": "Personel ataması etkinleştirildi",
+      "deactivateTitle": "{{name}} atamasını pasife al",
+      "deactivateDescription": "Atama pasife alınır; kişi kaydı ve cari hesap kullanılabilir kalır. Bu işlem kişiyi veya hesabı pasife almaz.",
+      "deactivate": "Pasife al",
+      "deactivateConfirm": "Atamayı pasife al",
+      "deactivated": "Personel ataması pasife alındı",
+      "inactiveBranchHint": "Atama pasif bir şubeye ait. Geçmiş görüntülenebilir, ancak atama durumu değiştirilemez.",
+      "companyBalanceHint": "Bakiye şirket cari hesabıdır; aynı kişinin diğer şubelerdeki atamalarıyla paylaşılır ve şube başına ayrı bir hesap değildir.",
+      "fields": {
+        "contact": "Personel",
+        "phone": "Telefon",
+        "email": "E-posta",
+        "branch": "Şube",
+        "state": "Atama durumu",
+        "version": "Sürüm",
+        "created": "Oluşturulma",
+        "updated": "Son güncelleme",
+        "account": "Hesap",
+        "balance": "Bakiye",
+        "branchState": "Şube durumu"
+      }
+    },
+    "form": {
+      "title": "Yeni personel ataması",
+      "description": "Personel, şirket cari hesabıyla birlikte oluşturulur. Yeni bir kişi kaydı açabilir veya şirkette erişilebilir mevcut bir kişiyi seçebilirsiniz. Maaş, tahakkuk veya kullanıcı hesabı oluşturulmaz.",
+      "branch": "Şube",
+      "branchHint": "Atama seçilen şubeye bağlanır ve başka bir şubeye taşınamaz. Personeli pasife alıp diğer şubede yeniden oluşturun.",
+      "chooseBranch": "Personel atamak için bir şube seçin.",
+      "mode": "Personel seçimi",
+      "modeNew": "Yeni kişi",
+      "modeExisting": "Mevcut kişi",
+      "displayName": "Ad soyad",
+      "displayNamePlaceholder": "örn. Ayşe Yılmaz",
+      "phone": "Telefon (isteğe bağlı)",
+      "phonePlaceholder": "örn. 0555 000 00 00",
+      "email": "E-posta (isteğe bağlı)",
+      "emailPlaceholder": "örn. ayse@ornek.com",
+      "contact": "Kişi",
+      "selectContact": "Kişi seçin",
+      "contactSearchLabel": "Kişilerde ara",
+      "contactSearchPlaceholder": "Ad, telefon veya e-posta ara",
+      "contactLoading": "Kişiler yükleniyor…",
+      "contactEmpty": "Erişilebilir kişi bulunamadı.",
+      "chooseContact": "Atamak için bir kişi seçin.",
+      "newContactHint": "Yeni kişi yalnızca bireysel kayıt olarak oluşturulur; ad, telefon ve e-posta dışında alan yoktur.",
+      "checkDetails": "Personel bilgilerini kontrol edin.",
+      "submit": "Personel oluştur"
     }
   },
   "zReports": {
@@ -950,8 +1288,8 @@
   },
   "finance": {
     "index": {
-      "title": "Şirket finansı",
-      "description": "Tek bir şirket geneli nakit defteri. Şube seçimi bu tutarları hiçbir zaman filtrelemez: şube stoğu, satışları ve alımları aynı şirket bakiyesine işlenir ve her kayıt yalnızca kaynak belgesinin şubesini kaynak bilgisi olarak taşır. Nakit bakiyesi, kaydedilen tüm para hareketlerinin kesin toplamıdır; açık bir satınalma siparişi maliyetini rezerve eder, bu yüzden yalnızca kullanılabilir bakiye (bakiye eksi beklemede) serbesttir. Tamamlanan alım kesin nakit çıkışını bir kez kaydeder, iptal edilen sipariş ise rezervi nakde dokunmadan serbest bırakır."
+      "title": "Finans",
+      "description": "Şirket nakit bakiyesi (kasa/banka ve eski nakit dahil), hesaplar, işlemler ve POS cihazları. Yeni satınalma tamamlanınca yalnızca borç oluşur; ödeme ayrıdır. Satış tahsilatı açıkça bir kasa/banka hesabı seçer."
     },
     "companyWide": "Şirket geneli",
     "notConfigured": "Henüz yapılandırılmadı",
@@ -961,15 +1299,19 @@
       "supplierPayment": "Tedarikçi ödemesi",
       "saleReceipt": "Satış tahsilatı",
       "purchase": "Alım",
-      "reversal": "Ters kayıt",
-      "payment": "Ödeme"
+      "payment": "Ödeme",
+      "manual": "Virman",
+      "transfer": "Virman",
+      "purchaseInvoice": "Alım faturası",
+      "saleInvoice": "Satış faturası",
+      "purchaseReturn": "Alım iadesi",
+      "saleReturn": "Satış iadesi",
+      "depositOffset": "Depozito mahsubu"
     },
     "status": {
-      "onHold": "Beklemede",
       "posted": "Kaydedildi",
       "cancelled": "İptal edildi",
-      "reversal": "Ters kayıt",
-      "reversed": "Ters çevrildi"
+      "draft": "Taslak"
     },
     "list": {
       "columns": {
@@ -990,8 +1332,8 @@
       "expenseRecorded": "Gider kaydedildi",
       "addIncome": "Gelir ekle",
       "addExpense": "Gider ekle",
-      "incomeDescription": "Genel gelir bir nakit girişidir. Satış tahsilatı veya tedarikçi ödemesi değildir.",
-      "expenseDescription": "Genel gider bir nakit çıkışıdır. Tedarikçi ödemesi değildir.",
+      "incomeDescription": "Genel gelir bir nakit girişidir. Açıkça bir kasa/banka hesabı seçilmelidir.",
+      "expenseDescription": "Genel gider bir nakit çıkışıdır. Açıkça bir kasa/banka hesabı seçilmelidir.",
       "searchLabel": "Para hareketlerinde ara",
       "searchPlaceholder": "Para hareketlerinde ara",
       "loading": "Para hareketleri yükleniyor…",
@@ -1001,10 +1343,10 @@
     },
     "summary": {
       "title": "Şirket nakit bakiyesi",
-      "description": "Tüm şubeler genelinde şirket geneli. Şube seçimi bu toplamları değiştirmez.",
+      "description": "Nakit bakiyesi yalnızca kasa, banka ve eski nakit hesaplarının kaydedilmiş toplamıdır; tüm hesapların toplamı değildir. Beklemede tutar satınalma rezervlerindendir.",
       "loading": "Finans özeti yükleniyor…",
       "notConfigured": "Şirket finansı henüz yapılandırılmadı.",
-      "notConfiguredHint": "İlk para kaydı şirket para birimini sistem varsayılanından alır. Sistem varsayılanı yoksa bir platform yöneticisinden varsayılan para birimi belirlemesini isteyin.",
+      "notConfiguredHint": "Sistem varsayılan para birimi ve en az bir kasa/banka hesabı gerekir. Platform yöneticisi hesapları Sistem ayarlarından yönetir.",
       "fields": {
         "currency": "Para birimi",
         "balance": "Nakit bakiyesi",
@@ -1016,13 +1358,11 @@
       "pendingPricingHint": "Bir satınalma siparişi yalnızca fiyatı bilinen satırlarını rezerve eder, bu yüzden tutarı finans para biriminde her satırın bir fiyatı olana kadar eksik kalır."
     },
     "detail": {
-      "back": "Finansa dön",
-      "title": "Para hareketi",
-      "notFound": "Para hareketi bulunamadı.",
-      "loading": "Para hareketi yükleniyor…",
+      "back": "İşlemlere dön",
+      "title": "İşlem",
+      "notFound": "İşlem bulunamadı.",
+      "loading": "İşlem yükleniyor…",
       "sectionTitle": "Kayıt",
-      "reverse": "Kaydı ters çevir",
-      "reversed": "Kayıt ters çevrildi",
       "fields": {
         "type": "Tür",
         "amount": "Tutar",
@@ -1032,7 +1372,7 @@
         "reservation": "Rezerv",
         "pendingPricing": "Bekleyen fiyatlandırma",
         "purchaseOrder": "Satınalma siparişi",
-        "reverses": "Ters çevirdiği kayıt",
+        "invoice": "Fatura",
         "supplier": "Tedarikçi",
         "sale": "Satış",
         "sourceBranch": "Kaynak şube",
@@ -1041,11 +1381,8 @@
       "reservationHint": "Bu tutar nakit bakiyesine karşı rezerve edilmiştir ancak nakitten düşülmemiştir. Satınalma siparişinin tamamlanması kesin nakit çıkışını bir kez kaydeder; iptal edilmesi rezervi serbest bırakır.",
       "pricingZero": "Siparişin henüz fiyatlı satırı yok, bu yüzden ilk fiyatına kadar rezerv sıfırdır.",
       "pricingIssues": "{{count}} satırın fiyatı, kayıtlı para birimi veya aynı para birimi yok; bu yüzden rezerve tutarın parçası değiller.",
-      "originalEntry": "Asıl kayıt",
       "companyWideEntry": "Şirket geneli kayıt",
-      "hint": "Finans şirket genelidir: kaynak şube, bağlantılı satış veya satınalma siparişinin kökenidir, ayrı bir şube nakit hesabı değildir.",
-      "reversalTitle": "Para kaydını ters çevir",
-      "reversalDescription": "Ters çevirme, bağlantılı tek bir karşıt kayıt yazar ve aslı değiştirilemez bırakır. Bu işlem geri alınamaz veya yinelenemez.",
+      "hint": "Finans şirket genelidir. Kaynak şube bağlantılı belgenin kökenidir; ayrı bir şube nakit hesabı değildir.",
       "keepEntry": "Kaydı koru"
     },
     "form": {
@@ -1056,7 +1393,246 @@
       "amountHint": "Ondalık için virgül veya nokta kullanın, en fazla 6 basamak.",
       "date": "Tarih",
       "note": "Not",
-      "notePlaceholder": "İsteğe bağlı not"
+      "notePlaceholder": "İsteğe bağlı not",
+      "cashLedger": "Kasa / banka hesabı",
+      "cashLedgerPlaceholder": "Hesap seçin",
+      "cashLedgerLoading": "Hesaplar yükleniyor…",
+      "cashLedgerEmpty": "Bu şirket için etkin kasa veya banka hesabı yok. Platform yöneticisinden hesap oluşturmasını isteyin."
+    },
+    "ledgerKind": {
+      "current": "Cari",
+      "cash": "Kasa",
+      "bank": "Banka",
+      "income": "Gelir",
+      "expense": "Gider",
+      "purchase": "Alım",
+      "legacy": "Eski nakit",
+      "depositPaid": "Ödenen depozito",
+      "depositHeld": "Tutulan depozito"
+    },
+    "balance": {
+      "receivable": "Alacak {{amount}}",
+      "payable": "Borç {{amount}}"
+    },
+    "overview": {
+      "openLedgers": "Hesaplar",
+      "openTransactions": "İşlemler",
+      "openInvoices": "Faturalar",
+      "openPos": "POS cihazları"
+    },
+    "ledgers": {
+      "title": "Hesaplar",
+      "description": "Bu şirketin görebileceği hesaplar ve şirket kapsamındaki bakiyeler. Başka şirketlerin bakiyeleri görünmez.",
+      "loading": "Hesaplar yükleniyor…",
+      "caption": "Hesaplar",
+      "empty": "Henüz hesap yok.",
+      "emptySearch": "Bu aramayla eşleşen hesap yok.",
+      "searchLabel": "Hesaplarda ara",
+      "searchPlaceholder": "Hesap adı ara",
+      "details": "Detaylar",
+      "detailsLabel": "{{name}} hesabının detayları",
+      "back": "Hesaplara dön",
+      "detailTitle": "Hesap",
+      "detailLoading": "Hesap yükleniyor…",
+      "notFound": "Hesap bulunamadı.",
+      "transactionsTitle": "Hesap işlemleri",
+      "transactionsCaption": "Bu hesaptaki işlemler",
+      "transactionsEmpty": "Bu hesapta henüz işlem yok.",
+      "columns": {
+        "name": "Ad",
+        "kind": "Tür",
+        "balance": "Bakiye",
+        "contact": "Kişi",
+        "branch": "Şube",
+        "status": "Durum",
+        "actions": "İşlemler"
+      }
+    },
+    "transactions": {
+      "title": "İşlemler",
+      "description": "Şirket kapsamındaki finans işlemleri. Manuel cari kayıtlar satışa bağlanmaz.",
+      "loading": "İşlemler yükleniyor…",
+      "caption": "İşlemler",
+      "empty": "Henüz işlem yok.",
+      "emptySearch": "Bu aramayla eşleşen işlem yok.",
+      "searchLabel": "İşlemlerde ara",
+      "searchPlaceholder": "İşlemlerde ara",
+      "details": "Detaylar",
+      "detailsLabel": "{{uuid}} numaralı işlemin detayları",
+      "create": "Manuel işlem",
+      "createDescription": "İki farklı hesap arasında tutar kaydı. Satış veya sipariş kaynağı uydurulmaz.",
+      "edit": "Taslağı düzenle",
+      "editDescription": "Yalnızca taslak düzenlenebilir. Onaylanan veya iptal edilen işlemler değişmez.",
+      "created": "İşlem kaydedildi.",
+      "updated": "Taslak güncellendi.",
+      "posted": "Taslak onaylandı.",
+      "cancelled": "Taslak iptal edildi.",
+      "post": "Onayla",
+      "cancelDraft": "Taslağı iptal et",
+      "cancelTitle": "Taslağı iptal et",
+      "cancelDescription": "Yalnızca taslak iptal edilebilir. Kaydedilmiş geçmiş değişmez.",
+      "ledgerPlaceholder": "Hesap seçin",
+      "columns": {
+        "date": "Tarih",
+        "type": "Tür",
+        "amount": "Tutar",
+        "debit": "Borç hesabı",
+        "credit": "Alacak hesabı",
+        "status": "Durum",
+        "actions": "İşlemler"
+      }
+    },
+    "invoices": {
+      "title": "Faturalar",
+      "description": "Alım, satış ve iade faturaları yalnızca finans kaydıdır; stok hareketi oluşturmaz.",
+      "loading": "Faturalar yükleniyor…",
+      "caption": "Faturalar",
+      "empty": "Henüz fatura yok.",
+      "emptySearch": "Bu aramayla eşleşen fatura yok.",
+      "searchLabel": "Faturalarda ara",
+      "searchPlaceholder": "Fatura numarası veya tedarikçi ara",
+      "create": "Fatura ekle",
+      "created": "Fatura taslağı oluşturuldu.",
+      "details": "Detaylar",
+      "detailsLabel": "{{number}} numaralı faturanın detayları",
+      "filters": {
+        "kindLabel": "Fatura yönü",
+        "kindAll": "Tüm yönler",
+        "statusLabel": "Durum",
+        "statusAll": "Tüm durumlar"
+      },
+      "columns": {
+        "number": "Fatura no",
+        "supplier": "Tedarikçi",
+        "kind": "Yön",
+        "documentType": "Belge türü",
+        "status": "Durum",
+        "date": "Tarih",
+        "total": "Toplam",
+        "payable": "Ödenecek",
+        "actions": "İşlemler"
+      },
+      "kinds": {
+        "purchase": "Alım",
+        "sale": "Satış",
+        "purchaseReturn": "Alım iadesi",
+        "saleReturn": "Satış iadesi"
+      },
+      "documentTypes": {
+        "paper": "Kağıt",
+        "eInvoice": "e-Fatura",
+        "eArchive": "e-Arşiv"
+      },
+      "statuses": {
+        "draft": "Taslak",
+        "posted": "Onaylandı",
+        "cancelled": "İptal edildi"
+      },
+      "discountTypes": {
+        "none": "İndirim yok",
+        "percent": "Yüzde",
+        "amount": "Tutar"
+      },
+      "documents": {
+        "label": "Fatura belgesi (PDF)",
+        "hint": "Yalnızca PDF, en fazla 8 MiB. Belge içeriği otomatik okunmaz.",
+        "required": "Satınalma siparişi bağlamak için PDF belge ekleyin.",
+        "requiredToPost": "Bu fatura bir satınalma siparişine bağlı. Onaylamak için faturayı düzenleyip PDF belge ekleyin.",
+        "none": "Belge eklenmemiş",
+        "attached": "Ekli belge: {{name}}",
+        "selected": "Seçilen dosya: {{name}}",
+        "clearSelection": "Seçimi kaldır",
+        "remove": "Belgeyi kaldır",
+        "emptyFile": "Seçilen PDF dosyası boş.",
+        "tooLarge": "Fatura belgesi en fazla 8 MiB olabilir.",
+        "uploading": "PDF yükleniyor…",
+        "uploadFailed": "PDF yüklenemedi: {{message}}",
+        "download": "PDF indir",
+        "downloading": "PDF indiriliyor…",
+        "unavailable": "Kayıtlı PDF belge bulunamadı.",
+        "downloadFailed": "PDF indirilemedi: {{message}}"
+      },
+      "form": {
+        "createTitle": "Fatura ekle",
+        "createDescription": "Taslak fatura yalnızca kayıt oluşturur; stok ve kasa hareketi yazmaz.",
+        "editTitle": "Faturayı düzenle",
+        "editDescription": "Yalnızca taslak düzenlenebilir. Fatura stok hareketi oluşturmaz.",
+        "snapshotTitle": "Tedarikçi bilgisi (önizleme)",
+        "snapshotLoading": "Tedarikçi bilgisi yükleniyor…",
+        "snapshotName": "Ünvan",
+        "snapshotHint": "Tedarikçi bilgisi fatura onaylandığında sunucuda anlık görüntü olarak saklanır.",
+        "taxId": "VKN / vergi no",
+        "address": "Adres",
+        "noAddress": "Adres kayıtlı değil.",
+        "supplier": "Tedarikçi",
+        "number": "Fatura numarası",
+        "numberRequired": "Fatura numarası gerekli.",
+        "kind": "Fatura yönü",
+        "documentType": "Belge türü",
+        "documentTypeHint": "Belge türü yalnızca kayıt meta verisidir; GİB/e-fatura gönderimi veya entegrasyonu yapılmaz.",
+        "date": "Fatura tarihi",
+        "dueDate": "Vade tarihi",
+        "notes": "Notlar",
+        "subtotal": "İndirim ve KDV öncesi ara toplam",
+        "discount": "Fatura indirimi",
+        "discountValue": "İndirim değeri",
+        "depositOffset": "İade depozito mahsubu",
+        "depositHint": "Depozito mahsubu indirim değildir: vergi matrahını veya KDV'yi azaltmaz, yalnızca kalan ödenecek tutarı düşer.",
+        "purchaseOrder": "Tamamlanmış satınalma siparişi",
+        "purchaseOrderNone": "Bağlı sipariş yok",
+        "purchaseOrderSearch": "Sipariş numarasıyla ara",
+        "purchaseOrderLoading": "Siparişler aranıyor…",
+        "purchaseOrderEmpty": "Eşleşen tamamlanmış sipariş yok.",
+        "purchaseOrderHint": "İsteğe bağlıdır. Yalnızca aynı tedarikçinin tamamlanmış siparişleri listelenir.",
+        "purchaseOrderKind": "Satınalma siparişi yalnızca alım faturasına bağlanabilir.",
+        "save": "Taslağı kaydet",
+        "saveChanges": "Değişiklikleri kaydet",
+        "invalidDate": "Geçerli bir tarih girin.",
+        "invalidAmount": "Sıfır veya daha büyük bir tutar girin; en fazla 6 ondalık basamak kullanın.",
+        "invalidRate": "Oran 0 ile 100 arasında olmalı."
+      },
+      "detail": {
+        "back": "Faturalara dön",
+        "title": "Fatura",
+        "notFound": "Fatura bulunamadı.",
+        "loading": "Fatura yükleniyor…",
+        "sectionTitle": "Fatura kaydı",
+        "supplierSnapshot": "Tedarikçi anlık görüntüsü",
+        "edit": "Düzenle",
+        "post": "Faturayı onayla",
+        "posted": "Fatura onaylandı.",
+        "cancel": "Faturayı iptal et",
+        "cancelled": "Fatura iptal edildi.",
+        "updated": "Fatura güncellendi.",
+        "postTitle": "Faturayı onayla",
+        "postDescription": "Onay faturayı değişmez yapar ve tedarikçi cari hesabına işler. Bağlı sipariş varsa daha önce kaydedilen borca göre yalnızca fark işlenir. Stok değişmez.",
+        "cancelTitle": "Faturayı iptal et",
+        "cancelDescription": "Yalnızca taslak iptal edilebilir. Bu işlem geri alınamaz.",
+        "keepDraft": "Taslağı koru",
+        "readOnly": "Onaylanmış veya iptal edilmiş fatura salt okunurdur.",
+        "noStockMovement": "Fatura yalnızca finans kaydıdır; stok hareketi oluşturmaz.",
+        "noPurchaseOrder": "Bağlı sipariş yok",
+        "fields": {
+          "number": "Fatura no",
+          "kind": "Yön",
+          "documentType": "Belge türü",
+          "status": "Durum",
+          "date": "Tarih",
+          "dueDate": "Vade tarihi",
+          "purchaseOrder": "Satınalma siparişi",
+          "notes": "Notlar",
+          "recorded": "Kaydedildi"
+        },
+        "totalsTitle": "Toplamlar",
+        "totals": {
+          "subtotal": "İndirim ve KDV öncesi ara toplam",
+          "discount": "Fatura indirimi",
+          "vat": "KDV toplamı",
+          "total": "Genel toplam",
+          "depositOffset": "Depozito mahsubu",
+          "payable": "Kalan ödenecek"
+        }
+      }
     }
   }
 }

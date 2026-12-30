@@ -92,6 +92,7 @@ function detailSuffix(code: string | undefined, details: unknown) {
       'openPurchaseOrders',
       'draftSalesBatches',
       'activePosDevices',
+      'openAssetAssignments',
     ] as const
     if (!keys.every((key) => typeof record[key] === 'number')) return ''
     const format = new Intl.NumberFormat(locale)
@@ -100,6 +101,9 @@ function detailSuffix(code: string | undefined, details: unknown) {
       openPurchaseOrders: format.format(record.openPurchaseOrders as number),
       draftSalesBatches: format.format(record.draftSalesBatches as number),
       activePosDevices: format.format(record.activePosDevices as number),
+      openAssetAssignments: format.format(
+        record.openAssetAssignments as number
+      ),
     })}`
   }
 
@@ -107,6 +111,12 @@ function detailSuffix(code: string | undefined, details: unknown) {
     const record = asRecord(details)
     if (!record || typeof record.path !== 'string') return ''
     return ` ${t('common:errors.dashboardInvalidPath', { path: record.path })}`
+  }
+
+  if (code === 'ASSET_FIELD_INVALID') {
+    const field = asRecord(details)?.field
+    if (typeof field === 'string')
+      return ` ${t('common:errors.assetField', { field })}`
   }
 
   // Validation issues only carry the field paths here: the issue text comes

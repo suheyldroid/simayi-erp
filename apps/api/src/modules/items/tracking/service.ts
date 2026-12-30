@@ -26,7 +26,7 @@ export abstract class TrackingService {
       prisma.itemTracking.findMany({
         where,
         select: trackingSelect,
-        orderBy: [{ date: "desc" }, { id: "desc" }],
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: query.limit,
         skip: query.offset,
       }),

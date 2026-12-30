@@ -19,6 +19,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import {
   Table,
   TableBody,
@@ -29,6 +30,10 @@ import {
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { TablePagination } from '@/components/data-table'
+import {
+  PageErrorState,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { organizationApi, organizationErrorMessage } from './api'
 import {
   organizationMemberRoles,
@@ -36,6 +41,12 @@ import {
   splitMemberRoles,
   type OrgMember,
 } from './model'
+
+function roleTone(role: string): StatusTone {
+  if (role === 'owner') return 'info'
+  if (role === 'admin') return 'warning'
+  return 'neutral'
+}
 
 function RoleChoices({
   idPrefix,
@@ -51,7 +62,7 @@ function RoleChoices({
   onChange: (roles: string[]) => void
 }) {
   return (
-    <fieldset className='space-y-2' disabled={disabled}>
+    <fieldset className='space-y-2.5' disabled={disabled}>
       <legend className='text-sm font-medium'>
         {t('global:organizationMembers.rolesLegend')}
       </legend>
@@ -70,7 +81,9 @@ function RoleChoices({
                 )
               }}
             />
-            <Label htmlFor={id}>{organizationRoleLabel(role)}</Label>
+            <Label htmlFor={id} className='font-normal'>
+              {organizationRoleLabel(role)}
+            </Label>
           </div>
         )
       })}
@@ -139,12 +152,11 @@ export function MembersPanel({
   }
 
   return (
-    <div className='space-y-6'>
-      <div className='flex flex-wrap items-start justify-between gap-3'>
-        <p className='max-w-xl text-sm text-muted-foreground'>
-          {t('global:organizationMembers.intro')}
-        </p>
-        {canCreate ? (
+    <SectionCard
+      title={t('global:organizationMembers.heading')}
+      description={t('global:organizationMembers.intro')}
+      actions={
+        canCreate ? (
           <Sheet
             open={addOpen}
             onOpenChange={(next) => {
@@ -168,7 +180,7 @@ export function MembersPanel({
                     {t('global:organizationMembers.addDescription')}
                   </SheetDescription>
                 </SheetHeader>
-                <div className='min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pb-4'>
+                <div className='min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4'>
                   <div className='space-y-2'>
                     <Label htmlFor='member-user-id'>
                       {t('global:organizationMembers.userIdLabel')}
@@ -191,7 +203,11 @@ export function MembersPanel({
                   />
                 </div>
                 <SheetFooter>
-                  {error ? <p role='alert'>{error}</p> : null}
+                  {error ? (
+                    <p role='alert' className='text-sm text-destructive'>
+                      {error}
+                    </p>
+                  ) : null}
                   <Button
                     disabled={
                       pending ||
@@ -207,18 +223,20 @@ export function MembersPanel({
               </form>
             </SheetContent>
           </Sheet>
-        ) : null}
-      </div>
+        ) : undefined
+      }
+    >
       {members.isPending ? (
-        <p role='status'>{t('global:organizationMembers.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('global:organizationMembers.loading')}
+        </p>
       ) : null}
       {members.isError ? (
-        <p role='alert'>
-          {t('global:organizationMembers.loadFailed')}{' '}
-          <Button variant='outline' onClick={() => void members.refetch()}>
-            {t('global:shared.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('global:organizationMembers.loadFailed')}
+          retryLabel={t('global:shared.retry')}
+          onRetry={() => void members.refetch()}
+        />
       ) : null}
       <Table>
         <TableHeader>
@@ -252,7 +270,10 @@ export function MembersPanel({
           ))}
           {(members.data?.members ?? []).length === 0 ? (
             <TableRow>
-              <TableCell colSpan={4}>
+              <TableCell
+                colSpan={4}
+                className='py-8 text-center text-muted-foreground'
+              >
                 {t('global:organizationMembers.empty')}
               </TableCell>
             </TableRow>
@@ -267,7 +288,7 @@ export function MembersPanel({
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
       />
-    </div>
+    </SectionCard>
   )
 }
 
@@ -344,79 +365,101 @@ function MemberRow({
 
   return (
     <TableRow>
-      <TableCell>{member.user.name}</TableCell>
+      <TableCell className='font-medium'>{member.user.name}</TableCell>
       <TableCell>{member.user.email}</TableCell>
-      <TableCell className='break-all'>{member.userId}</TableCell>
-      <TableCell className='space-y-2'>
-        <p>{current.map(organizationRoleLabel).join(', ')}</p>
-        {canUpdate && !locked ? (
-          <Sheet
-            open={editOpen}
-            onOpenChange={(next) => {
-              setEditOpen(next)
-              if (next) setError('')
-            }}
-          >
-            <SheetTrigger asChild>
-              <Button type='button' variant='outline' size='sm'>
-                {t('global:organizationMembers.editTrigger')}
+      <TableCell className='font-mono text-xs break-all text-muted-foreground'>
+        {member.userId}
+      </TableCell>
+      <TableCell className='space-y-2.5'>
+        <div className='flex flex-wrap items-center gap-1.5'>
+          {current.map((role) => (
+            <StatusBadge key={role} tone={roleTone(role)}>
+              {organizationRoleLabel(role)}
+            </StatusBadge>
+          ))}
+        </div>
+        {(canUpdate && !locked) || (canDelete && !locked) ? (
+          <div className='flex flex-wrap items-center gap-2'>
+            {canUpdate && !locked ? (
+              <Sheet
+                open={editOpen}
+                onOpenChange={(next) => {
+                  setEditOpen(next)
+                  if (next) setError('')
+                }}
+              >
+                <SheetTrigger asChild>
+                  <Button type='button' variant='outline' size='sm'>
+                    {t('global:organizationMembers.editTrigger')}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
+                  <SheetHeader>
+                    <SheetTitle>
+                      {t('global:organizationMembers.editTitle')}
+                    </SheetTitle>
+                    <SheetDescription>
+                      {t('global:organizationMembers.editDescription', {
+                        name: member.user.name,
+                        email: member.user.email,
+                      })}
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className='min-h-0 flex-1 overflow-y-auto px-6 py-4'>
+                    <RoleChoices
+                      idPrefix={member.id}
+                      selected={selected}
+                      choices={visible}
+                      disabled={pending}
+                      onChange={setSelected}
+                    />
+                  </div>
+                  <SheetFooter>
+                    {editOpen && error ? (
+                      <p role='alert' className='text-sm text-destructive'>
+                        {error}
+                      </p>
+                    ) : null}
+                    <Button
+                      type='button'
+                      disabled={
+                        !canUpdate ||
+                        pending ||
+                        unchanged ||
+                        selected.length === 0
+                      }
+                      onClick={() => void save()}
+                    >
+                      {pending
+                        ? t('global:shared.saving')
+                        : t('global:organizationMembers.saveRoles')}
+                    </Button>
+                  </SheetFooter>
+                </SheetContent>
+              </Sheet>
+            ) : null}
+            {canDelete && !locked ? (
+              <Button
+                type='button'
+                variant='outline'
+                size='sm'
+                disabled={pending}
+                onClick={() => setConfirmRemove(true)}
+              >
+                {t('global:organizationMembers.removeTrigger')}
               </Button>
-            </SheetTrigger>
-            <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
-              <SheetHeader>
-                <SheetTitle>
-                  {t('global:organizationMembers.editTitle')}
-                </SheetTitle>
-                <SheetDescription>
-                  {t('global:organizationMembers.editDescription', {
-                    name: member.user.name,
-                    email: member.user.email,
-                  })}
-                </SheetDescription>
-              </SheetHeader>
-              <div className='min-h-0 flex-1 overflow-y-auto px-4 pb-4'>
-                <RoleChoices
-                  idPrefix={member.id}
-                  selected={selected}
-                  choices={visible}
-                  disabled={pending}
-                  onChange={setSelected}
-                />
-              </div>
-              <SheetFooter>
-                {editOpen && error ? <p role='alert'>{error}</p> : null}
-                <Button
-                  type='button'
-                  disabled={
-                    !canUpdate || pending || unchanged || selected.length === 0
-                  }
-                  onClick={() => void save()}
-                >
-                  {pending
-                    ? t('global:shared.saving')
-                    : t('global:organizationMembers.saveRoles')}
-                </Button>
-              </SheetFooter>
-            </SheetContent>
-          </Sheet>
+            ) : null}
+          </div>
         ) : null}
         {locked ? (
-          <p className='text-sm text-muted-foreground'>
+          <p className='text-xs text-muted-foreground'>
             {t('global:organizationMembers.ownerOnly')}
           </p>
         ) : null}
-        {canDelete && !locked ? (
-          <Button
-            type='button'
-            variant='outline'
-            disabled={pending}
-            onClick={() => setConfirmRemove(true)}
-          >
-            {t('global:organizationMembers.removeTrigger')}
-          </Button>
-        ) : null}
         {!editOpen && !confirmRemove && error ? (
-          <p role='alert'>{error}</p>
+          <p role='alert' className='text-sm text-destructive'>
+            {error}
+          </p>
         ) : null}
         <ConfirmDialog
           open={confirmRemove && canDelete && !locked}
@@ -430,7 +473,11 @@ function MemberRow({
           isLoading={pending}
           handleConfirm={() => void remove()}
         >
-          {confirmRemove && error ? <p role='alert'>{error}</p> : null}
+          {confirmRemove && error ? (
+            <p role='alert' className='text-sm text-destructive'>
+              {error}
+            </p>
+          ) : null}
         </ConfirmDialog>
       </TableCell>
     </TableRow>

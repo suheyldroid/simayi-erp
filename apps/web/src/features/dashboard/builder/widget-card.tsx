@@ -46,11 +46,11 @@ export function WidgetCard({
         : dateBasisLabel(widget.source, result.dateBasis)
 
   return (
-    <Card className='relative h-full min-w-0 gap-0 overflow-hidden rounded-md py-0 shadow-none'>
+    <Card className='relative h-full min-w-0 gap-0 overflow-hidden border-border-subtle py-0 shadow-none'>
       <CardHeader
         className={cn(
-          'flex flex-row items-start gap-2 border-b border-border/60 px-3',
-          widget.type === 'kpi' ? 'py-1.5' : 'py-2'
+          'flex flex-row items-start gap-2 border-b border-border-subtle px-4',
+          widget.type === 'kpi' ? 'py-2' : 'py-2.5'
         )}
       >
         <div className='min-w-0 flex-1'>

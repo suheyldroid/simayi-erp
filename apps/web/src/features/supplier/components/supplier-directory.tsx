@@ -15,11 +15,13 @@ import {
 } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
 import { FlagInput } from '@/components/flag-input'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { errorMessage, supplierApi } from '../api'
 import { formatSupplierAddress } from '../format'
 import type { Supplier, SupplierInput } from '../model'
@@ -65,7 +67,11 @@ export function SupplierDirectory() {
         id: 'name',
         header: t('operations:supplier.directory.columns.name'),
         accessorFn: (supplier) => supplier.name,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'contact',
@@ -89,7 +95,13 @@ export function SupplierDirectory() {
           supplier.active
             ? t('operations:common.yes')
             : t('operations:common.no'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.active ? 'positive' : 'neutral'}>
+            {row.original.active
+              ? t('operations:common.yes')
+              : t('operations:common.no')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'actions',
@@ -118,22 +130,26 @@ export function SupplierDirectory() {
     [organizationSlug, branchUuid]
   )
   return (
-    <div className='space-y-4'>
-      <div className='flex justify-end'>
-        <Button type='button' onClick={() => setCreating(true)}>
-          {t('operations:supplier.directory.create')}
-        </Button>
-      </div>
+    <div className='space-y-6'>
+      <PageHeader
+        title={t('operations:supplier.index.title')}
+        actions={
+          <Button type='button' onClick={() => setCreating(true)}>
+            {t('operations:supplier.directory.create')}
+          </Button>
+        }
+      />
       {suppliers.isPending && (
-        <p role='status'>{t('operations:supplier.directory.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('operations:supplier.directory.loading')}
+        </p>
       )}
       {suppliers.isError && (
-        <p role='alert'>
-          {errorMessage(suppliers.error)}{' '}
-          <Button variant='outline' onClick={() => void suppliers.refetch()}>
-            {t('operations:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(suppliers.error)}
+          retryLabel={t('operations:common.retry')}
+          onRetry={() => void suppliers.refetch()}
+        />
       )}
       <SortableDataTable
         data={suppliers.data?.items ?? []}

@@ -54,7 +54,10 @@ export function StockMinimumSheet({
         t('catalog:stock.minimum.savedToast', { branch: branch.name })
       )
     },
-    onError: (caught) => toast.error(errorMessage(caught)),
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
+      toast.error(errorMessage(caught))
+    },
   })
   return (
     <Sheet

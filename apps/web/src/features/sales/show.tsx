@@ -2,6 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
 import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
@@ -9,6 +10,7 @@ import {
   branchCacheScope,
   captureBranchScope,
   isBranchScopeCurrent,
+  type CapturedBranchScope,
 } from '@/lib/branch-scope'
 import { isPositiveDecimal } from '@/lib/decimal-string'
 import { locale, t } from '@/lib/i18n'
@@ -27,18 +29,24 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { ConfirmDialog } from '@/components/confirm-dialog'
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
 import {
-  errorMessage as financeErrorMessage,
-  financeApi,
-} from '@/features/finance/api'
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  MetricStrip,
+  MetricTile,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { invalidateFinanceEntryCaches } from '@/features/finance/cache'
 import { MoneyForm } from '@/features/finance/components/money-form'
 import { errorMessage, salesApi } from './api'
-import type { SaleIngredient, SaleReceipt, SaleReceiptInput } from './model'
+import type { SaleIngredient, SaleReceiptInput } from './model'
 
 export function SaleDetail() {
   const { saleId } = useOrganizationResourceParams()
@@ -52,10 +60,8 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
   const client = useQueryClient()
   const branchUuid = branch?.branchUuid ?? null
   const scopeKey = branchCacheScope(branchUuid)
-  const captured = captureBranchScope(branchUuid)
   const writable = branch?.branch.active ?? false
   const [receiptOpen, setReceiptOpen] = useState(false)
-  const [reversalTarget, setReversalTarget] = useState<SaleReceipt | null>(null)
   const sale = useQuery({
     queryKey: ['sales', scopeKey, 'detail', uuid, branchUuid],
     queryFn: () => {
@@ -66,53 +72,35 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
     enabled: uuid !== null,
   })
   const receipt = useMutation({
-    mutationFn: (input: { uuid: string; body: SaleReceiptInput }) => {
-      if (branchUuid === null)
+    mutationFn: (input: {
+      uuid: string
+      body: SaleReceiptInput
+      captured: CapturedBranchScope
+    }) => {
+      if (input.captured.branchUuid === null)
         throw new Error(t('operations:common.errors.branchRequired'))
-      return salesApi.receipt(branchUuid, input.uuid, input.body)
+      return salesApi.receipt(input.captured.branchUuid, input.uuid, input.body)
     },
-    onSuccess: async () => {
+    onSuccess: async (_next, input) => {
       // Receipts change the sale's payment state, so the company aggregate of
-      // the same organization goes stale with the branch scope. The key is
-      // derived from the captured organization scope, never the ambient one.
-      const companyScope = `${captured.organizationScope}::company`
+      // the same organization goes stale with the written branch. Both keys
+      // come from the captured scope, never the ambient selection.
       await Promise.all([
-        client.invalidateQueries({ queryKey: ['sales', captured.scope] }),
-        client.invalidateQueries({ queryKey: ['sales', companyScope] }),
         client.invalidateQueries({
-          queryKey: ['finance', captured.organizationScope],
+          queryKey: ['sales', input.captured.scope],
         }),
+        client.invalidateQueries({
+          queryKey: ['sales', input.captured.companyScope],
+        }),
+        invalidateFinanceEntryCaches(client, input.captured),
       ])
-      if (!isBranchScopeCurrent(captured)) return
+      if (!isBranchScopeCurrent(input.captured)) return
       setReceiptOpen(false)
       toast.success(t('operations:sales.detail.receiptRecorded'))
     },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
+    onError: (caught, input) => {
+      if (!isBranchScopeCurrent(input.captured)) return
       toast.error(errorMessage(caught))
-    },
-  })
-  const reversal = useMutation({
-    mutationFn: (movementUuid: string) => financeApi.reverse(movementUuid),
-    onSuccess: async () => {
-      // A reversal changes the sale's payment state and the company finance
-      // projection, so the same-organization aggregate list is invalidated
-      // together with the captured branch keys.
-      const companyScope = `${captured.organizationScope}::company`
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['sales', captured.scope] }),
-        client.invalidateQueries({ queryKey: ['sales', companyScope] }),
-        client.invalidateQueries({
-          queryKey: ['finance', captured.organizationScope],
-        }),
-      ])
-      if (!isBranchScopeCurrent(captured)) return
-      setReversalTarget(null)
-      toast.success(t('operations:sales.detail.receiptReversed'))
-    },
-    onError: (caught) => {
-      if (!isBranchScopeCurrent(captured)) return
-      toast.error(financeErrorMessage(caught))
     },
   })
   const detailStatus =
@@ -120,290 +108,313 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
       ? sale.error.response?.status
       : undefined
   const record = sale.data
-  const priced =
-    record != null && record.currencyCode != null && record.totalPrice != null
+  const priced = record != null && record.totalPrice != null
   const ingredientNames = new Map(
     (record?.ingredients ?? []).map(
       (ingredient) => [ingredient.uuid, ingredient.itemName] as const
     )
   )
+  const backLink = (
+    <Link
+      {...organizationLocation(organizationSlug, branchUuid, '/sales')}
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('operations:sales.detail.back')}</span>
+    </Link>
+  )
+  const subtitle =
+    record && !sale.isError
+      ? [record.recipeName || null, record.branch.name, record.channelName]
+          .filter((part): part is string => Boolean(part))
+          .join(' · ')
+      : undefined
   return (
     <>
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <div>
-          <Link
-            {...organizationLocation(organizationSlug, branchUuid, '/sales')}
-            className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('operations:sales.detail.back')}
-          </Link>
-          <h1 className='mt-2 text-2xl font-bold'>
-            {record && !sale.isError
+      <Main className='space-y-8'>
+        <PageHeader
+          back={backLink}
+          title={
+            record && !sale.isError
               ? t('operations:sales.detail.titleWithReference', {
                   reference: record.reference || record.referenceInt,
                 })
-              : t('operations:sales.detail.title')}
-          </h1>
-        </div>
+              : t('operations:sales.detail.title')
+          }
+          description={subtitle}
+        />
         {branch !== null && !branch.branch.active && (
           <BranchInactiveNotice branchName={branch.branch.name} />
         )}
         {uuid === null && (
-          <p role='alert'>{t('operations:sales.detail.notFound')}</p>
+          <PageErrorState message={t('operations:sales.detail.notFound')} />
         )}
         {uuid !== null && sale.isPending && (
-          <p role='status'>{t('operations:sales.detail.loading')}</p>
+          <DetailLoadingSkeleton label={t('operations:sales.detail.loading')} />
         )}
         {uuid !== null && sale.isError && detailStatus === 404 && (
-          <p role='alert'>{t('operations:sales.detail.notFound')}</p>
+          <PageErrorState message={t('operations:sales.detail.notFound')} />
         )}
         {uuid !== null && sale.isError && detailStatus !== 404 && (
-          <p role='alert'>
-            {t('operations:sales.detail.loadError')}{' '}
-            <Button variant='outline' onClick={() => void sale.refetch()}>
-              {t('operations:common.retry')}
-            </Button>
-          </p>
+          <PageErrorState
+            message={t('operations:sales.detail.loadError')}
+            retryLabel={t('operations:common.retry')}
+            onRetry={() => void sale.refetch()}
+          />
         )}
         {record && !sale.isError && (
           <>
-            <section className='space-y-2 rounded-md border border-border p-4'>
-              <h2 className='text-xl font-semibold'>
-                {t('operations:sales.detail.sectionTitle')}
-              </h2>
-              <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-                <dt>{t('operations:sales.detail.fields.reference')}</dt>
-                <dd>{record.reference || record.referenceInt || '—'}</dd>
-                <dt>{t('operations:sales.detail.fields.branch')}</dt>
-                <dd>
-                  {record.branch.name}
-                  {record.branch.uuid === branchUuid
-                    ? ''
-                    : t('operations:sales.detail.sourceBranchSuffix')}
-                </dd>
-                <dt>{t('operations:sales.detail.fields.recipe')}</dt>
-                <dd>{record.recipeName || '—'}</dd>
-                <dt>{t('operations:sales.detail.fields.recipeVersion')}</dt>
-                <dd>{record.recipeVersion}</dd>
-                {record.recipeDefinitionUuid !== null && (
-                  <>
-                    <dt>
-                      {t('operations:sales.detail.fields.recipeDefinition')}
-                    </dt>
-                    <dd className='break-all'>
-                      {record.recipeDefinitionUuid}
-                      {record.recipeSourceVersion === null
+            {priced ? (
+              <MetricStrip columns={4}>
+                <MetricTile
+                  emphasis
+                  label={t('operations:sales.detail.fields.saleTotal')}
+                  value={`${record.totalPrice} TRY`}
+                  hint={
+                    record.unitPrice
+                      ? `${t('operations:sales.detail.fields.unitPrice')}: ${record.unitPrice} TRY`
+                      : undefined
+                  }
+                />
+                <MetricTile
+                  label={t('operations:sales.detail.fields.collected')}
+                  value={`${record.collectedAmount} TRY`}
+                />
+                <MetricTile
+                  label={t('operations:sales.detail.fields.outstanding')}
+                  value={`${record.outstandingAmount} TRY`}
+                />
+                <MetricTile
+                  label={t('operations:sales.detail.fields.quantity')}
+                  value={record.quantity}
+                  hint={record.businessDate ?? undefined}
+                />
+              </MetricStrip>
+            ) : (
+              <MetricStrip columns={4}>
+                <MetricTile
+                  emphasis
+                  label={t('operations:sales.detail.fields.quantity')}
+                  value={record.quantity}
+                />
+                <MetricTile
+                  label={t('operations:sales.detail.fields.ingredients')}
+                  value={record.ingredientCount}
+                />
+                <MetricTile
+                  label={t('operations:sales.detail.fields.channel')}
+                  value={
+                    <span className='text-lg'>{record.channelName ?? '—'}</span>
+                  }
+                />
+                <MetricTile
+                  label={t('operations:sales.detail.fields.businessDate')}
+                  value={record.businessDate ?? '—'}
+                />
+              </MetricStrip>
+            )}
+
+            <SectionCard title={t('operations:sales.detail.sectionTitle')}>
+              <KeyValueGrid columns={3}>
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.reference')}
+                  value={record.reference || record.referenceInt || '—'}
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.branch')}
+                  value={
+                    <>
+                      {record.branch.name}
+                      {record.branch.uuid === branchUuid
                         ? ''
-                        : t('operations:sales.detail.customization', {
-                            version: record.recipeSourceVersion,
-                          })}
-                    </dd>
-                  </>
+                        : t('operations:sales.detail.sourceBranchSuffix')}
+                    </>
+                  }
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.channel')}
+                  value={record.channelName ?? '—'}
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.recipe')}
+                  value={record.recipeName || '—'}
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.recipeVersion')}
+                  value={record.recipeVersion}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.businessDate')}
+                  value={record.businessDate ?? '—'}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.batch')}
+                  value={
+                    record.batchUuid == null ? (
+                      '—'
+                    ) : (
+                      <Link
+                        {...organizationLocation(
+                          organizationSlug,
+                          record.branch.uuid,
+                          '/sales/batches/$batchId',
+                          { batchId: record.batchUuid }
+                        )}
+                        className='text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                      >
+                        {record.batchReference ?? record.batchUuid}
+                      </Link>
+                    )
+                  }
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.recorded')}
+                  value={new Date(record.createdAt).toLocaleString(locale)}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('operations:sales.detail.fields.staff')}
+                  value={record.createdByName}
+                />
+                {record.recipeDefinitionUuid !== null && (
+                  <KeyValueItem
+                    label={t('operations:sales.detail.fields.recipeDefinition')}
+                    spanFull
+                    value={
+                      <span className='break-all'>
+                        {record.recipeDefinitionUuid}
+                        {record.recipeSourceVersion === null
+                          ? ''
+                          : t('operations:sales.detail.customization', {
+                              version: record.recipeSourceVersion,
+                            })}
+                      </span>
+                    }
+                  />
                 )}
-                <dt>{t('operations:sales.detail.fields.channel')}</dt>
-                <dd>{record.channelName ?? '—'}</dd>
-                <dt>{t('operations:sales.detail.fields.businessDate')}</dt>
-                <dd>{record.businessDate ?? '—'}</dd>
-                <dt>{t('operations:sales.detail.fields.batch')}</dt>
-                <dd>
-                  {record.batchUuid == null ? (
-                    '—'
-                  ) : (
-                    <Link
-                      {...organizationLocation(
-                        organizationSlug,
-                        record.branch.uuid,
-                        '/sales/batches/$batchId',
-                        { batchId: record.batchUuid }
-                      )}
-                      className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                    >
-                      {record.batchReference ?? record.batchUuid}
-                    </Link>
-                  )}
-                </dd>
                 {record.sourceRow != null && (
-                  <>
-                    <dt>{t('operations:sales.detail.fields.source')}</dt>
-                    <dd>
-                      {t('operations:sales.detail.sourceRow', {
-                        sheet:
-                          record.sourceSheet ??
-                          t('operations:sales.detail.sheet'),
-                        row: record.sourceRow,
-                      })}
-                      {record.sourceChannelText
-                        ? ` · ${record.sourceChannelText}`
-                        : ''}
-                      {record.sourceProductText
-                        ? ` · ${record.sourceProductText}`
-                        : ''}
-                    </dd>
-                  </>
+                  <KeyValueItem
+                    label={t('operations:sales.detail.fields.source')}
+                    spanFull
+                    value={
+                      <>
+                        {t('operations:sales.detail.sourceRow', {
+                          sheet:
+                            record.sourceSheet ??
+                            t('operations:sales.detail.sheet'),
+                          row: record.sourceRow,
+                        })}
+                        {record.sourceChannelText
+                          ? ` · ${record.sourceChannelText}`
+                          : ''}
+                        {record.sourceProductText
+                          ? ` · ${record.sourceProductText}`
+                          : ''}
+                      </>
+                    }
+                  />
                 )}
-                <dt>{t('operations:sales.detail.fields.quantity')}</dt>
-                <dd>{record.quantity}</dd>
-                <dt>{t('operations:sales.detail.fields.recorded')}</dt>
-                <dd>{new Date(record.createdAt).toLocaleString(locale)}</dd>
-                <dt>{t('operations:sales.detail.fields.staff')}</dt>
-                <dd>{record.createdByName}</dd>
-                <dt>{t('operations:sales.detail.fields.ingredients')}</dt>
-                <dd>{record.ingredientCount}</dd>
-              </dl>
-            </section>
-            <section className='space-y-3 rounded-md border border-border p-4'>
-              <h2 className='text-xl font-semibold'>
-                {t('operations:sales.detail.paymentTitle')}
-              </h2>
+              </KeyValueGrid>
+            </SectionCard>
+
+            <SectionCard
+              title={t('operations:sales.detail.paymentTitle')}
+              actions={
+                priced ? (
+                  <Button
+                    type='button'
+                    disabled={
+                      !writable ||
+                      !isPositiveDecimal(record.outstandingAmount ?? '0')
+                    }
+                    onClick={() => {
+                      receipt.reset()
+                      setReceiptOpen(true)
+                    }}
+                  >
+                    {t('operations:sales.detail.recordReceipt')}
+                  </Button>
+                ) : undefined
+              }
+            >
               {!priced ? (
                 <p className='text-sm text-muted-foreground'>
                   {t('operations:sales.detail.noPrice')}
                 </p>
               ) : (
-                <>
-                  <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-                    <dt>{t('operations:sales.detail.fields.currency')}</dt>
-                    <dd>{record.currencyCode}</dd>
-                    <dt>{t('operations:sales.detail.fields.unitPrice')}</dt>
-                    <dd>
-                      {record.unitPrice ?? '—'} {record.currencyCode}
-                    </dd>
-                    <dt>{t('operations:sales.detail.fields.saleTotal')}</dt>
-                    <dd>
-                      {record.totalPrice} {record.currencyCode}
-                    </dd>
-                    <dt>{t('operations:sales.detail.fields.collected')}</dt>
-                    <dd>
-                      {record.collectedAmount} {record.currencyCode}
-                    </dd>
-                    <dt>{t('operations:sales.detail.fields.outstanding')}</dt>
-                    <dd className='font-medium'>
-                      {record.outstandingAmount} {record.currencyCode}
-                    </dd>
-                  </dl>
-                  <div className='flex flex-wrap gap-2'>
-                    <Button
-                      type='button'
-                      disabled={
-                        !writable ||
-                        !isPositiveDecimal(record.outstandingAmount ?? '0')
-                      }
-                      onClick={() => {
-                        receipt.reset()
-                        setReceiptOpen(true)
-                      }}
-                    >
-                      {t('operations:sales.detail.recordReceipt')}
-                    </Button>
-                  </div>
-                  <Table>
-                    <caption className='sr-only'>
-                      {t('operations:sales.detail.receiptsCaption')}
-                    </caption>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>
-                          {t('operations:sales.detail.receipts.date')}
-                        </TableHead>
-                        <TableHead>
-                          {t('operations:sales.detail.receipts.type')}
-                        </TableHead>
-                        <TableHead>
-                          {t('operations:sales.detail.receipts.amount')}
-                        </TableHead>
-                        <TableHead>
-                          {t('operations:sales.detail.receipts.note')}
-                        </TableHead>
-                        <TableHead>
-                          {t('operations:sales.detail.receipts.status')}
-                        </TableHead>
-                        <TableHead>
-                          {t('operations:sales.detail.receipts.actions')}
-                        </TableHead>
+                <Table>
+                  <caption className='sr-only'>
+                    {t('operations:sales.detail.receiptsCaption')}
+                  </caption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>
+                        {t('operations:sales.detail.receipts.date')}
+                      </TableHead>
+                      <TableHead className='text-end'>
+                        {t('operations:sales.detail.receipts.amount')}
+                      </TableHead>
+                      <TableHead>
+                        {t('operations:sales.detail.receipts.note')}
+                      </TableHead>
+                      <TableHead>
+                        {t('operations:sales.detail.receipts.actions')}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {record.receipts.map((entry) => (
+                      <TableRow key={entry.uuid}>
+                        <TableCell className='tabular-nums'>
+                          {entry.occurredAt}
+                        </TableCell>
+                        <TableCell className='text-end font-medium tabular-nums'>
+                          {entry.amount} TRY
+                        </TableCell>
+                        <TableCell>{entry.note || '—'}</TableCell>
+                        <TableCell>
+                          <Button asChild size='icon' variant='ghost'>
+                            <Link
+                              {...organizationLocation(
+                                organizationSlug,
+                                null,
+                                '/finance/transactions/$transactionId',
+                                { transactionId: entry.uuid }
+                              )}
+                              aria-label={t(
+                                'operations:sales.detail.receiptDetailsLabel'
+                              )}
+                              title={t(
+                                'operations:sales.detail.receipts.details'
+                              )}
+                            >
+                              <ArrowRightIcon size={16} aria-hidden='true' />
+                            </Link>
+                          </Button>
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {record.receipts.map((entry) => (
-                        <TableRow key={entry.uuid}>
-                          <TableCell>{entry.occurredAt}</TableCell>
-                          <TableCell>
-                            {entry.kind === 'reversal'
-                              ? t('operations:sales.detail.receipts.reversal')
-                              : t('operations:sales.detail.receipts.receipt')}
-                          </TableCell>
-                          <TableCell>
-                            {entry.amount} {record.currencyCode}
-                          </TableCell>
-                          <TableCell>{entry.note || '—'}</TableCell>
-                          <TableCell>
-                            {entry.kind === 'reversal'
-                              ? t('operations:sales.detail.receipts.reversal')
-                              : entry.reversed
-                                ? t('operations:sales.detail.receipts.reversed')
-                                : t('operations:sales.detail.receipts.posted')}
-                          </TableCell>
-                          <TableCell>
-                            <div className='flex flex-wrap items-center gap-2'>
-                              <Button asChild size='icon' variant='ghost'>
-                                <Link
-                                  {...organizationLocation(
-                                    organizationSlug,
-                                    null,
-                                    '/finance/$movementId',
-                                    { movementId: entry.uuid }
-                                  )}
-                                  aria-label={t(
-                                    'operations:sales.detail.receiptDetailsLabel'
-                                  )}
-                                  title={t(
-                                    'operations:sales.detail.receipts.details'
-                                  )}
-                                >
-                                  <ArrowRightIcon
-                                    size={16}
-                                    aria-hidden='true'
-                                  />
-                                </Link>
-                              </Button>
-                              {entry.kind === 'receipt' &&
-                                !entry.reversed &&
-                                writable && (
-                                  <Button
-                                    type='button'
-                                    variant='outline'
-                                    onClick={() => {
-                                      reversal.reset()
-                                      setReversalTarget(entry)
-                                    }}
-                                  >
-                                    {t(
-                                      'operations:sales.detail.receipts.reverse'
-                                    )}
-                                  </Button>
-                                )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {record.receipts.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={6}>
-                            {t('operations:sales.detail.receipts.empty')}
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </>
+                    ))}
+                    {record.receipts.length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={4}
+                          className='py-8 text-center text-muted-foreground'
+                        >
+                          {t('operations:sales.detail.receipts.empty')}
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
               )}
-            </section>
-            <section className='space-y-2'>
-              <h2 className='text-xl font-semibold'>
-                {t('operations:sales.detail.ingredientsTitle')}
-              </h2>
+            </SectionCard>
+
+            <SectionCard title={t('operations:sales.detail.ingredientsTitle')}>
               <Table>
                 <caption className='sr-only'>
                   {t('operations:sales.detail.ingredientsCaption')}
@@ -415,13 +426,13 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
                         'operations:sales.detail.ingredientColumns.ingredient'
                       )}
                     </TableHead>
-                    <TableHead>
+                    <TableHead className='text-end'>
                       {t('operations:sales.detail.ingredientColumns.perRecipe')}
                     </TableHead>
-                    <TableHead>
+                    <TableHead className='text-end'>
                       {t('operations:sales.detail.ingredientColumns.required')}
                     </TableHead>
-                    <TableHead>
+                    <TableHead className='text-end'>
                       {t('operations:sales.detail.ingredientColumns.consumed')}
                     </TableHead>
                     <TableHead>
@@ -441,91 +452,91 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
                   ))}
                   {record.ingredients.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={6}>
+                      <TableCell
+                        colSpan={6}
+                        className='py-8 text-center text-muted-foreground'
+                      >
                         {t('operations:sales.detail.ingredientsEmpty')}
                       </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
-            </section>
-            <section className='space-y-2'>
-              <h2 className='text-xl font-semibold'>
-                {t('operations:sales.detail.consumptionTitle')}
-              </h2>
+            </SectionCard>
+
+            <SectionCard title={t('operations:sales.detail.consumptionTitle')}>
               {record.consumptions.length === 0 ? (
                 <p className='text-sm text-muted-foreground'>
                   {t('operations:sales.detail.consumptionEmpty')}
                 </p>
               ) : (
-                <>
-                  <Table>
-                    <caption className='sr-only'>
-                      {t('operations:sales.detail.consumptionCaption')}
-                    </caption>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>
-                          {t(
-                            'operations:sales.detail.ingredientColumns.ingredient'
+                <Table>
+                  <caption className='sr-only'>
+                    {t('operations:sales.detail.consumptionCaption')}
+                  </caption>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>
+                        {t(
+                          'operations:sales.detail.ingredientColumns.ingredient'
+                        )}
+                      </TableHead>
+                      <TableHead>
+                        {t('operations:sales.detail.consumptionColumns.item')}
+                      </TableHead>
+                      <TableHead className='text-end'>
+                        {t(
+                          'operations:sales.detail.ingredientColumns.consumed'
+                        )}
+                      </TableHead>
+                      <TableHead className='text-end'>
+                        {t('operations:sales.detail.consumptionColumns.before')}
+                      </TableHead>
+                      <TableHead className='text-end'>
+                        {t('operations:sales.detail.consumptionColumns.after')}
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {record.consumptions.map((consumption) => (
+                      <TableRow key={consumption.uuid}>
+                        <TableCell>
+                          {ingredientNames.get(
+                            consumption.buildComponentUuid
+                          ) ?? t('operations:sales.detail.ingredientFallback')}
+                        </TableCell>
+                        <TableCell className='break-all'>
+                          {consumption.itemUuid != null ? (
+                            <Link
+                              {...organizationLocation(
+                                organizationSlug,
+                                record.branch.uuid,
+                                '/stock/$itemId',
+                                { itemId: consumption.itemUuid }
+                              )}
+                              className='text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+                            >
+                              {consumption.itemUuid}
+                            </Link>
+                          ) : (
+                            consumption.itemUuidRef
                           )}
-                        </TableHead>
-                        <TableHead>
-                          {t('operations:sales.detail.consumptionColumns.item')}
-                        </TableHead>
-                        <TableHead>
-                          {t(
-                            'operations:sales.detail.ingredientColumns.consumed'
-                          )}
-                        </TableHead>
-                        <TableHead>
-                          {t(
-                            'operations:sales.detail.consumptionColumns.before'
-                          )}
-                        </TableHead>
-                        <TableHead>
-                          {t(
-                            'operations:sales.detail.consumptionColumns.after'
-                          )}
-                        </TableHead>
+                        </TableCell>
+                        <TableCell className='text-end font-medium tabular-nums'>
+                          {consumption.quantity}
+                        </TableCell>
+                        <TableCell className='text-end text-muted-foreground tabular-nums'>
+                          {consumption.quantityBefore}
+                        </TableCell>
+                        <TableCell className='text-end tabular-nums'>
+                          {consumption.quantityAfter}
+                        </TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {record.consumptions.map((consumption) => (
-                        <TableRow key={consumption.uuid}>
-                          <TableCell>
-                            {ingredientNames.get(
-                              consumption.buildComponentUuid
-                            ) ??
-                              t('operations:sales.detail.ingredientFallback')}
-                          </TableCell>
-                          <TableCell className='break-all'>
-                            {consumption.itemUuid != null ? (
-                              <Link
-                                {...organizationLocation(
-                                  organizationSlug,
-                                  record.branch.uuid,
-                                  '/stock/$itemId',
-                                  { itemId: consumption.itemUuid }
-                                )}
-                                className='rounded-sm text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                              >
-                                {consumption.itemUuid}
-                              </Link>
-                            ) : (
-                              consumption.itemUuidRef
-                            )}
-                          </TableCell>
-                          <TableCell>{consumption.quantity}</TableCell>
-                          <TableCell>{consumption.quantityBefore}</TableCell>
-                          <TableCell>{consumption.quantityAfter}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </>
+                    ))}
+                  </TableBody>
+                </Table>
               )}
-            </section>
+            </SectionCard>
           </>
         )}
       </Main>
@@ -533,10 +544,9 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
         <MoneyForm
           title={t('operations:sales.detail.receiptFormTitle')}
           description={t('operations:sales.detail.receiptFormDescription')}
-          currencyCode={record.currencyCode}
           hint={t('operations:sales.detail.receiptFormHint', {
             amount: record.outstandingAmount,
-            currency: record.currencyCode ?? '',
+            currency: 'TRY',
           }).trim()}
           submitLabel={t('operations:sales.detail.recordReceipt')}
           pending={receipt.isPending}
@@ -545,34 +555,15 @@ function SaleDetailView({ uuid }: { uuid: string | null }) {
             if (!receipt.isPending) setReceiptOpen(false)
           }}
           onSubmit={(input) => {
-            if (uuid !== null) receipt.mutate({ uuid, body: input })
+            if (uuid !== null)
+              receipt.mutate({
+                uuid,
+                body: input,
+                captured: captureBranchScope(branchUuid),
+              })
           }}
         />
       )}
-      <ConfirmDialog
-        open={reversalTarget !== null && writable}
-        onOpenChange={(open) => {
-          if (!open && !reversal.isPending) {
-            setReversalTarget(null)
-            reversal.reset()
-          }
-        }}
-        title={t('operations:sales.detail.reversalTitle')}
-        desc={t('operations:sales.detail.reversalDescription')}
-        cancelBtnText={t('operations:sales.detail.keepReceipt')}
-        confirmText={t('operations:sales.detail.reversalConfirm')}
-        destructive
-        isLoading={reversal.isPending}
-        handleConfirm={() => {
-          if (reversalTarget) reversal.mutate(reversalTarget.uuid)
-        }}
-      >
-        {reversal.isError && (
-          <p role='alert' className='text-sm text-destructive'>
-            {financeErrorMessage(reversal.error)}
-          </p>
-        )}
-      </ConfirmDialog>
     </>
   )
 }
@@ -584,9 +575,15 @@ function IngredientRow({ ingredient }: { ingredient: SaleIngredient }) {
         {ingredient.itemName}
         {ingredient.itemIpn ? ` · ${ingredient.itemIpn}` : ''}
       </TableCell>
-      <TableCell>{ingredient.quantityPerRecipe}</TableCell>
-      <TableCell>{ingredient.requiredQuantity}</TableCell>
-      <TableCell>{ingredient.consumedQuantity}</TableCell>
+      <TableCell className='text-end tabular-nums'>
+        {ingredient.quantityPerRecipe}
+      </TableCell>
+      <TableCell className='text-end tabular-nums'>
+        {ingredient.requiredQuantity}
+      </TableCell>
+      <TableCell className='text-end font-medium tabular-nums'>
+        {ingredient.consumedQuantity}
+      </TableCell>
       <TableCell>
         {ingredient.itemUnits || t('operations:common.unknownUnit')}
       </TableCell>

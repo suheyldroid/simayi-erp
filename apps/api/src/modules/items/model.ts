@@ -49,10 +49,9 @@ export const itemColumns = {
   unitId: true,
   image: true,
   ipn: true,
-  defaultExpiry: true,
   active: true,
-  creationDate: true,
-  creationUserId: true,
+  createdAt: true,
+  createdById: true,
   version: true,
   category: { select: { uuid: true, name: true, pathstring: true } },
   _count: { select: { purchaseReceipts: true } },
@@ -75,10 +74,9 @@ const published = t.Pick(PartPlain, [
   "description",
   "image",
   "ipn",
-  "defaultExpiry",
   "active",
-  "creationDate",
-  "creationUserId",
+  "createdAt",
+  "createdById",
   "version",
 ]);
 
@@ -94,9 +92,6 @@ const item = t.Object(
     unit: t.Nullable(unit),
     image: t.Nullable(t.String({ maxLength: 100 })),
     ipn: t.Nullable(t.String({ maxLength: 100 })),
-    defaultExpiry: { ...published.properties.defaultExpiry, minimum: 0 },
-    // Day-only dates keep the existing HTTP contract.
-    creationDate: t.Nullable(t.String()),
     version: { ...published.properties.version, minimum: 0 },
     // Immutable receipt history blocks deletion even when net received is 0.
     hasReceipts: t.Boolean(),
@@ -120,11 +115,6 @@ const writable = {
   unitUuid: resourceUuid,
   image: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
   ipn: t.Optional(t.Nullable(t.String({ maxLength: 100 }))),
-  defaultExpiry: t.Optional({
-    ...PartPlain.properties.defaultExpiry,
-    minimum: 0,
-    maximum: 2147483647,
-  }),
   active: t.Optional(PartPlain.properties.active),
 };
 

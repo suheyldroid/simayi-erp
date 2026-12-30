@@ -36,7 +36,6 @@ export function ItemCategorySelect({
   fallbackUuid = null,
   disabled = false,
   label = t('catalog:items.categorySelect.label'),
-  structural = false,
   excludeUuid = null,
   onChange,
 }: {
@@ -45,11 +44,6 @@ export function ItemCategorySelect({
   fallbackUuid?: string | null
   disabled?: boolean
   label?: string
-  /**
-   * Kind filter for the listed categories: `false` lists item categories only,
-   * `true` lists structural categories only, `'any'` lists both.
-   */
-  structural?: boolean | 'any'
   /** Hide this category from the results, e.g. the record being edited. */
   excludeUuid?: string | null
   onChange: (next: ItemCategoryOption | null) => void
@@ -68,13 +62,11 @@ export function ItemCategorySelect({
       'options',
       page,
       search,
-      structural,
     ],
     queryFn: () =>
       itemCategoryApi.categories({
         page,
         search,
-        structural: structural === 'any' ? undefined : structural,
         limit: PAGE_SIZE,
       }),
     enabled: open,

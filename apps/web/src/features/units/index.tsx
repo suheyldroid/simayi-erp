@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,10 +11,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { errorMessage, unitApi } from './api'
 import { UnitForm } from './components/unit-form'
 import type { Unit } from './model'
@@ -23,17 +26,7 @@ const PAGE_SIZE = 20
 type Status = 'all' | 'active' | 'inactive'
 
 export function Units() {
-  return (
-    <section className='space-y-6'>
-      <div>
-        <h2 className='text-2xl font-bold'>{t('catalog:units.title')}</h2>
-        <p className='text-muted-foreground'>
-          {t('catalog:units.description')}
-        </p>
-      </div>
-      <UnitDirectory />
-    </section>
-  )
+  return <UnitDirectory />
 }
 
 function CreateUnitAction() {
@@ -81,7 +74,11 @@ function UnitDirectory() {
         id: 'name',
         header: t('catalog:units.fields.name'),
         accessorFn: (unit) => unit.name,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'code',
@@ -96,7 +93,13 @@ function UnitDirectory() {
           unit.divisible
             ? t('catalog:units.divisibleYes')
             : t('catalog:units.divisibleNo'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.divisible ? 'info' : 'neutral'}>
+            {row.original.divisible
+              ? t('catalog:units.divisibleYes')
+              : t('catalog:units.divisibleNo')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'status',
@@ -105,43 +108,57 @@ function UnitDirectory() {
           unit.active
             ? t('catalog:common.active')
             : t('catalog:common.inactive'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.active ? 'positive' : 'neutral'}>
+            {row.original.active
+              ? t('catalog:common.active')
+              : t('catalog:common.inactive')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'actions',
         header: t('catalog:common.actions'),
         enableSorting: false,
-        meta: { label: t('catalog:common.actions'), width: 110 },
+        meta: { label: t('catalog:common.actions'), width: 72 },
         cell: ({ row }) => (
-          <Link
-            to='/settings/system/units/$unitId'
-            params={{ unitId: row.original.uuid }}
-            aria-label={t('catalog:units.viewDetails', {
-              name: row.original.name,
-              code: row.original.code,
-            })}
-            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:common.details')}
-          </Link>
+          <Button asChild size='icon' variant='ghost'>
+            <Link
+              to='/settings/system/units/$unitId'
+              params={{ unitId: row.original.uuid }}
+              aria-label={t('catalog:units.viewDetails', {
+                name: row.original.name,
+                code: row.original.code,
+              })}
+              title={t('catalog:common.details')}
+            >
+              <ArrowRightIcon size={16} aria-hidden='true' />
+            </Link>
+          </Button>
         ),
       },
     ],
     []
   )
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <CreateUnitAction />
-      </div>
-      {units.isPending && <p role='status'>{t('catalog:units.loading')}</p>}
-      {units.isError && (
-        <p role='alert'>
-          {errorMessage(units.error)}{' '}
-          <Button variant='outline' onClick={() => void units.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        title={t('catalog:units.title')}
+        description={t('catalog:units.description')}
+        actions={<CreateUnitAction />}
+      />
+      {units.isPending && (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:units.loading')}
         </p>
+      )}
+      {units.isError && (
+        <PageErrorState
+          message={errorMessage(units.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void units.refetch()}
+        />
       )}
       <SortableDataTable
         data={units.data?.items ?? []}
@@ -207,6 +224,6 @@ function UnitDirectory() {
           onPageSizeChange: setPageSize,
         }}
       />
-    </div>
+    </section>
   )
 }

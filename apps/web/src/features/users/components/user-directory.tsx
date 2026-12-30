@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { isAdministrator } from '@/lib/auth'
 import { t } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
@@ -18,10 +19,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { usersApi, type UserSearchField } from '../api'
 import type { User } from '../model'
 import { UserCredentialsForm } from './user-credentials-form'
@@ -43,7 +46,11 @@ export function UserDirectory() {
         id: 'name',
         header: t('global:users.directory.columns.name'),
         accessorFn: (user) => user.name || user.email,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'email',
@@ -58,7 +65,16 @@ export function UserDirectory() {
           isAdministrator(user)
             ? t('global:users.roleKind.administrator')
             : t('global:users.roleKind.user'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => {
+          const admin = isAdministrator(row.original)
+          return (
+            <StatusBadge tone={admin ? 'info' : 'neutral'}>
+              {admin
+                ? t('global:users.roleKind.administrator')
+                : t('global:users.roleKind.user')}
+            </StatusBadge>
+          )
+        },
       },
       {
         id: 'status',
@@ -67,7 +83,16 @@ export function UserDirectory() {
           user.isActive && !user.banned
             ? t('global:users.status.active')
             : t('global:users.status.inactive'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => {
+          const active = row.original.isActive && !row.original.banned
+          return (
+            <StatusBadge tone={active ? 'positive' : 'neutral'}>
+              {active
+                ? t('global:users.status.active')
+                : t('global:users.status.inactive')}
+            </StatusBadge>
+          )
+        },
       },
       {
         id: 'actions',
@@ -75,22 +100,24 @@ export function UserDirectory() {
         enableSorting: false,
         meta: {
           label: t('global:users.directory.columns.actions'),
-          width: 110,
+          width: 72,
         },
         cell: ({ row }) => {
           const user = row.original
           const label = user.name || user.email
           return (
-            <Link
-              to='/settings/system/users/$userId'
-              params={{ userId: user.id }}
-              aria-label={t('global:users.directory.detailsLabel', {
-                name: label,
-              })}
-              className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-            >
-              {t('global:shared.details')}
-            </Link>
+            <Button asChild size='icon' variant='ghost'>
+              <Link
+                to='/settings/system/users/$userId'
+                params={{ userId: user.id }}
+                aria-label={t('global:users.directory.detailsLabel', {
+                  name: label,
+                })}
+                title={t('global:shared.details')}
+              >
+                <ArrowRightIcon size={16} aria-hidden='true' />
+              </Link>
+            </Button>
           )
         },
       },
@@ -98,22 +125,28 @@ export function UserDirectory() {
     []
   )
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-wrap items-start justify-end gap-3'>
-        <Button onClick={() => setCreating(true)}>
-          {t('global:users.directory.createUser')}
-        </Button>
-      </div>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        title={t('global:users.directory.title')}
+        description={t('global:users.directory.description')}
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            {t('global:users.directory.createUser')}
+          </Button>
+        }
+      />
       {users.isPending && (
-        <p role='status'>{t('global:users.directory.loading')}</p>
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('global:users.directory.loading')}
+        </p>
       )}
       {users.isError && (
-        <p role='alert'>
-          {t('global:users.directory.loadFailed')}{' '}
-          <Button variant='outline' onClick={() => void users.refetch()}>
-            {t('global:shared.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={t('global:users.directory.loadFailed')}
+          retryLabel={t('global:shared.retry')}
+          onRetry={() => void users.refetch()}
+        />
       )}
       <SortableDataTable
         data={users.data?.users ?? []}
@@ -192,6 +225,6 @@ export function UserDirectory() {
           ) : null}
         </SheetContent>
       </Sheet>
-    </div>
+    </section>
   )
 }

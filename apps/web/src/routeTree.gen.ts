@@ -32,21 +32,25 @@ import { Route as AuthenticatedOOrganizationSlugWorkspaceRouteRouteImport } from
 import { Route as AuthenticatedOOrganizationSlugSettingsRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/route'
 import { Route as AuthenticatedSystemSettingsBranchIndexRouteImport } from './routes/_authenticated/_system/settings/branch/index'
 import { Route as AuthenticatedSystemSettingsCompanyIndexRouteImport } from './routes/_authenticated/_system/settings/company/index'
-import { Route as AuthenticatedSystemSettingsSystemCurrencyRouteImport } from './routes/_authenticated/_system/settings/system/currency'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/route'
 import { Route as AuthenticatedOOrganizationSlugSettingsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/index'
 import { Route as AuthenticatedOOrganizationSlugSettingsManageRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/manage'
 import { Route as AuthenticatedOOrganizationSlugSettingsMembersRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/members'
 import { Route as AuthenticatedOOrganizationSlugSettingsTeamsRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/teams'
+import { Route as AuthenticatedSystemSettingsSystemContactsIndexRouteImport } from './routes/_authenticated/_system/settings/system/contacts/index'
+import { Route as AuthenticatedSystemSettingsSystemContactsContactIdRouteImport } from './routes/_authenticated/_system/settings/system/contacts/$contactId'
+import { Route as AuthenticatedSystemSettingsSystemLedgersIndexRouteImport } from './routes/_authenticated/_system/settings/system/ledgers/index'
+import { Route as AuthenticatedSystemSettingsSystemLedgersLedgerIdRouteImport } from './routes/_authenticated/_system/settings/system/ledgers/$ledgerId'
 import { Route as AuthenticatedSystemSettingsSystemUnitsIndexRouteImport } from './routes/_authenticated/_system/settings/system/units/index'
 import { Route as AuthenticatedSystemSettingsSystemUnitsUnitIdRouteImport } from './routes/_authenticated/_system/settings/system/units/$unitId'
 import { Route as AuthenticatedSystemSettingsSystemUsersIndexRouteImport } from './routes/_authenticated/_system/settings/system/users/index'
 import { Route as AuthenticatedSystemSettingsSystemUsersUserIdRouteImport } from './routes/_authenticated/_system/settings/system/users/$userId'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/assets/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/assets/$assetId'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/index'
-import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/$movementId'
-import { Route as AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/pos-devices/index'
-import { Route as AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/route'
+import { Route as AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/personnel/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/personnel/$personnelId'
 import { Route as AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/purchasing/index'
 import { Route as AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/purchasing/$orderId'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceSalesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/sales/index'
@@ -66,7 +70,14 @@ import { Route as AuthenticatedOOrganizationSlugSettingsItemsIndexRouteImport } 
 import { Route as AuthenticatedOOrganizationSlugSettingsItemsItemIdRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/items/$itemId'
 import { Route as AuthenticatedOOrganizationSlugSettingsRecipesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/recipes/index'
 import { Route as AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRouteImport } from './routes/_authenticated/o/$organizationSlug/settings/recipes/$recipeId'
-import { Route as AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/invoices/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/invoices/$invoiceId'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/$ledgerId'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/route'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/transactions/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/transactions/$transactionId'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/sales/batches/index'
 import { Route as AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/sales/batches/$batchId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/index'
@@ -74,12 +85,12 @@ import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsIndexRouteImp
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsManageRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/manage'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsMembersRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/members'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsTeamsRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/teams'
-import { Route as AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/index'
-import { Route as AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/$reportId'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/$assetId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/index'
-import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/$movementId'
-import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/index'
-import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/route'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/$personnelId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/$orderId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/index'
@@ -97,11 +108,21 @@ import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRou
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/$itemId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/recipes/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId'
-import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/index'
+import { Route as AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRouteImport } from './routes/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/$invoiceId'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/$ledgerId'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/route'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/$transactionId'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/index'
 import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/$batchId'
-import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/index'
-import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/$reportId'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/index'
+import { Route as AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRouteImport } from './routes/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -228,12 +249,6 @@ const AuthenticatedSystemSettingsCompanyIndexRoute =
     path: '/company/',
     getParentRoute: () => AuthenticatedSystemSettingsRouteRoute,
   } as any)
-const AuthenticatedSystemSettingsSystemCurrencyRoute =
-  AuthenticatedSystemSettingsSystemCurrencyRouteImport.update({
-    id: '/currency',
-    path: '/currency',
-    getParentRoute: () => AuthenticatedSystemSettingsSystemRouteRoute,
-  } as any)
 const AuthenticatedOOrganizationSlugWorkspaceIndexRoute =
   AuthenticatedOOrganizationSlugWorkspaceIndexRouteImport.update({
     id: '/',
@@ -270,6 +285,30 @@ const AuthenticatedOOrganizationSlugSettingsTeamsRoute =
     path: '/teams',
     getParentRoute: () => AuthenticatedOOrganizationSlugSettingsRouteRoute,
   } as any)
+const AuthenticatedSystemSettingsSystemContactsIndexRoute =
+  AuthenticatedSystemSettingsSystemContactsIndexRouteImport.update({
+    id: '/contacts/',
+    path: '/contacts/',
+    getParentRoute: () => AuthenticatedSystemSettingsSystemRouteRoute,
+  } as any)
+const AuthenticatedSystemSettingsSystemContactsContactIdRoute =
+  AuthenticatedSystemSettingsSystemContactsContactIdRouteImport.update({
+    id: '/contacts/$contactId',
+    path: '/contacts/$contactId',
+    getParentRoute: () => AuthenticatedSystemSettingsSystemRouteRoute,
+  } as any)
+const AuthenticatedSystemSettingsSystemLedgersIndexRoute =
+  AuthenticatedSystemSettingsSystemLedgersIndexRouteImport.update({
+    id: '/ledgers/',
+    path: '/ledgers/',
+    getParentRoute: () => AuthenticatedSystemSettingsSystemRouteRoute,
+  } as any)
+const AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute =
+  AuthenticatedSystemSettingsSystemLedgersLedgerIdRouteImport.update({
+    id: '/ledgers/$ledgerId',
+    path: '/ledgers/$ledgerId',
+    getParentRoute: () => AuthenticatedSystemSettingsSystemRouteRoute,
+  } as any)
 const AuthenticatedSystemSettingsSystemUnitsIndexRoute =
   AuthenticatedSystemSettingsSystemUnitsIndexRouteImport.update({
     id: '/units/',
@@ -294,29 +333,35 @@ const AuthenticatedSystemSettingsSystemUsersUserIdRoute =
     path: '/users/$userId',
     getParentRoute: () => AuthenticatedSystemSettingsSystemRouteRoute,
   } as any)
+const AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRouteImport.update({
+    id: '/assets/',
+    path: '/assets/',
+    getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+  } as any)
+const AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute =
+  AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRouteImport.update({
+    id: '/assets/$assetId',
+    path: '/assets/$assetId',
+    getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+  } as any)
 const AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute =
   AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRouteImport.update({
     id: '/finance/',
     path: '/finance/',
     getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
   } as any)
-const AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute =
-  AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRouteImport.update({
-    id: '/finance/$movementId',
-    path: '/finance/$movementId',
+const AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRouteImport.update({
+    id: '/personnel/',
+    path: '/personnel/',
     getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
   } as any)
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute =
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRouteImport.update({
-    id: '/pos-devices/',
-    path: '/pos-devices/',
-    getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
-  } as any)
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute =
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteImport.update(
+const AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute =
+  AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRouteImport.update(
     {
-      id: '/pos-devices/$deviceId',
-      path: '/pos-devices/$deviceId',
+      id: '/personnel/$personnelId',
+      path: '/personnel/$personnelId',
       getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
     } as any,
   )
@@ -435,13 +480,66 @@ const AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute =
     path: '/recipes/$recipeId',
     getParentRoute: () => AuthenticatedOOrganizationSlugSettingsRouteRoute,
   } as any)
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute =
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRouteImport.update(
+const AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRouteImport.update(
     {
-      id: '/',
-      path: '/',
-      getParentRoute: () =>
-        AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute,
+      id: '/finance/invoices/',
+      path: '/finance/invoices/',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRouteImport.update(
+    {
+      id: '/finance/invoices/$invoiceId',
+      path: '/finance/invoices/$invoiceId',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRouteImport.update({
+    id: '/finance/ledgers/',
+    path: '/finance/ledgers/',
+    getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+  } as any)
+const AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRouteImport.update(
+    {
+      id: '/finance/ledgers/$ledgerId',
+      path: '/finance/ledgers/$ledgerId',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRouteImport.update(
+    {
+      id: '/finance/pos-devices/',
+      path: '/finance/pos-devices/',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteImport.update(
+    {
+      id: '/finance/pos-devices/$deviceId',
+      path: '/finance/pos-devices/$deviceId',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRouteImport.update(
+    {
+      id: '/finance/transactions/',
+      path: '/finance/transactions/',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRouteImport.update(
+    {
+      id: '/finance/transactions/$transactionId',
+      path: '/finance/transactions/$transactionId',
+      getParentRoute: () => AuthenticatedOOrganizationSlugWorkspaceRouteRoute,
     } as any,
   )
 const AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute =
@@ -491,22 +589,31 @@ const AuthenticatedOOrganizationSlugBBranchUuidSettingsTeamsRoute =
     getParentRoute: () =>
       AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute,
   } as any)
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute =
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRouteImport.update(
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRouteImport.update(
     {
-      id: '/z-reports/',
-      path: '/z-reports/',
+      id: '/',
+      path: '/',
       getParentRoute: () =>
-        AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute,
+        AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute,
     } as any,
   )
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute =
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRouteImport.update(
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRouteImport.update(
     {
-      id: '/z-reports/$reportId',
-      path: '/z-reports/$reportId',
+      id: '/assets/',
+      path: '/assets/',
       getParentRoute: () =>
-        AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute,
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRouteImport.update(
+    {
+      id: '/assets/$assetId',
+      path: '/assets/$assetId',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
   )
 const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute =
@@ -518,29 +625,20 @@ const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute =
         AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
   )
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRouteImport.update(
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRouteImport.update(
     {
-      id: '/finance/$movementId',
-      path: '/finance/$movementId',
+      id: '/personnel/',
+      path: '/personnel/',
       getParentRoute: () =>
         AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
   )
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRouteImport.update(
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRouteImport.update(
     {
-      id: '/pos-devices/',
-      path: '/pos-devices/',
-      getParentRoute: () =>
-        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
-    } as any,
-  )
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteImport.update(
-    {
-      id: '/pos-devices/$deviceId',
-      path: '/pos-devices/$deviceId',
+      id: '/personnel/$personnelId',
+      path: '/personnel/$personnelId',
       getParentRoute: () =>
         AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
@@ -698,13 +796,94 @@ const AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute =
         AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute,
     } as any,
   )
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRouteImport.update(
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRouteImport.update(
     {
-      id: '/',
-      path: '/',
+      id: '/z-reports/',
+      path: '/z-reports/',
       getParentRoute: () =>
-        AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute,
+        AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute =
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRouteImport.update(
+    {
+      id: '/z-reports/$reportId',
+      path: '/z-reports/$reportId',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRouteImport.update(
+    {
+      id: '/finance/invoices/',
+      path: '/finance/invoices/',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRouteImport.update(
+    {
+      id: '/finance/invoices/$invoiceId',
+      path: '/finance/invoices/$invoiceId',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRouteImport.update(
+    {
+      id: '/finance/ledgers/',
+      path: '/finance/ledgers/',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRouteImport.update(
+    {
+      id: '/finance/ledgers/$ledgerId',
+      path: '/finance/ledgers/$ledgerId',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRouteImport.update(
+    {
+      id: '/finance/pos-devices/',
+      path: '/finance/pos-devices/',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteImport.update(
+    {
+      id: '/finance/pos-devices/$deviceId',
+      path: '/finance/pos-devices/$deviceId',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRouteImport.update(
+    {
+      id: '/finance/transactions/',
+      path: '/finance/transactions/',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRouteImport.update(
+    {
+      id: '/finance/transactions/$transactionId',
+      path: '/finance/transactions/$transactionId',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
   )
 const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute =
@@ -725,22 +904,31 @@ const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute
         AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute,
     } as any,
   )
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRouteImport.update(
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRouteImport.update(
+    {
+      id: '/',
+      path: '/',
+      getParentRoute: () =>
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute,
+    } as any,
+  )
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRouteImport.update(
     {
       id: '/z-reports/',
       path: '/z-reports/',
       getParentRoute: () =>
-        AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute,
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute,
     } as any,
   )
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRouteImport.update(
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRouteImport.update(
     {
       id: '/z-reports/$reportId',
       path: '/z-reports/$reportId',
       getParentRoute: () =>
-        AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute,
+        AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute,
     } as any,
   )
 
@@ -764,7 +952,6 @@ export interface FileRoutesByFullPath {
   '/profile/': typeof AuthenticatedSystemProfileIndexRoute
   '/settings/': typeof AuthenticatedSystemSettingsIndexRoute
   '/o/$organizationSlug/b/$branchUuid': typeof AuthenticatedOOrganizationSlugBBranchUuidRouteRouteWithChildren
-  '/settings/system/currency': typeof AuthenticatedSystemSettingsSystemCurrencyRoute
   '/o/$organizationSlug/settings/manage': typeof AuthenticatedOOrganizationSlugSettingsManageRoute
   '/o/$organizationSlug/settings/members': typeof AuthenticatedOOrganizationSlugSettingsMembersRoute
   '/o/$organizationSlug/settings/teams': typeof AuthenticatedOOrganizationSlugSettingsTeamsRoute
@@ -772,11 +959,13 @@ export interface FileRoutesByFullPath {
   '/settings/company/': typeof AuthenticatedSystemSettingsCompanyIndexRoute
   '/o/$organizationSlug/': typeof AuthenticatedOOrganizationSlugWorkspaceIndexRoute
   '/o/$organizationSlug/settings/': typeof AuthenticatedOOrganizationSlugSettingsIndexRoute
-  '/o/$organizationSlug/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren
   '/o/$organizationSlug/b/$branchUuid/settings': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRouteWithChildren
+  '/settings/system/contacts/$contactId': typeof AuthenticatedSystemSettingsSystemContactsContactIdRoute
+  '/settings/system/ledgers/$ledgerId': typeof AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute
   '/settings/system/units/$unitId': typeof AuthenticatedSystemSettingsSystemUnitsUnitIdRoute
   '/settings/system/users/$userId': typeof AuthenticatedSystemSettingsSystemUsersUserIdRoute
-  '/o/$organizationSlug/finance/$movementId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute
+  '/o/$organizationSlug/assets/$assetId': typeof AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute
+  '/o/$organizationSlug/personnel/$personnelId': typeof AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute
   '/o/$organizationSlug/purchasing/$orderId': typeof AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute
   '/o/$organizationSlug/sales/$saleId': typeof AuthenticatedOOrganizationSlugWorkspaceSalesSaleIdRoute
   '/o/$organizationSlug/stock/$itemId': typeof AuthenticatedOOrganizationSlugWorkspaceStockItemIdRoute
@@ -785,10 +974,13 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/settings/item-categories/$categoryId': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesCategoryIdRoute
   '/o/$organizationSlug/settings/items/$itemId': typeof AuthenticatedOOrganizationSlugSettingsItemsItemIdRoute
   '/o/$organizationSlug/settings/recipes/$recipeId': typeof AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute
+  '/settings/system/contacts/': typeof AuthenticatedSystemSettingsSystemContactsIndexRoute
+  '/settings/system/ledgers/': typeof AuthenticatedSystemSettingsSystemLedgersIndexRoute
   '/settings/system/units/': typeof AuthenticatedSystemSettingsSystemUnitsIndexRoute
   '/settings/system/users/': typeof AuthenticatedSystemSettingsSystemUsersIndexRoute
+  '/o/$organizationSlug/assets/': typeof AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute
   '/o/$organizationSlug/finance/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute
-  '/o/$organizationSlug/pos-devices/': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute
+  '/o/$organizationSlug/personnel/': typeof AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute
   '/o/$organizationSlug/purchasing/': typeof AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute
   '/o/$organizationSlug/sales/': typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   '/o/$organizationSlug/stock/': typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
@@ -798,17 +990,23 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/settings/item-categories/': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/settings/items/': typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
   '/o/$organizationSlug/settings/recipes/': typeof AuthenticatedOOrganizationSlugSettingsRecipesIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren
+  '/o/$organizationSlug/finance/invoices/$invoiceId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute
+  '/o/$organizationSlug/finance/ledgers/$ledgerId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute
+  '/o/$organizationSlug/finance/transactions/$transactionId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute
   '/o/$organizationSlug/sales/batches/$batchId': typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute
   '/o/$organizationSlug/b/$branchUuid/settings/manage': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsManageRoute
   '/o/$organizationSlug/b/$branchUuid/settings/members': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsMembersRoute
   '/o/$organizationSlug/b/$branchUuid/settings/teams': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsTeamsRoute
-  '/o/$organizationSlug/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/finance/invoices/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute
+  '/o/$organizationSlug/finance/ledgers/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute
+  '/o/$organizationSlug/finance/transactions/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute
   '/o/$organizationSlug/sales/batches/': typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsIndexRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteWithChildren
-  '/o/$organizationSlug/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  '/o/$organizationSlug/b/$branchUuid/finance/$movementId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute
+  '/o/$organizationSlug/b/$branchUuid/assets/$assetId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute
+  '/o/$organizationSlug/b/$branchUuid/personnel/$personnelId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute
   '/o/$organizationSlug/b/$branchUuid/purchasing/$orderId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute
   '/o/$organizationSlug/b/$branchUuid/sales/$saleId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesSaleIdRoute
   '/o/$organizationSlug/b/$branchUuid/stock/$itemId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRoute
@@ -817,9 +1015,10 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/b/$branchUuid/settings/item-categories/$categoryId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesCategoryIdRoute
   '/o/$organizationSlug/b/$branchUuid/settings/items/$itemId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRoute
   '/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute
-  '/o/$organizationSlug/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/assets/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute
   '/o/$organizationSlug/b/$branchUuid/finance/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/personnel/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute
   '/o/$organizationSlug/b/$branchUuid/purchasing/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute
   '/o/$organizationSlug/b/$branchUuid/sales/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/stock/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
@@ -829,11 +1028,21 @@ export interface FileRoutesByFullPath {
   '/o/$organizationSlug/b/$branchUuid/settings/item-categories/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/items/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/recipes/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren
+  '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/invoices/$invoiceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/ledgers/$ledgerId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/transactions/$transactionId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute
   '/o/$organizationSlug/b/$branchUuid/sales/batches/$batchId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/invoices/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/ledgers/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/transactions/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute
   '/o/$organizationSlug/b/$branchUuid/sales/batches/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthenticatedSystemIndexRoute
@@ -853,16 +1062,18 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedSystemProfileIndexRoute
   '/settings': typeof AuthenticatedSystemSettingsIndexRoute
   '/o/$organizationSlug/b/$branchUuid': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute
-  '/settings/system/currency': typeof AuthenticatedSystemSettingsSystemCurrencyRoute
   '/o/$organizationSlug/settings/manage': typeof AuthenticatedOOrganizationSlugSettingsManageRoute
   '/o/$organizationSlug/settings/members': typeof AuthenticatedOOrganizationSlugSettingsMembersRoute
   '/o/$organizationSlug/settings/teams': typeof AuthenticatedOOrganizationSlugSettingsTeamsRoute
   '/settings/branch': typeof AuthenticatedSystemSettingsBranchIndexRoute
   '/settings/company': typeof AuthenticatedSystemSettingsCompanyIndexRoute
   '/o/$organizationSlug/settings': typeof AuthenticatedOOrganizationSlugSettingsIndexRoute
+  '/settings/system/contacts/$contactId': typeof AuthenticatedSystemSettingsSystemContactsContactIdRoute
+  '/settings/system/ledgers/$ledgerId': typeof AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute
   '/settings/system/units/$unitId': typeof AuthenticatedSystemSettingsSystemUnitsUnitIdRoute
   '/settings/system/users/$userId': typeof AuthenticatedSystemSettingsSystemUsersUserIdRoute
-  '/o/$organizationSlug/finance/$movementId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute
+  '/o/$organizationSlug/assets/$assetId': typeof AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute
+  '/o/$organizationSlug/personnel/$personnelId': typeof AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute
   '/o/$organizationSlug/purchasing/$orderId': typeof AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute
   '/o/$organizationSlug/sales/$saleId': typeof AuthenticatedOOrganizationSlugWorkspaceSalesSaleIdRoute
   '/o/$organizationSlug/stock/$itemId': typeof AuthenticatedOOrganizationSlugWorkspaceStockItemIdRoute
@@ -871,10 +1082,13 @@ export interface FileRoutesByTo {
   '/o/$organizationSlug/settings/item-categories/$categoryId': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesCategoryIdRoute
   '/o/$organizationSlug/settings/items/$itemId': typeof AuthenticatedOOrganizationSlugSettingsItemsItemIdRoute
   '/o/$organizationSlug/settings/recipes/$recipeId': typeof AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute
+  '/settings/system/contacts': typeof AuthenticatedSystemSettingsSystemContactsIndexRoute
+  '/settings/system/ledgers': typeof AuthenticatedSystemSettingsSystemLedgersIndexRoute
   '/settings/system/units': typeof AuthenticatedSystemSettingsSystemUnitsIndexRoute
   '/settings/system/users': typeof AuthenticatedSystemSettingsSystemUsersIndexRoute
+  '/o/$organizationSlug/assets': typeof AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute
   '/o/$organizationSlug/finance': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute
-  '/o/$organizationSlug/pos-devices': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute
+  '/o/$organizationSlug/personnel': typeof AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute
   '/o/$organizationSlug/purchasing': typeof AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute
   '/o/$organizationSlug/sales': typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   '/o/$organizationSlug/stock': typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
@@ -884,15 +1098,21 @@ export interface FileRoutesByTo {
   '/o/$organizationSlug/settings/item-categories': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/settings/items': typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
   '/o/$organizationSlug/settings/recipes': typeof AuthenticatedOOrganizationSlugSettingsRecipesIndexRoute
+  '/o/$organizationSlug/finance/invoices/$invoiceId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute
+  '/o/$organizationSlug/finance/ledgers/$ledgerId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute
+  '/o/$organizationSlug/finance/transactions/$transactionId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute
   '/o/$organizationSlug/sales/batches/$batchId': typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute
   '/o/$organizationSlug/b/$branchUuid/settings/manage': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsManageRoute
   '/o/$organizationSlug/b/$branchUuid/settings/members': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsMembersRoute
   '/o/$organizationSlug/b/$branchUuid/settings/teams': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsTeamsRoute
-  '/o/$organizationSlug/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/finance/invoices': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute
+  '/o/$organizationSlug/finance/ledgers': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute
+  '/o/$organizationSlug/finance/pos-devices': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute
+  '/o/$organizationSlug/finance/transactions': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute
   '/o/$organizationSlug/sales/batches': typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsIndexRoute
-  '/o/$organizationSlug/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  '/o/$organizationSlug/b/$branchUuid/finance/$movementId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute
+  '/o/$organizationSlug/b/$branchUuid/assets/$assetId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute
+  '/o/$organizationSlug/b/$branchUuid/personnel/$personnelId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute
   '/o/$organizationSlug/b/$branchUuid/purchasing/$orderId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute
   '/o/$organizationSlug/b/$branchUuid/sales/$saleId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesSaleIdRoute
   '/o/$organizationSlug/b/$branchUuid/stock/$itemId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRoute
@@ -901,9 +1121,10 @@ export interface FileRoutesByTo {
   '/o/$organizationSlug/b/$branchUuid/settings/item-categories/$categoryId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesCategoryIdRoute
   '/o/$organizationSlug/b/$branchUuid/settings/items/$itemId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRoute
   '/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute
-  '/o/$organizationSlug/pos-devices/$deviceId/z-reports': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/assets': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute
   '/o/$organizationSlug/b/$branchUuid/finance': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/personnel': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute
   '/o/$organizationSlug/b/$branchUuid/purchasing': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute
   '/o/$organizationSlug/b/$branchUuid/sales': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/stock': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
@@ -913,11 +1134,20 @@ export interface FileRoutesByTo {
   '/o/$organizationSlug/b/$branchUuid/settings/item-categories': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/items': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
   '/o/$organizationSlug/b/$branchUuid/settings/recipes': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/invoices/$invoiceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/ledgers/$ledgerId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/transactions/$transactionId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute
   '/o/$organizationSlug/b/$branchUuid/sales/batches/$batchId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/invoices': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/ledgers': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/transactions': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute
   '/o/$organizationSlug/b/$branchUuid/sales/batches': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -943,7 +1173,6 @@ export interface FileRoutesById {
   '/_authenticated/_system/profile/': typeof AuthenticatedSystemProfileIndexRoute
   '/_authenticated/_system/settings/': typeof AuthenticatedSystemSettingsIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid': typeof AuthenticatedOOrganizationSlugBBranchUuidRouteRouteWithChildren
-  '/_authenticated/_system/settings/system/currency': typeof AuthenticatedSystemSettingsSystemCurrencyRoute
   '/_authenticated/o/$organizationSlug/settings/manage': typeof AuthenticatedOOrganizationSlugSettingsManageRoute
   '/_authenticated/o/$organizationSlug/settings/members': typeof AuthenticatedOOrganizationSlugSettingsMembersRoute
   '/_authenticated/o/$organizationSlug/settings/teams': typeof AuthenticatedOOrganizationSlugSettingsTeamsRoute
@@ -951,12 +1180,14 @@ export interface FileRoutesById {
   '/_authenticated/_system/settings/company/': typeof AuthenticatedSystemSettingsCompanyIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/': typeof AuthenticatedOOrganizationSlugWorkspaceIndexRoute
   '/_authenticated/o/$organizationSlug/settings/': typeof AuthenticatedOOrganizationSlugSettingsIndexRoute
-  '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRouteWithChildren
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRouteWithChildren
+  '/_authenticated/_system/settings/system/contacts/$contactId': typeof AuthenticatedSystemSettingsSystemContactsContactIdRoute
+  '/_authenticated/_system/settings/system/ledgers/$ledgerId': typeof AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute
   '/_authenticated/_system/settings/system/units/$unitId': typeof AuthenticatedSystemSettingsSystemUnitsUnitIdRoute
   '/_authenticated/_system/settings/system/users/$userId': typeof AuthenticatedSystemSettingsSystemUsersUserIdRoute
-  '/_authenticated/o/$organizationSlug/_workspace/finance/$movementId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute
+  '/_authenticated/o/$organizationSlug/_workspace/assets/$assetId': typeof AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute
+  '/_authenticated/o/$organizationSlug/_workspace/personnel/$personnelId': typeof AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute
   '/_authenticated/o/$organizationSlug/_workspace/purchasing/$orderId': typeof AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute
   '/_authenticated/o/$organizationSlug/_workspace/sales/$saleId': typeof AuthenticatedOOrganizationSlugWorkspaceSalesSaleIdRoute
   '/_authenticated/o/$organizationSlug/_workspace/stock/$itemId': typeof AuthenticatedOOrganizationSlugWorkspaceStockItemIdRoute
@@ -965,10 +1196,13 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/settings/item-categories/$categoryId': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesCategoryIdRoute
   '/_authenticated/o/$organizationSlug/settings/items/$itemId': typeof AuthenticatedOOrganizationSlugSettingsItemsItemIdRoute
   '/_authenticated/o/$organizationSlug/settings/recipes/$recipeId': typeof AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRoute
+  '/_authenticated/_system/settings/system/contacts/': typeof AuthenticatedSystemSettingsSystemContactsIndexRoute
+  '/_authenticated/_system/settings/system/ledgers/': typeof AuthenticatedSystemSettingsSystemLedgersIndexRoute
   '/_authenticated/_system/settings/system/units/': typeof AuthenticatedSystemSettingsSystemUnitsIndexRoute
   '/_authenticated/_system/settings/system/users/': typeof AuthenticatedSystemSettingsSystemUsersIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/assets/': typeof AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/finance/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute
-  '/_authenticated/o/$organizationSlug/_workspace/pos-devices/': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/personnel/': typeof AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/purchasing/': typeof AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/sales/': typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/stock/': typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
@@ -978,17 +1212,23 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/settings/item-categories/': typeof AuthenticatedOOrganizationSlugSettingsItemCategoriesIndexRoute
   '/_authenticated/o/$organizationSlug/settings/items/': typeof AuthenticatedOOrganizationSlugSettingsItemsIndexRoute
   '/_authenticated/o/$organizationSlug/settings/recipes/': typeof AuthenticatedOOrganizationSlugSettingsRecipesIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren
+  '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/$invoiceId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/$ledgerId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/$transactionId': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute
   '/_authenticated/o/$organizationSlug/_workspace/sales/batches/$batchId': typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/manage': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsManageRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/members': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsMembersRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/teams': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsTeamsRoute
-  '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/': typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute
   '/_authenticated/o/$organizationSlug/_workspace/sales/batches/': typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsIndexRoute
-  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteWithChildren
-  '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/$movementId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/$assetId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/$personnelId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/$orderId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/$saleId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesSaleIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/$itemId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRoute
@@ -997,9 +1237,10 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/$categoryId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesCategoryIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/$itemId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsItemIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRoute
-  '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute
-  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
@@ -1009,11 +1250,21 @@ export interface FileRoutesById {
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemCategoriesIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsItemsIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/recipes/': typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren
+  '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/$invoiceId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/$ledgerId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/$transactionId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/$batchId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute
-  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute
+  '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute
   '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute
-  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/': typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -1037,7 +1288,6 @@ export interface FileRouteTypes {
     | '/profile/'
     | '/settings/'
     | '/o/$organizationSlug/b/$branchUuid'
-    | '/settings/system/currency'
     | '/o/$organizationSlug/settings/manage'
     | '/o/$organizationSlug/settings/members'
     | '/o/$organizationSlug/settings/teams'
@@ -1045,11 +1295,13 @@ export interface FileRouteTypes {
     | '/settings/company/'
     | '/o/$organizationSlug/'
     | '/o/$organizationSlug/settings/'
-    | '/o/$organizationSlug/pos-devices/$deviceId'
     | '/o/$organizationSlug/b/$branchUuid/settings'
+    | '/settings/system/contacts/$contactId'
+    | '/settings/system/ledgers/$ledgerId'
     | '/settings/system/units/$unitId'
     | '/settings/system/users/$userId'
-    | '/o/$organizationSlug/finance/$movementId'
+    | '/o/$organizationSlug/assets/$assetId'
+    | '/o/$organizationSlug/personnel/$personnelId'
     | '/o/$organizationSlug/purchasing/$orderId'
     | '/o/$organizationSlug/sales/$saleId'
     | '/o/$organizationSlug/stock/$itemId'
@@ -1058,10 +1310,13 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/settings/item-categories/$categoryId'
     | '/o/$organizationSlug/settings/items/$itemId'
     | '/o/$organizationSlug/settings/recipes/$recipeId'
+    | '/settings/system/contacts/'
+    | '/settings/system/ledgers/'
     | '/settings/system/units/'
     | '/settings/system/users/'
+    | '/o/$organizationSlug/assets/'
     | '/o/$organizationSlug/finance/'
-    | '/o/$organizationSlug/pos-devices/'
+    | '/o/$organizationSlug/personnel/'
     | '/o/$organizationSlug/purchasing/'
     | '/o/$organizationSlug/sales/'
     | '/o/$organizationSlug/stock/'
@@ -1071,17 +1326,23 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/settings/item-categories/'
     | '/o/$organizationSlug/settings/items/'
     | '/o/$organizationSlug/settings/recipes/'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId'
+    | '/o/$organizationSlug/finance/invoices/$invoiceId'
+    | '/o/$organizationSlug/finance/ledgers/$ledgerId'
+    | '/o/$organizationSlug/finance/transactions/$transactionId'
     | '/o/$organizationSlug/sales/batches/$batchId'
     | '/o/$organizationSlug/b/$branchUuid/settings/manage'
     | '/o/$organizationSlug/b/$branchUuid/settings/members'
     | '/o/$organizationSlug/b/$branchUuid/settings/teams'
-    | '/o/$organizationSlug/pos-devices/$deviceId/'
+    | '/o/$organizationSlug/finance/invoices/'
+    | '/o/$organizationSlug/finance/ledgers/'
+    | '/o/$organizationSlug/finance/pos-devices/'
+    | '/o/$organizationSlug/finance/transactions/'
     | '/o/$organizationSlug/sales/batches/'
     | '/o/$organizationSlug/b/$branchUuid/'
     | '/o/$organizationSlug/b/$branchUuid/settings/'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId'
-    | '/o/$organizationSlug/pos-devices/$deviceId/z-reports/$reportId'
-    | '/o/$organizationSlug/b/$branchUuid/finance/$movementId'
+    | '/o/$organizationSlug/b/$branchUuid/assets/$assetId'
+    | '/o/$organizationSlug/b/$branchUuid/personnel/$personnelId'
     | '/o/$organizationSlug/b/$branchUuid/purchasing/$orderId'
     | '/o/$organizationSlug/b/$branchUuid/sales/$saleId'
     | '/o/$organizationSlug/b/$branchUuid/stock/$itemId'
@@ -1090,9 +1351,10 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/b/$branchUuid/settings/item-categories/$categoryId'
     | '/o/$organizationSlug/b/$branchUuid/settings/items/$itemId'
     | '/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId'
-    | '/o/$organizationSlug/pos-devices/$deviceId/z-reports/'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId/'
+    | '/o/$organizationSlug/b/$branchUuid/assets/'
     | '/o/$organizationSlug/b/$branchUuid/finance/'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/'
+    | '/o/$organizationSlug/b/$branchUuid/personnel/'
     | '/o/$organizationSlug/b/$branchUuid/purchasing/'
     | '/o/$organizationSlug/b/$branchUuid/sales/'
     | '/o/$organizationSlug/b/$branchUuid/stock/'
@@ -1102,11 +1364,21 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/b/$branchUuid/settings/item-categories/'
     | '/o/$organizationSlug/b/$branchUuid/settings/items/'
     | '/o/$organizationSlug/b/$branchUuid/settings/recipes/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/$reportId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/invoices/$invoiceId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/ledgers/$ledgerId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/transactions/$transactionId'
     | '/o/$organizationSlug/b/$branchUuid/sales/batches/$batchId'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/invoices/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/ledgers/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/transactions/'
     | '/o/$organizationSlug/b/$branchUuid/sales/batches/'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/$reportId'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/$reportId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -1126,16 +1398,18 @@ export interface FileRouteTypes {
     | '/profile'
     | '/settings'
     | '/o/$organizationSlug/b/$branchUuid'
-    | '/settings/system/currency'
     | '/o/$organizationSlug/settings/manage'
     | '/o/$organizationSlug/settings/members'
     | '/o/$organizationSlug/settings/teams'
     | '/settings/branch'
     | '/settings/company'
     | '/o/$organizationSlug/settings'
+    | '/settings/system/contacts/$contactId'
+    | '/settings/system/ledgers/$ledgerId'
     | '/settings/system/units/$unitId'
     | '/settings/system/users/$userId'
-    | '/o/$organizationSlug/finance/$movementId'
+    | '/o/$organizationSlug/assets/$assetId'
+    | '/o/$organizationSlug/personnel/$personnelId'
     | '/o/$organizationSlug/purchasing/$orderId'
     | '/o/$organizationSlug/sales/$saleId'
     | '/o/$organizationSlug/stock/$itemId'
@@ -1144,10 +1418,13 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/settings/item-categories/$categoryId'
     | '/o/$organizationSlug/settings/items/$itemId'
     | '/o/$organizationSlug/settings/recipes/$recipeId'
+    | '/settings/system/contacts'
+    | '/settings/system/ledgers'
     | '/settings/system/units'
     | '/settings/system/users'
+    | '/o/$organizationSlug/assets'
     | '/o/$organizationSlug/finance'
-    | '/o/$organizationSlug/pos-devices'
+    | '/o/$organizationSlug/personnel'
     | '/o/$organizationSlug/purchasing'
     | '/o/$organizationSlug/sales'
     | '/o/$organizationSlug/stock'
@@ -1157,15 +1434,21 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/settings/item-categories'
     | '/o/$organizationSlug/settings/items'
     | '/o/$organizationSlug/settings/recipes'
+    | '/o/$organizationSlug/finance/invoices/$invoiceId'
+    | '/o/$organizationSlug/finance/ledgers/$ledgerId'
+    | '/o/$organizationSlug/finance/transactions/$transactionId'
     | '/o/$organizationSlug/sales/batches/$batchId'
     | '/o/$organizationSlug/b/$branchUuid/settings/manage'
     | '/o/$organizationSlug/b/$branchUuid/settings/members'
     | '/o/$organizationSlug/b/$branchUuid/settings/teams'
-    | '/o/$organizationSlug/pos-devices/$deviceId'
+    | '/o/$organizationSlug/finance/invoices'
+    | '/o/$organizationSlug/finance/ledgers'
+    | '/o/$organizationSlug/finance/pos-devices'
+    | '/o/$organizationSlug/finance/transactions'
     | '/o/$organizationSlug/sales/batches'
     | '/o/$organizationSlug/b/$branchUuid/settings'
-    | '/o/$organizationSlug/pos-devices/$deviceId/z-reports/$reportId'
-    | '/o/$organizationSlug/b/$branchUuid/finance/$movementId'
+    | '/o/$organizationSlug/b/$branchUuid/assets/$assetId'
+    | '/o/$organizationSlug/b/$branchUuid/personnel/$personnelId'
     | '/o/$organizationSlug/b/$branchUuid/purchasing/$orderId'
     | '/o/$organizationSlug/b/$branchUuid/sales/$saleId'
     | '/o/$organizationSlug/b/$branchUuid/stock/$itemId'
@@ -1174,9 +1457,10 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/b/$branchUuid/settings/item-categories/$categoryId'
     | '/o/$organizationSlug/b/$branchUuid/settings/items/$itemId'
     | '/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId'
-    | '/o/$organizationSlug/pos-devices/$deviceId/z-reports'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId'
+    | '/o/$organizationSlug/b/$branchUuid/assets'
     | '/o/$organizationSlug/b/$branchUuid/finance'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices'
+    | '/o/$organizationSlug/b/$branchUuid/personnel'
     | '/o/$organizationSlug/b/$branchUuid/purchasing'
     | '/o/$organizationSlug/b/$branchUuid/sales'
     | '/o/$organizationSlug/b/$branchUuid/stock'
@@ -1186,11 +1470,20 @@ export interface FileRouteTypes {
     | '/o/$organizationSlug/b/$branchUuid/settings/item-categories'
     | '/o/$organizationSlug/b/$branchUuid/settings/items'
     | '/o/$organizationSlug/b/$branchUuid/settings/recipes'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/$reportId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/invoices/$invoiceId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/ledgers/$ledgerId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/transactions/$transactionId'
     | '/o/$organizationSlug/b/$branchUuid/sales/batches/$batchId'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId'
+    | '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports'
+    | '/o/$organizationSlug/b/$branchUuid/finance/invoices'
+    | '/o/$organizationSlug/b/$branchUuid/finance/ledgers'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices'
+    | '/o/$organizationSlug/b/$branchUuid/finance/transactions'
     | '/o/$organizationSlug/b/$branchUuid/sales/batches'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/$reportId'
-    | '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/$reportId'
+    | '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports'
   id:
     | '__root__'
     | '/_authenticated'
@@ -1215,7 +1508,6 @@ export interface FileRouteTypes {
     | '/_authenticated/_system/profile/'
     | '/_authenticated/_system/settings/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid'
-    | '/_authenticated/_system/settings/system/currency'
     | '/_authenticated/o/$organizationSlug/settings/manage'
     | '/_authenticated/o/$organizationSlug/settings/members'
     | '/_authenticated/o/$organizationSlug/settings/teams'
@@ -1223,12 +1515,14 @@ export interface FileRouteTypes {
     | '/_authenticated/_system/settings/company/'
     | '/_authenticated/o/$organizationSlug/_workspace/'
     | '/_authenticated/o/$organizationSlug/settings/'
-    | '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings'
+    | '/_authenticated/_system/settings/system/contacts/$contactId'
+    | '/_authenticated/_system/settings/system/ledgers/$ledgerId'
     | '/_authenticated/_system/settings/system/units/$unitId'
     | '/_authenticated/_system/settings/system/users/$userId'
-    | '/_authenticated/o/$organizationSlug/_workspace/finance/$movementId'
+    | '/_authenticated/o/$organizationSlug/_workspace/assets/$assetId'
+    | '/_authenticated/o/$organizationSlug/_workspace/personnel/$personnelId'
     | '/_authenticated/o/$organizationSlug/_workspace/purchasing/$orderId'
     | '/_authenticated/o/$organizationSlug/_workspace/sales/$saleId'
     | '/_authenticated/o/$organizationSlug/_workspace/stock/$itemId'
@@ -1237,10 +1531,13 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/settings/item-categories/$categoryId'
     | '/_authenticated/o/$organizationSlug/settings/items/$itemId'
     | '/_authenticated/o/$organizationSlug/settings/recipes/$recipeId'
+    | '/_authenticated/_system/settings/system/contacts/'
+    | '/_authenticated/_system/settings/system/ledgers/'
     | '/_authenticated/_system/settings/system/units/'
     | '/_authenticated/_system/settings/system/users/'
+    | '/_authenticated/o/$organizationSlug/_workspace/assets/'
     | '/_authenticated/o/$organizationSlug/_workspace/finance/'
-    | '/_authenticated/o/$organizationSlug/_workspace/pos-devices/'
+    | '/_authenticated/o/$organizationSlug/_workspace/personnel/'
     | '/_authenticated/o/$organizationSlug/_workspace/purchasing/'
     | '/_authenticated/o/$organizationSlug/_workspace/sales/'
     | '/_authenticated/o/$organizationSlug/_workspace/stock/'
@@ -1250,17 +1547,23 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/settings/item-categories/'
     | '/_authenticated/o/$organizationSlug/settings/items/'
     | '/_authenticated/o/$organizationSlug/settings/recipes/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/$invoiceId'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/$ledgerId'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/$transactionId'
     | '/_authenticated/o/$organizationSlug/_workspace/sales/batches/$batchId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/manage'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/members'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/teams'
-    | '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/'
     | '/_authenticated/o/$organizationSlug/_workspace/sales/batches/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/'
-    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId'
-    | '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/$reportId'
-    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/$movementId'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/$assetId'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/$personnelId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/$orderId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/$saleId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/$itemId'
@@ -1269,9 +1572,10 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/$categoryId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/$itemId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/recipes/$recipeId'
-    | '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/'
-    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/stock/'
@@ -1281,11 +1585,21 @@ export interface FileRouteTypes {
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/item-categories/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/items/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/settings/recipes/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/$invoiceId'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/$ledgerId'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/$transactionId'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/$batchId'
-    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/'
+    | '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/'
     | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/'
-    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/$reportId'
-    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId'
+    | '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1464,13 +1778,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemSettingsCompanyIndexRouteImport
       parentRoute: typeof AuthenticatedSystemSettingsRouteRoute
     }
-    '/_authenticated/_system/settings/system/currency': {
-      id: '/_authenticated/_system/settings/system/currency'
-      path: '/currency'
-      fullPath: '/settings/system/currency'
-      preLoaderRoute: typeof AuthenticatedSystemSettingsSystemCurrencyRouteImport
-      parentRoute: typeof AuthenticatedSystemSettingsSystemRouteRoute
-    }
     '/_authenticated/o/$organizationSlug/_workspace/': {
       id: '/_authenticated/o/$organizationSlug/_workspace/'
       path: '/'
@@ -1513,6 +1820,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugSettingsTeamsRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugSettingsRouteRoute
     }
+    '/_authenticated/_system/settings/system/contacts/': {
+      id: '/_authenticated/_system/settings/system/contacts/'
+      path: '/contacts'
+      fullPath: '/settings/system/contacts/'
+      preLoaderRoute: typeof AuthenticatedSystemSettingsSystemContactsIndexRouteImport
+      parentRoute: typeof AuthenticatedSystemSettingsSystemRouteRoute
+    }
+    '/_authenticated/_system/settings/system/contacts/$contactId': {
+      id: '/_authenticated/_system/settings/system/contacts/$contactId'
+      path: '/contacts/$contactId'
+      fullPath: '/settings/system/contacts/$contactId'
+      preLoaderRoute: typeof AuthenticatedSystemSettingsSystemContactsContactIdRouteImport
+      parentRoute: typeof AuthenticatedSystemSettingsSystemRouteRoute
+    }
+    '/_authenticated/_system/settings/system/ledgers/': {
+      id: '/_authenticated/_system/settings/system/ledgers/'
+      path: '/ledgers'
+      fullPath: '/settings/system/ledgers/'
+      preLoaderRoute: typeof AuthenticatedSystemSettingsSystemLedgersIndexRouteImport
+      parentRoute: typeof AuthenticatedSystemSettingsSystemRouteRoute
+    }
+    '/_authenticated/_system/settings/system/ledgers/$ledgerId': {
+      id: '/_authenticated/_system/settings/system/ledgers/$ledgerId'
+      path: '/ledgers/$ledgerId'
+      fullPath: '/settings/system/ledgers/$ledgerId'
+      preLoaderRoute: typeof AuthenticatedSystemSettingsSystemLedgersLedgerIdRouteImport
+      parentRoute: typeof AuthenticatedSystemSettingsSystemRouteRoute
+    }
     '/_authenticated/_system/settings/system/units/': {
       id: '/_authenticated/_system/settings/system/units/'
       path: '/units'
@@ -1541,6 +1876,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSystemSettingsSystemUsersUserIdRouteImport
       parentRoute: typeof AuthenticatedSystemSettingsSystemRouteRoute
     }
+    '/_authenticated/o/$organizationSlug/_workspace/assets/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/assets/'
+      path: '/assets'
+      fullPath: '/o/$organizationSlug/assets/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/assets/$assetId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/assets/$assetId'
+      path: '/assets/$assetId'
+      fullPath: '/o/$organizationSlug/assets/$assetId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
     '/_authenticated/o/$organizationSlug/_workspace/finance/': {
       id: '/_authenticated/o/$organizationSlug/_workspace/finance/'
       path: '/finance'
@@ -1548,25 +1897,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/_workspace/finance/$movementId': {
-      id: '/_authenticated/o/$organizationSlug/_workspace/finance/$movementId'
-      path: '/finance/$movementId'
-      fullPath: '/o/$organizationSlug/finance/$movementId'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRouteImport
+    '/_authenticated/o/$organizationSlug/_workspace/personnel/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/personnel/'
+      path: '/personnel'
+      fullPath: '/o/$organizationSlug/personnel/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/_workspace/pos-devices/': {
-      id: '/_authenticated/o/$organizationSlug/_workspace/pos-devices/'
-      path: '/pos-devices'
-      fullPath: '/o/$organizationSlug/pos-devices/'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
-    }
-    '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId': {
-      id: '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId'
-      path: '/pos-devices/$deviceId'
-      fullPath: '/o/$organizationSlug/pos-devices/$deviceId'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteImport
+    '/_authenticated/o/$organizationSlug/_workspace/personnel/$personnelId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/personnel/$personnelId'
+      path: '/personnel/$personnelId'
+      fullPath: '/o/$organizationSlug/personnel/$personnelId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
     }
     '/_authenticated/o/$organizationSlug/_workspace/purchasing/': {
@@ -1702,12 +2044,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugSettingsRecipesRecipeIdRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugSettingsRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/': {
-      id: '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/'
-      path: '/'
-      fullPath: '/o/$organizationSlug/pos-devices/$deviceId/'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute
+    '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/'
+      path: '/finance/invoices'
+      fullPath: '/o/$organizationSlug/finance/invoices/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/$invoiceId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/invoices/$invoiceId'
+      path: '/finance/invoices/$invoiceId'
+      fullPath: '/o/$organizationSlug/finance/invoices/$invoiceId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/'
+      path: '/finance/ledgers'
+      fullPath: '/o/$organizationSlug/finance/ledgers/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/$ledgerId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/ledgers/$ledgerId'
+      path: '/finance/ledgers/$ledgerId'
+      fullPath: '/o/$organizationSlug/finance/ledgers/$ledgerId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/'
+      path: '/finance/pos-devices'
+      fullPath: '/o/$organizationSlug/finance/pos-devices/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId'
+      path: '/finance/pos-devices/$deviceId'
+      fullPath: '/o/$organizationSlug/finance/pos-devices/$deviceId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/'
+      path: '/finance/transactions'
+      fullPath: '/o/$organizationSlug/finance/transactions/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/$transactionId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/transactions/$transactionId'
+      path: '/finance/transactions/$transactionId'
+      fullPath: '/o/$organizationSlug/finance/transactions/$transactionId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceRouteRoute
     }
     '/_authenticated/o/$organizationSlug/_workspace/sales/batches/': {
       id: '/_authenticated/o/$organizationSlug/_workspace/sales/batches/'
@@ -1758,19 +2149,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsTeamsRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/': {
-      id: '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/'
-      path: '/z-reports'
-      fullPath: '/o/$organizationSlug/pos-devices/$deviceId/z-reports/'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute
+    '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/'
+      path: '/'
+      fullPath: '/o/$organizationSlug/finance/pos-devices/$deviceId/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/$reportId': {
-      id: '/_authenticated/o/$organizationSlug/_workspace/pos-devices/$deviceId/z-reports/$reportId'
-      path: '/z-reports/$reportId'
-      fullPath: '/o/$organizationSlug/pos-devices/$deviceId/z-reports/$reportId'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/'
+      path: '/assets'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/assets/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/$assetId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/assets/$assetId'
+      path: '/assets/$assetId'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/assets/$assetId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
     '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/': {
       id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/'
@@ -1779,25 +2177,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/$movementId': {
-      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/$movementId'
-      path: '/finance/$movementId'
-      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/$movementId'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRouteImport
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/'
+      path: '/personnel'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/personnel/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/': {
-      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/'
-      path: '/pos-devices'
-      fullPath: '/o/$organizationSlug/b/$branchUuid/pos-devices/'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
-    }
-    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId': {
-      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId'
-      path: '/pos-devices/$deviceId'
-      fullPath: '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteImport
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/$personnelId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/personnel/$personnelId'
+      path: '/personnel/$personnelId'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/personnel/$personnelId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
     '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/purchasing/': {
@@ -1919,12 +2310,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRecipesRecipeIdRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidSettingsRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/': {
-      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/'
-      path: '/'
-      fullPath: '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute
+    '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/'
+      path: '/z-reports'
+      fullPath: '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId': {
+      id: '/_authenticated/o/$organizationSlug/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId'
+      path: '/z-reports/$reportId'
+      fullPath: '/o/$organizationSlug/finance/pos-devices/$deviceId/z-reports/$reportId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/'
+      path: '/finance/invoices'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/invoices/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/$invoiceId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/invoices/$invoiceId'
+      path: '/finance/invoices/$invoiceId'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/invoices/$invoiceId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/'
+      path: '/finance/ledgers'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/ledgers/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/$ledgerId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/ledgers/$ledgerId'
+      path: '/finance/ledgers/$ledgerId'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/ledgers/$ledgerId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/'
+      path: '/finance/pos-devices'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId'
+      path: '/finance/pos-devices/$deviceId'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/'
+      path: '/finance/transactions'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/transactions/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/$transactionId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/transactions/$transactionId'
+      path: '/finance/transactions/$transactionId'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/transactions/$transactionId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
     '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/': {
       id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/sales/batches/'
@@ -1940,39 +2394,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRouteImport
       parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/': {
-      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/'
-      path: '/z-reports'
-      fullPath: '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/'
+      path: '/'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute
     }
-    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/$reportId': {
-      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/pos-devices/$deviceId/z-reports/$reportId'
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/'
+      path: '/z-reports'
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute
+    }
+    '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId': {
+      id: '/_authenticated/o/$organizationSlug/b/$branchUuid/_workspace/finance/pos-devices/$deviceId/z-reports/$reportId'
       path: '/z-reports/$reportId'
-      fullPath: '/o/$organizationSlug/b/$branchUuid/pos-devices/$deviceId/z-reports/$reportId'
-      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRouteImport
-      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute
+      fullPath: '/o/$organizationSlug/b/$branchUuid/finance/pos-devices/$deviceId/z-reports/$reportId'
+      preLoaderRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRouteImport
+      parentRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute
     }
   }
 }
 
 interface AuthenticatedSystemSettingsSystemRouteRouteChildren {
-  AuthenticatedSystemSettingsSystemCurrencyRoute: typeof AuthenticatedSystemSettingsSystemCurrencyRoute
+  AuthenticatedSystemSettingsSystemContactsContactIdRoute: typeof AuthenticatedSystemSettingsSystemContactsContactIdRoute
+  AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute: typeof AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute
   AuthenticatedSystemSettingsSystemUnitsUnitIdRoute: typeof AuthenticatedSystemSettingsSystemUnitsUnitIdRoute
   AuthenticatedSystemSettingsSystemUsersUserIdRoute: typeof AuthenticatedSystemSettingsSystemUsersUserIdRoute
+  AuthenticatedSystemSettingsSystemContactsIndexRoute: typeof AuthenticatedSystemSettingsSystemContactsIndexRoute
+  AuthenticatedSystemSettingsSystemLedgersIndexRoute: typeof AuthenticatedSystemSettingsSystemLedgersIndexRoute
   AuthenticatedSystemSettingsSystemUnitsIndexRoute: typeof AuthenticatedSystemSettingsSystemUnitsIndexRoute
   AuthenticatedSystemSettingsSystemUsersIndexRoute: typeof AuthenticatedSystemSettingsSystemUsersIndexRoute
 }
 
 const AuthenticatedSystemSettingsSystemRouteRouteChildren: AuthenticatedSystemSettingsSystemRouteRouteChildren =
   {
-    AuthenticatedSystemSettingsSystemCurrencyRoute:
-      AuthenticatedSystemSettingsSystemCurrencyRoute,
+    AuthenticatedSystemSettingsSystemContactsContactIdRoute:
+      AuthenticatedSystemSettingsSystemContactsContactIdRoute,
+    AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute:
+      AuthenticatedSystemSettingsSystemLedgersLedgerIdRoute,
     AuthenticatedSystemSettingsSystemUnitsUnitIdRoute:
       AuthenticatedSystemSettingsSystemUnitsUnitIdRoute,
     AuthenticatedSystemSettingsSystemUsersUserIdRoute:
       AuthenticatedSystemSettingsSystemUsersUserIdRoute,
+    AuthenticatedSystemSettingsSystemContactsIndexRoute:
+      AuthenticatedSystemSettingsSystemContactsIndexRoute,
+    AuthenticatedSystemSettingsSystemLedgersIndexRoute:
+      AuthenticatedSystemSettingsSystemLedgersIndexRoute,
     AuthenticatedSystemSettingsSystemUnitsIndexRoute:
       AuthenticatedSystemSettingsSystemUnitsIndexRoute,
     AuthenticatedSystemSettingsSystemUsersIndexRoute:
@@ -2032,42 +2502,51 @@ const AuthenticatedSystemRouteRouteWithChildren =
     AuthenticatedSystemRouteRouteChildren,
   )
 
-interface AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteChildren {
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute
+interface AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren {
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
 }
 
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteChildren: AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteChildren =
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren: AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren =
   {
-    AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute:
-      AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdIndexRoute,
-    AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute:
-      AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsReportIdRoute,
-    AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute:
-      AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdZReportsIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute,
   }
 
-const AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren =
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute._addFileChildren(
-    AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteChildren,
+const AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren =
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute._addFileChildren(
+    AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren,
   )
 
 interface AuthenticatedOOrganizationSlugWorkspaceRouteRouteChildren {
   AuthenticatedOOrganizationSlugWorkspaceIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceIndexRoute
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren
-  AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute
+  AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute
+  AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute: typeof AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute
   AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute: typeof AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute
   AuthenticatedOOrganizationSlugWorkspaceSalesSaleIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceSalesSaleIdRoute
   AuthenticatedOOrganizationSlugWorkspaceStockItemIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceStockItemIdRoute
   AuthenticatedOOrganizationSlugWorkspaceSupplierSupplierIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceSupplierSupplierIdRoute
+  AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute
   AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute
-  AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute
+  AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute
   AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute
   AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute
   AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute
   AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren
+  AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute
   AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute: typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute
+  AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute
   AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute: typeof AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute
 }
 
@@ -2075,10 +2554,10 @@ const AuthenticatedOOrganizationSlugWorkspaceRouteRouteChildren: AuthenticatedOO
   {
     AuthenticatedOOrganizationSlugWorkspaceIndexRoute:
       AuthenticatedOOrganizationSlugWorkspaceIndexRoute,
-    AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRoute:
-      AuthenticatedOOrganizationSlugWorkspacePosDevicesDeviceIdRouteRouteWithChildren,
-    AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute:
-      AuthenticatedOOrganizationSlugWorkspaceFinanceMovementIdRoute,
+    AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute:
+      AuthenticatedOOrganizationSlugWorkspaceAssetsAssetIdRoute,
+    AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute:
+      AuthenticatedOOrganizationSlugWorkspacePersonnelPersonnelIdRoute,
     AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute:
       AuthenticatedOOrganizationSlugWorkspacePurchasingOrderIdRoute,
     AuthenticatedOOrganizationSlugWorkspaceSalesSaleIdRoute:
@@ -2087,10 +2566,12 @@ const AuthenticatedOOrganizationSlugWorkspaceRouteRouteChildren: AuthenticatedOO
       AuthenticatedOOrganizationSlugWorkspaceStockItemIdRoute,
     AuthenticatedOOrganizationSlugWorkspaceSupplierSupplierIdRoute:
       AuthenticatedOOrganizationSlugWorkspaceSupplierSupplierIdRoute,
+    AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceAssetsIndexRoute,
     AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute:
       AuthenticatedOOrganizationSlugWorkspaceFinanceIndexRoute,
-    AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute:
-      AuthenticatedOOrganizationSlugWorkspacePosDevicesIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspacePersonnelIndexRoute,
     AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute:
       AuthenticatedOOrganizationSlugWorkspacePurchasingIndexRoute,
     AuthenticatedOOrganizationSlugWorkspaceSalesIndexRoute:
@@ -2099,8 +2580,24 @@ const AuthenticatedOOrganizationSlugWorkspaceRouteRouteChildren: AuthenticatedOO
       AuthenticatedOOrganizationSlugWorkspaceStockIndexRoute,
     AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute:
       AuthenticatedOOrganizationSlugWorkspaceSupplierIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren,
+    AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesInvoiceIdRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersLedgerIdRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsTransactionIdRoute,
     AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute:
       AuthenticatedOOrganizationSlugWorkspaceSalesBatchesBatchIdRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinanceInvoicesIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinanceLedgersIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinancePosDevicesIndexRoute,
+    AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute:
+      AuthenticatedOOrganizationSlugWorkspaceFinanceTransactionsIndexRoute,
     AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute:
       AuthenticatedOOrganizationSlugWorkspaceSalesBatchesIndexRoute,
   }
@@ -2161,42 +2658,51 @@ const AuthenticatedOOrganizationSlugSettingsRouteRouteWithChildren =
     AuthenticatedOOrganizationSlugSettingsRouteRouteChildren,
   )
 
-interface AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteChildren {
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute
+interface AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren {
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute
 }
 
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteChildren: AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteChildren =
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren: AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren =
   {
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute:
-      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdIndexRoute,
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute:
-      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsReportIdRoute,
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute:
-      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdZReportsIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsReportIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdZReportsIndexRoute,
   }
 
-const AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteWithChildren =
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute._addFileChildren(
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteChildren,
+const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren =
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute._addFileChildren(
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteChildren,
   )
 
 interface AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRouteChildren {
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteWithChildren
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesSaleIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesSaleIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute
-  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute
+  AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute
   AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute: typeof AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute
 }
 
@@ -2204,10 +2710,10 @@ const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRouteChildren: Auth
   {
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceIndexRoute,
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRoute:
-      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesDeviceIdRouteRouteWithChildren,
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute:
-      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceMovementIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsAssetIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelPersonnelIdRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingOrderIdRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesSaleIdRoute:
@@ -2216,10 +2722,12 @@ const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRouteChildren: Auth
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockItemIdRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierSupplierIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceAssetsIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceIndexRoute,
-    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute:
-      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePosDevicesIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspacePersonnelIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspacePurchasingIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesIndexRoute:
@@ -2228,8 +2736,24 @@ const AuthenticatedOOrganizationSlugBBranchUuidWorkspaceRouteRouteChildren: Auth
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceStockIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSupplierIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesDeviceIdRouteRouteWithChildren,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesInvoiceIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersLedgerIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsTransactionIdRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesBatchIdRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceInvoicesIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceLedgersIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinancePosDevicesIndexRoute,
+    AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute:
+      AuthenticatedOOrganizationSlugBBranchUuidWorkspaceFinanceTransactionsIndexRoute,
     AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute:
       AuthenticatedOOrganizationSlugBBranchUuidWorkspaceSalesBatchesIndexRoute,
   }

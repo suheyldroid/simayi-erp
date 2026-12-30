@@ -108,7 +108,7 @@ export abstract class ImportService {
       }),
       prisma.partCategory.findMany({
         where: { organizationId: actor.organizationId },
-        select: { uuid: true, pathstring: true, structural: true },
+        select: { uuid: true, pathstring: true },
         orderBy: [{ pathstring: "asc" }, { id: "asc" }],
         take: referenceRowLimit,
       }),
@@ -155,11 +155,7 @@ export abstract class ImportService {
           : [],
       categories:
         selected.has("itemCategories") || selected.has("items")
-          ? categories.map((category) => [
-              category.uuid,
-              category.pathstring,
-              category.structural ? "TRUE" : "FALSE",
-            ])
+          ? categories.map((category) => [category.uuid, category.pathstring])
           : [],
       items:
         selected.has("items") || selected.has("recipes")
@@ -238,9 +234,6 @@ export abstract class ImportService {
                 name: category.name,
                 description: category.description,
                 parentUuid: referenceUuid(category.parent, itemCategoryUuid),
-                structural: category.structural,
-                defaultKeywords: category.defaultKeywords,
-                icon: category.icon,
               }),
           );
           counts.itemCategories += 1;
@@ -257,7 +250,6 @@ export abstract class ImportService {
               categoryUuid: referenceUuid(item.category, itemCategoryUuid),
               unitUuid: item.unitUuid,
               ipn: item.ipn,
-              defaultExpiry: item.defaultExpiry,
               active: item.active,
             }),
           );
@@ -325,7 +317,7 @@ export abstract class ImportService {
               description: recipe.description,
               active: recipe.active,
               sellable: recipe.sellable,
-              sellingPrice: recipe.sellingPrice,
+              price: recipe.price,
               ingredients,
             }),
           );

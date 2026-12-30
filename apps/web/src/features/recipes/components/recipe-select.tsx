@@ -36,8 +36,7 @@ export type RecipeOption = Pick<
   | 'sellable'
   | 'version'
   | 'ingredientCount'
-  | 'sellingPrice'
-  | 'priceCurrencyCode'
+  | 'price'
 >
 
 function ingredientCountLabel(count: number) {
@@ -253,8 +252,7 @@ export function RecipeSelect({
                                 sellable: recipe.sellable,
                                 version: recipe.version,
                                 ingredientCount: recipe.ingredientCount,
-                                sellingPrice: recipe.sellingPrice,
-                                priceCurrencyCode: recipe.priceCurrencyCode,
+                                price: recipe.price,
                               })
                               setOpen(false)
                             }}
@@ -278,9 +276,9 @@ export function RecipeSelect({
                             <span className='shrink-0 text-xs text-muted-foreground'>
                               {showPrice
                                 ? `${
-                                    recipe.sellingPrice === null
+                                    recipe.price === null
                                       ? t('catalog:recipes.select.unpriced')
-                                      : `${recipe.sellingPrice} ${recipe.priceCurrencyCode ?? ''}`.trim()
+                                      : `${recipe.price} TRY`
                                   } · `
                                 : ''}
                               {ingredientCountLabel(recipe.ingredientCount)}

@@ -46,11 +46,18 @@
   --destructive-foreground: #141414;
 
   /* `--border` is the opaque surface boundary.
+     `--border-subtle` is the calmer hairline for inner dividers and table rows.
      `--input` is the stronger interactive outline for form controls; it is a
      colour only and must never be used as a fill. */
   --border: #484848;
+  --border-subtle: #303030;
   --input: #707070;
   --ring: #88c0d0;
+
+  /* Semantic status tones calibrated for Cursor Dark surfaces (all > 6:1 on #181818). */
+  --status-positive: #82d2ce;
+  --status-warning: #f1b467;
+  --status-info: #81a1c1;
 
   --chart-1: #81a1c1;
   --chart-2: #82d2ce;
@@ -102,8 +109,12 @@
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-status-positive: var(--status-positive);
+  --color-status-warning: var(--status-warning);
+  --color-status-info: var(--status-info);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

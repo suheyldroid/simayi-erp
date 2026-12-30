@@ -2,11 +2,21 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
 import { toast } from 'sonner'
 import { t } from '@/lib/i18n'
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { errorMessage, unitApi } from './api'
 import { invalidateUnitCatalog } from './cache'
 import { UnitForm } from './components/unit-form'
@@ -50,7 +60,7 @@ function DeleteUnitAction({ unit }: { unit: Unit }) {
     <>
       <Button
         type='button'
-        variant='outline'
+        variant='destructive'
         disabled={deletion.isPending}
         onClick={() => setOpen(true)}
       >
@@ -94,82 +104,108 @@ export function UnitDetail() {
     unit.uuid === uuid
       ? unit
       : null
+  const backLink = (
+    <Link
+      to='/settings/system/units'
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('catalog:units.back')}</span>
+    </Link>
+  )
   return (
     <section className='space-y-6'>
-      <div>
-        <Link
-          to='/settings/system/units'
-          className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-        >
-          {t('catalog:units.back')}
-        </Link>
-        <h2 className='mt-2 text-2xl font-bold'>
-          {liveUnit
+      <PageHeader
+        as='h2'
+        back={backLink}
+        title={
+          liveUnit
             ? `${liveUnit.name} · ${liveUnit.code}`
-            : t('catalog:units.detailTitle')}
-        </h2>
-      </div>
-      {uuid === null && <p role='alert'>{t('catalog:units.notFound')}</p>}
-      {uuid !== null && details.isPending && (
-        <p role='status'>{t('catalog:units.loadingOne')}</p>
-      )}
-      {details.isError && detailStatus === 404 && (
-        <p role='alert'>{t('catalog:units.notFound')}</p>
-      )}
-      {details.isError && detailStatus !== 404 && (
-        <p role='alert'>
-          {t('catalog:units.loadError')}{' '}
-          <Button variant='outline' onClick={() => void details.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
-      )}
-      {liveUnit && (
-        <section className='space-y-4 rounded-md border border-border p-4'>
-          <div className='flex flex-wrap items-start justify-between gap-3'>
-            <div>
-              <h3 className='text-xl font-semibold'>
-                {t('catalog:units.detailTitle')}
-              </h3>
-              <p className='text-sm text-muted-foreground'>
-                {t('catalog:units.meta', {
-                  uuid: liveUnit.uuid,
-                  version: liveUnit.version,
-                })}
-              </p>
-            </div>
-            <div className='flex flex-wrap gap-2'>
+            : t('catalog:units.detailTitle')
+        }
+        badge={
+          liveUnit ? (
+            <StatusBadge tone={liveUnit.active ? 'positive' : 'neutral'}>
+              {liveUnit.active
+                ? t('catalog:common.active')
+                : t('catalog:common.inactive')}
+            </StatusBadge>
+          ) : undefined
+        }
+        description={
+          liveUnit
+            ? t('catalog:units.meta', {
+                uuid: liveUnit.uuid,
+                version: liveUnit.version,
+              })
+            : undefined
+        }
+        actions={
+          liveUnit ? (
+            <>
               <EditUnitAction key={`edit-${liveUnit.uuid}`} unit={liveUnit} />
               <DeleteUnitAction
                 key={`delete-${liveUnit.uuid}`}
                 unit={liveUnit}
               />
-            </div>
-          </div>
-          <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-            <dt>{t('catalog:units.fields.name')}</dt>
-            <dd>{liveUnit.name}</dd>
-            <dt>{t('catalog:units.fields.code')}</dt>
-            <dd>{liveUnit.code}</dd>
-            <dt>{t('catalog:units.fields.status')}</dt>
-            <dd>
-              {liveUnit.active
-                ? t('catalog:common.active')
-                : t('catalog:common.inactive')}
-            </dd>
-            <dt>{t('catalog:units.fields.divisible')}</dt>
-            <dd>
-              {liveUnit.divisible
-                ? t('catalog:units.divisibleYes')
-                : t('catalog:units.divisibleNo')}
-            </dd>
-          </dl>
+            </>
+          ) : undefined
+        }
+      />
+      {uuid === null && (
+        <PageErrorState message={t('catalog:units.notFound')} />
+      )}
+      {uuid !== null && details.isPending && (
+        <DetailLoadingSkeleton label={t('catalog:units.loadingOne')} />
+      )}
+      {details.isError && detailStatus === 404 && (
+        <PageErrorState message={t('catalog:units.notFound')} />
+      )}
+      {details.isError && detailStatus !== 404 && (
+        <PageErrorState
+          message={t('catalog:units.loadError')}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void details.refetch()}
+        />
+      )}
+      {liveUnit && (
+        <SectionCard title={t('catalog:units.detailTitle')}>
+          <KeyValueGrid columns={2}>
+            <KeyValueItem
+              label={t('catalog:units.fields.name')}
+              value={liveUnit.name}
+            />
+            <KeyValueItem
+              label={t('catalog:units.fields.code')}
+              value={liveUnit.code}
+            />
+            <KeyValueItem
+              label={t('catalog:units.fields.status')}
+              value={
+                <StatusBadge tone={liveUnit.active ? 'positive' : 'neutral'}>
+                  {liveUnit.active
+                    ? t('catalog:common.active')
+                    : t('catalog:common.inactive')}
+                </StatusBadge>
+              }
+            />
+            <KeyValueItem
+              label={t('catalog:units.fields.divisible')}
+              value={
+                <StatusBadge tone={liveUnit.divisible ? 'info' : 'neutral'}>
+                  {liveUnit.divisible
+                    ? t('catalog:units.divisibleYes')
+                    : t('catalog:units.divisibleNo')}
+                </StatusBadge>
+              }
+            />
+          </KeyValueGrid>
           {!liveUnit.active && (
-            <p className='text-sm text-muted-foreground'>
+            <p className='border-t border-border-subtle pt-4 text-sm text-muted-foreground'>
               {t('catalog:units.inactiveNote')}
             </p>
           )}
-        </section>
+        </SectionCard>
       )}
     </section>
   )

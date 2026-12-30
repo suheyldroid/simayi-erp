@@ -57,12 +57,10 @@ export abstract class ItemCategoriesService {
             organizationId,
             query.parentUuid,
           );
-    const structural = CatalogService.flag(query.structural);
     const where: Prisma.PartCategoryWhereInput = {
       ...sameOrgCategory(organizationId),
       ...(parentId !== undefined ? { parentId } : {}),
       ...(query.roots ? { parentId: null } : {}),
-      ...(structural !== undefined ? { structural } : {}),
       ...(query.search
         ? {
             OR: [
@@ -205,9 +203,6 @@ export abstract class ItemCategoriesService {
         description: body.description.trim(),
         parentId,
         pathstring,
-        structural: body.structural,
-        defaultKeywords: CatalogService.blankToNull(body.defaultKeywords),
-        icon: CatalogService.blankToNull(body.icon),
       },
       select: categorySelect(actor.organizationId),
     });
@@ -239,7 +234,6 @@ export abstract class ItemCategoriesService {
         body.parentUuid === undefined
           ? existing.parentId
           : await parentIdByUuid(db, actor.organizationId, body.parentUuid);
-      const structural = body.structural ?? existing.structural;
       if (parentId !== existing.parentId)
         await ItemCategoriesService.assertAcyclic(
           db,
@@ -247,15 +241,6 @@ export abstract class ItemCategoriesService {
           id,
           parentId,
         );
-      if (structural && !existing.structural) {
-        const itemCount = await db.part.count({
-          where: { organizationId: actor.organizationId, categoryId: id },
-        });
-        if (itemCount > 0)
-          throw new createError.UnprocessableEntity(
-            "Move items out before marking the category structural",
-          );
-      }
       const parentPath =
         parentId == null
           ? ""
@@ -277,15 +262,6 @@ export abstract class ItemCategoriesService {
               : body.description.trim(),
           parentId,
           pathstring,
-          structural,
-          defaultKeywords:
-            body.defaultKeywords === undefined
-              ? existing.defaultKeywords
-              : CatalogService.blankToNull(body.defaultKeywords),
-          icon:
-            body.icon === undefined
-              ? existing.icon
-              : CatalogService.blankToNull(body.icon),
         },
       });
       if (name !== existing.name || parentId !== existing.parentId)

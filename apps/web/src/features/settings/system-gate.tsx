@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 /**
  * Nested platform administration gate for the system category of settings.
  * Nothing below it mounts for a non-administrator, a pending session or a
- * failed session read, so the users, units and currency management queries
+ * failed session read, so the system management queries
  * never start.
  */
 export function SystemSettingsGate() {

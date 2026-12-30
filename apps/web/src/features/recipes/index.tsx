@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch, type BranchContext } from '@/lib/branch-boundary'
 import {
@@ -18,11 +19,13 @@ import { locale, t } from '@/lib/i18n'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
+import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ImportButton } from '@/features/imports/entry-button'
 import { errorMessage, recipeApi } from './api'
 import { invalidateCapturedRecipeData } from './cache'
@@ -34,6 +37,12 @@ function scopeLabel(recipe: RecipeSummary) {
   if (recipe.scope === 'customized')
     return t('catalog:recipes.scope.customized')
   return t('catalog:recipes.scope.company')
+}
+
+function scopeTone(scope: RecipeSummary['scope']): StatusTone {
+  if (scope === 'local') return 'info'
+  if (scope === 'customized') return 'warning'
+  return 'neutral'
 }
 
 function activeLabel(recipe: RecipeSummary, branchMode: boolean) {
@@ -50,6 +59,13 @@ function activeLabel(recipe: RecipeSummary, branchMode: boolean) {
   return recipe.activation?.active
     ? t('catalog:common.active')
     : t('catalog:common.inactive')
+}
+
+function activeTone(recipe: RecipeSummary, branchMode: boolean): StatusTone {
+  if (!branchMode) return recipe.active ? 'positive' : 'neutral'
+  if (!recipe.sourceRecipeActive) return 'destructive'
+  if (recipe.scope === 'local') return recipe.active ? 'positive' : 'neutral'
+  return recipe.activation?.active ? 'positive' : 'neutral'
 }
 
 function sourceLabel(recipe: RecipeSummary, branchMode: boolean) {
@@ -70,7 +86,7 @@ function draftBody(draft: RecipeDraft) {
     description: draft.description,
     active: draft.active,
     sellable: draft.sellable,
-    sellingPrice: draft.sellingPrice,
+    price: draft.price,
     ingredients: draft.ingredients,
   })
 }
@@ -83,21 +99,7 @@ function draftBody(draft: RecipeDraft) {
  */
 export function Recipes() {
   const branch = useOptionalBranch()
-  return (
-    <section className='space-y-6'>
-      <div>
-        <h2 className='text-2xl font-bold'>{t('catalog:recipes.title')}</h2>
-        <p className='text-muted-foreground'>
-          {branch === null
-            ? t('catalog:recipes.descriptionCompany')
-            : t('catalog:recipes.descriptionBranch', {
-                branch: branch.branch.name,
-              })}
-        </p>
-      </div>
-      <RecipeDirectory branch={branch} />
-    </section>
-  )
+  return <RecipeDirectory branch={branch} />
 }
 
 /**
@@ -114,24 +116,23 @@ function RecipeDetailsLink({
   branchUuid: string | null
   recipe: RecipeSummary
 }) {
-  const label = t('catalog:common.details')
   const ariaLabel = t('catalog:recipes.viewDetails', { name: recipe.name })
-  const className =
-    'inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
   const owner = recipe.branch?.uuid ?? branchUuid
   return (
-    <Link
-      {...organizationLocation(
-        organizationSlug,
-        owner,
-        '/settings/recipes/$recipeId',
-        { recipeId: recipe.uuid }
-      )}
-      aria-label={ariaLabel}
-      className={className}
-    >
-      {label}
-    </Link>
+    <Button asChild size='icon' variant='ghost'>
+      <Link
+        {...organizationLocation(
+          organizationSlug,
+          owner,
+          '/settings/recipes/$recipeId',
+          { recipeId: recipe.uuid }
+        )}
+        aria-label={ariaLabel}
+        title={t('catalog:common.details')}
+      >
+        <ArrowRightIcon size={16} aria-hidden='true' />
+      </Link>
+    </Button>
   )
 }
 
@@ -154,7 +155,11 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
         id: 'name',
         header: t('catalog:recipes.columns.name'),
         accessorFn: (recipe) => recipe.name,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ getValue }) => (
+          <span className='font-medium text-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'code',
@@ -166,7 +171,11 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
         id: 'scope',
         header: t('catalog:recipes.columns.scope'),
         accessorFn: (recipe) => scopeLabel(recipe),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={scopeTone(row.original.scope)}>
+            {scopeLabel(row.original)}
+          </StatusBadge>
+        ),
       },
       ...(branchMode
         ? []
@@ -189,11 +198,15 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
       {
         id: 'price',
         header: t('catalog:recipes.columns.price'),
-        accessorFn: (recipe) => recipe.sellingPrice ?? '',
-        cell: ({ row }) =>
-          row.original.sellingPrice === null
-            ? '—'
-            : `${row.original.sellingPrice} ${row.original.priceCurrencyCode ?? ''}`.trim(),
+        accessorFn: (recipe) => recipe.price ?? '',
+        meta: { numeric: true },
+        cell: ({ row }) => (
+          <span className='font-medium text-foreground'>
+            {row.original.price === null
+              ? '—'
+              : `${row.original.price} TRY`}
+          </span>
+        ),
       },
       {
         id: 'sellable',
@@ -208,6 +221,7 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
         id: 'ingredients',
         header: t('catalog:recipes.columns.ingredients'),
         accessorFn: (recipe) => recipe.ingredientCount,
+        meta: { numeric: true },
         cell: ({ getValue }) => String(getValue() ?? ''),
       },
       {
@@ -216,7 +230,11 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
           ? t('catalog:recipes.columns.branchState')
           : t('catalog:recipes.columns.active'),
         accessorFn: (recipe) => activeLabel(recipe, branchMode),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={activeTone(row.original, branchMode)}>
+            {activeLabel(row.original, branchMode)}
+          </StatusBadge>
+        ),
       },
       {
         id: 'source',
@@ -228,12 +246,14 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
         id: 'version',
         header: t('catalog:recipes.columns.version'),
         accessorFn: (recipe) => recipe.version,
+        meta: { numeric: true },
         cell: ({ getValue }) => `v${String(getValue() ?? '')}`,
       },
       {
         id: 'updated',
         header: t('catalog:recipes.columns.updated'),
         accessorFn: (recipe) => new Date(recipe.updatedAt).getTime(),
+        meta: { numeric: true },
         cell: ({ row }) =>
           new Date(row.original.updatedAt).toLocaleString(locale),
       },
@@ -241,7 +261,7 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
         id: 'actions',
         header: t('catalog:common.actions'),
         enableSorting: false,
-        meta: { label: t('catalog:common.actions'), width: 110 },
+        meta: { label: t('catalog:common.actions'), width: 72 },
         cell: ({ row }) => (
           <RecipeDetailsLink
             organizationSlug={organizationSlug}
@@ -299,38 +319,54 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
   })
   const data = recipes.data
   return (
-    <div className='space-y-4'>
+    <section className='space-y-6'>
+      <PageHeader
+        as='h2'
+        title={t('catalog:recipes.title')}
+        description={
+          branch === null
+            ? t('catalog:recipes.descriptionCompany')
+            : t('catalog:recipes.descriptionBranch', {
+                branch: branch.branch.name,
+              })
+        }
+        actions={
+          <>
+            <ImportButton />
+            <Button
+              type='button'
+              disabled={!writable}
+              onClick={() => {
+                creation.reset()
+                setCreateCapture(captureBranchScope(branchUuid))
+              }}
+            >
+              {branchMode
+                ? t('catalog:recipes.newLocal')
+                : t('catalog:recipes.new')}
+            </Button>
+          </>
+        }
+      />
       {branch !== null && !branch.branch.active && (
         <BranchInactiveNotice branchName={branch.branch.name} />
       )}
-      <div className='flex flex-wrap items-center justify-end gap-2'>
-        <ImportButton />
-        <Button
-          type='button'
-          disabled={!writable}
-          onClick={() => {
-            creation.reset()
-            setCreateCapture(captureBranchScope(branchUuid))
-          }}
-        >
-          {branchMode
-            ? t('catalog:recipes.newLocal')
-            : t('catalog:recipes.new')}
-        </Button>
-      </div>
       <p className='text-sm text-muted-foreground'>
         {branchMode
           ? t('catalog:recipes.branchHint')
           : t('catalog:recipes.hintCompany')}
       </p>
-      {recipes.isPending && <p role='status'>{t('catalog:recipes.loading')}</p>}
-      {recipes.isError && (
-        <p role='alert'>
-          {errorMessage(recipes.error)}{' '}
-          <Button variant='outline' onClick={() => void recipes.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
+      {recipes.isPending && (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:recipes.loading')}
         </p>
+      )}
+      {recipes.isError && (
+        <PageErrorState
+          message={errorMessage(recipes.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void recipes.refetch()}
+        />
       )}
       <SortableDataTable
         data={data?.items ?? []}
@@ -380,6 +416,6 @@ function RecipeDirectory({ branch }: { branch: BranchContext | null }) {
           }
         />
       )}
-    </div>
+    </section>
   )
 }

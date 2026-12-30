@@ -14,7 +14,6 @@ export abstract class LinesFormatter {
       received: row.received.toString(),
       discount: row.discount.toString(),
       purchasePrice: row.purchasePrice?.toString() ?? null,
-      currencyCode: row.currencyCode,
       line: row.line,
       lineInt: row.lineInt,
       reference: row.reference,

@@ -25,7 +25,6 @@ const quantity = z
       )
   )
 const price = z.string().trim().max(20)
-const sellingPrice = price
   .refine(
     (value) => /^\d{1,13}(?:\.\d{1,6})?$/.test(value.replace(/,/g, '.')),
     t('catalog:validation.priceDecimals6')
@@ -65,11 +64,7 @@ const effective = z.object({
    * nested ingredient recipes never have to be sellable or priced.
    */
   sellable: z.boolean(),
-  sellingPrice: z.string().nullable(),
-  priceCurrencyCode: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
-    .nullable(),
+  price: z.string().nullable(),
   version,
   sourceRecipeUuid: resourceUuid.nullable(),
   sourceVersion: version.nullable(),
@@ -160,7 +155,7 @@ const ingredients = z.array(ingredientInput).min(1).max(500)
  * rejected. Zero is a real price.
  */
 const sellablePrice = {
-  path: ['sellingPrice'],
+  path: ['price'],
   message: t('catalog:validation.priceRequiredForSellable'),
 }
 
@@ -169,11 +164,11 @@ const createInput = z
     ...fields,
     code: code.nullable().optional(),
     sellable: z.boolean().optional(),
-    sellingPrice: sellingPrice.nullable().optional(),
+    price: price.nullable().optional(),
     ingredients,
   })
   .refine(
-    (value) => value.sellable !== true || value.sellingPrice != null,
+    (value) => value.sellable !== true || value.price != null,
     sellablePrice
   )
 const updateInput = z
@@ -190,11 +185,11 @@ const updateInput = z
     description: fields.description,
     active: fields.active,
     sellable: z.boolean().optional(),
-    sellingPrice: sellingPrice.nullable().optional(),
+    price: price.nullable().optional(),
     ingredients: ingredients.optional(),
   })
   .refine(
-    (value) => value.sellable !== true || value.sellingPrice !== null,
+    (value) => value.sellable !== true || value.price !== null,
     sellablePrice
   )
 /** Full branch customization: copy the company template, then apply overrides. */
@@ -205,11 +200,11 @@ const customizeInput = z
     code: code.nullable().optional(),
     description: fields.description,
     sellable: z.boolean().optional(),
-    sellingPrice: sellingPrice.nullable().optional(),
+    price: price.nullable().optional(),
     ingredients: ingredients.optional(),
   })
   .refine(
-    (value) => value.sellable !== true || value.sellingPrice !== null,
+    (value) => value.sellable !== true || value.price !== null,
     sellablePrice
   )
 const activationInput = z.object({

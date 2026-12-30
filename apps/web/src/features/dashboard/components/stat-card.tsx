@@ -1,10 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { MetricTile } from '@/components/layout/page-primitives'
 import { formatCount } from '../format'
 
 /**
@@ -21,18 +15,6 @@ export function StatCard({
   description: string
 }) {
   return (
-    <Card className='gap-0 rounded-md py-0 shadow-none'>
-      <CardHeader className='gap-1 px-4 pt-4'>
-        <CardDescription className='text-xs font-medium tracking-wide uppercase'>
-          {label}
-        </CardDescription>
-        <CardTitle className='text-2xl font-semibold tabular-nums'>
-          {formatCount(value)}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className='px-4 pt-1 pb-4'>
-        <p className='text-xs text-muted-foreground'>{description}</p>
-      </CardContent>
-    </Card>
+    <MetricTile label={label} value={formatCount(value)} hint={description} />
   )
 }

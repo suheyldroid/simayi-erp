@@ -1,10 +1,14 @@
 modelRoleStorage: project
 modelRoles:
-  default: null
+  default: openai-codex-2/gpt-6.2-sol
   worker: commandcode/deepseek/deepseek-v4.1-flash:high
   advisor: openai-codex-3/gpt-6.1-sol
   smol: commandcode/deepseek/deepseek-v4.1-flash
+  implementer: commandcode/deepseek/deepseek-v4.1-flash:high
+task:
+  agentModelOverrides:
+    implementer: '@implementer'
+  showResolvedModelBadge: true
 retry:
   fallbackChains:
-    commandcode/deepseek/deepseek-v4.1-flash:
-      - cursor-sdk/default:off
+    commandcode/deepseek/deepseek-v4.1-flash: []

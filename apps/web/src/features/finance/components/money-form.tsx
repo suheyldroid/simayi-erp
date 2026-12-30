@@ -4,15 +4,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { errorMessage } from '../api'
 import { FinancePageModel, type MoneyInput } from '../model'
+import { CashLedgerSelect } from './cash-ledger-select'
 
 function newRequestKey() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -21,14 +22,13 @@ function newRequestKey() {
 }
 
 /**
- * One positive money entry form. The request key is regenerated whenever the
- * user changes the amount or date, so a retry of the same intent replays the
- * original entry instead of posting it twice.
+ * One positive money entry form. Requires an explicit cash/bank ledger. The
+ * request key covers the full intent: it regenerates on every field change and
+ * stays stable across retries of an unchanged failed submit.
  */
 export function MoneyForm({
   title,
   description,
-  currencyCode,
   hint,
   submitLabel,
   pending,
@@ -38,7 +38,6 @@ export function MoneyForm({
 }: {
   title: string
   description: string
-  currencyCode?: string | null
   hint?: string
   submitLabel: string
   pending: boolean
@@ -49,38 +48,37 @@ export function MoneyForm({
   const amountId = useId()
   const dateId = useId()
   const noteId = useId()
+  const cashId = useId()
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [note, setNote] = useState('')
+  const [cashLedgerUuid, setCashLedgerUuid] = useState<string | null>(null)
   const [requestKey, setRequestKey] = useState(newRequestKey)
   const [validationError, setValidationError] = useState<string | null>(null)
 
+  function bumpRequestKey() {
+    setRequestKey(newRequestKey())
+  }
+
   return (
-    <Dialog
+    <Sheet
       open
       onOpenChange={(open) => {
         if (!open && !pending) onClose()
       }}
     >
-      <DialogContent
-        className='flex max-h-[90dvh] w-[calc(100%-2rem)] flex-col gap-0 p-0 sm:max-w-md'
-        onEscapeKeyDown={(event) => {
-          if (pending) event.preventDefault()
-        }}
-        onInteractOutside={(event) => {
-          if (pending) event.preventDefault()
-        }}
-      >
-        <DialogHeader className='border-b p-4'>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
+      <SheetContent className='flex w-full flex-col gap-0 sm:max-w-md'>
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>{description}</SheetDescription>
+        </SheetHeader>
         <form
           className='flex min-h-0 flex-1 flex-col'
           onSubmit={(event) => {
             event.preventDefault()
             if (pending) return
-            const parsed = FinancePageModel.positiveInput.safeParse({
+            const parsed = FinancePageModel.moneyInput.safeParse({
+              cashLedgerUuid,
               amount,
               date,
               note,
@@ -100,12 +98,24 @@ export function MoneyForm({
           <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
             <fieldset disabled={pending} className='space-y-4'>
               <div className='space-y-2'>
+                <Label htmlFor={cashId}>
+                  {t('operations:finance.form.cashLedger')}
+                </Label>
+                <CashLedgerSelect
+                  id={cashId}
+                  value={cashLedgerUuid}
+                  onChange={(uuid) => {
+                    setCashLedgerUuid(uuid)
+                    bumpRequestKey()
+                  }}
+                  disabled={pending}
+                />
+              </div>
+              <div className='space-y-2'>
                 <Label htmlFor={amountId}>
-                  {currencyCode
-                    ? t('operations:finance.form.amountWithCurrency', {
-                        currency: currencyCode,
-                      })
-                    : t('operations:finance.form.amount')}
+                  {t('operations:finance.form.amountWithCurrency', {
+                    currency: 'TRY',
+                  })}
                 </Label>
                 <Input
                   id={amountId}
@@ -113,7 +123,7 @@ export function MoneyForm({
                   value={amount}
                   onChange={(event) => {
                     setAmount(event.target.value)
-                    setRequestKey(newRequestKey())
+                    bumpRequestKey()
                   }}
                   inputMode='decimal'
                   maxLength={20}
@@ -139,7 +149,7 @@ export function MoneyForm({
                   value={date}
                   onChange={(event) => {
                     setDate(event.target.value)
-                    setRequestKey(newRequestKey())
+                    bumpRequestKey()
                   }}
                   required
                 />
@@ -152,7 +162,10 @@ export function MoneyForm({
                   id={noteId}
                   name='note'
                   value={note}
-                  onChange={(event) => setNote(event.target.value)}
+                  onChange={(event) => {
+                    setNote(event.target.value)
+                    bumpRequestKey()
+                  }}
                   maxLength={500}
                   placeholder={t('operations:finance.form.notePlaceholder')}
                 />
@@ -164,7 +177,7 @@ export function MoneyForm({
               </p>
             )}
           </div>
-          <DialogFooter className='border-t p-4'>
+          <SheetFooter className='border-t p-4'>
             <Button
               type='button'
               variant='outline'
@@ -173,12 +186,12 @@ export function MoneyForm({
             >
               {t('operations:common.cancel')}
             </Button>
-            <Button type='submit' disabled={pending}>
+            <Button type='submit' disabled={pending || cashLedgerUuid === null}>
               {pending ? t('operations:common.saving') : submitLabel}
             </Button>
-          </DialogFooter>
+          </SheetFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }

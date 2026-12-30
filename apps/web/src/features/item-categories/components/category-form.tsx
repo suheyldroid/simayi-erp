@@ -12,7 +12,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { FieldInput } from '@/components/field-input'
-import { FlagInput } from '@/components/flag-input'
 import {
   ItemCategorySelect,
   type ItemCategoryOption,
@@ -130,7 +129,6 @@ function CategoryFormBody({
               name: String(form.get('name') ?? ''),
               description: String(form.get('description') ?? ''),
               parentUuid,
-              structural: form.has('structural'),
             }),
             category?.uuid
           )
@@ -162,18 +160,12 @@ function CategoryFormBody({
           label={t('catalog:itemCategories.form.parentLabel')}
           value={parent}
           fallbackUuid={parent == null ? parentUuid : null}
-          structural='any'
           excludeUuid={category?.uuid ?? null}
           disabled={parentLocked || pending}
           onChange={(next) => {
             setParent(next)
             setParentUuid(next?.uuid ?? null)
           }}
-        />
-        <FlagInput
-          name='structural'
-          label={t('catalog:itemCategories.form.structuralLabel')}
-          defaultChecked={category?.structural ?? false}
         />
       </div>
       <SheetFooter className='border-t border-border'>

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import axios from 'axios'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeftIcon } from '@animateicons/react/lucide/arrow-left-icon'
+import { ArrowRightIcon } from '@animateicons/react/lucide/arrow-right-icon'
 import { toast } from 'sonner'
 import { useOptionalBranch } from '@/lib/branch-boundary'
 import {
@@ -18,6 +20,7 @@ import {
 } from '@/lib/organization-navigation'
 import { parseResourceUuid } from '@/lib/resource-uuid'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   Table,
   TableBody,
@@ -28,6 +31,16 @@ import {
 } from '@/components/ui/table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { BranchInactiveNotice } from '@/components/layout/branch-gate'
+import {
+  DetailLoadingSkeleton,
+  KeyValueGrid,
+  KeyValueItem,
+  MetricStrip,
+  MetricTile,
+  PageErrorState,
+  PageHeader,
+  SectionCard,
+} from '@/components/layout/page-primitives'
 import { errorMessage, recipeApi } from './api'
 import { invalidateCapturedRecipeData } from './cache'
 import { RecipeSheet, type RecipeDraft } from './components/recipe-sheet'
@@ -163,13 +176,13 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
       )
     },
     onError: (caught, input) => {
+      // A stale-version rejection must not trap the next attempt on the same
+      // version; refresh the captured target while the sheet keeps the input.
+      void client.invalidateQueries({
+        queryKey: ['recipe', input.captured.scope, 'detail', uuid],
+      })
       if (!isBranchScopeCurrent(input.captured)) return
       toast.error(errorMessage(caught))
-      // A stale-version rejection must not trap the next attempt on the same
-      // version; refresh the record while the sheet keeps the user's input.
-      void client.invalidateQueries({
-        queryKey: ['recipe', scopeKey, 'detail', uuid],
-      })
     },
   })
   const deletion = useMutation({
@@ -193,9 +206,8 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
       )
     },
     onError: (_caught, input) => {
-      if (!isBranchScopeCurrent(input.captured)) return
       void client.invalidateQueries({
-        queryKey: ['recipe', scopeKey, 'detail', uuid],
+        queryKey: ['recipe', input.captured.scope, 'detail', uuid],
       })
     },
   })
@@ -246,7 +258,7 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
           code: draft.code,
           description: draft.description,
           sellable: draft.sellable,
-          sellingPrice: draft.sellingPrice,
+          price: draft.price,
           ingredients: draft.ingredients,
         }),
       })
@@ -270,7 +282,7 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
         code: draft.code,
         description: draft.description,
         sellable: draft.sellable,
-        sellingPrice: draft.sellingPrice,
+        price: draft.price,
         // Customized activity lives on the branch assignment, not the copy.
         ...(customized ? {} : { active: draft.active }),
         ingredients: draft.ingredients,
@@ -287,285 +299,336 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
     record !== undefined &&
     ((record.scope === 'company' && !branchMode) ||
       (record.scope === 'local' && branchMode))
+  const backLink = (
+    <Link
+      {...organizationLocation(
+        organizationSlug,
+        branchUuid,
+        '/settings/recipes'
+      )}
+      className='inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
+    >
+      <ArrowLeftIcon size={14} aria-hidden='true' />
+      <span>{t('catalog:recipes.detail.back')}</span>
+    </Link>
+  )
+  const effectiveStateLabel = record
+    ? record.scope !== 'local' && !record.sourceRecipeActive
+      ? t('catalog:recipes.detail.blockedByCompany')
+      : record.active
+        ? t('catalog:common.active')
+        : t('catalog:common.inactive')
+    : ''
+  const effectiveStateTone = record
+    ? record.scope !== 'local' && !record.sourceRecipeActive
+      ? 'destructive'
+      : record.active
+        ? 'positive'
+        : 'neutral'
+    : 'neutral'
+  const scopeText = record
+    ? record.scope === 'local'
+      ? t('catalog:recipes.detail.scopeLocal')
+      : record.scope === 'customized'
+        ? t('catalog:recipes.detail.scopeCustomized')
+        : t('catalog:recipes.detail.scopeCompany')
+    : '—'
 
   return (
     <>
-      <section className='space-y-6'>
-        <div>
-          <Link
-            {...organizationLocation(
-              organizationSlug,
-              branchUuid,
-              '/settings/recipes'
-            )}
-            className='rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-          >
-            {t('catalog:recipes.detail.back')}
-          </Link>
-          <h2 className='mt-2 text-2xl font-bold'>
-            {record && !details.isError
+      <section className='space-y-8'>
+        <PageHeader
+          as='h2'
+          back={backLink}
+          title={
+            record && !details.isError
               ? record.name
-              : t('catalog:recipes.detail.title')}
-          </h2>
-        </div>
+              : t('catalog:recipes.detail.title')
+          }
+          badge={
+            record && !details.isError ? (
+              <StatusBadge tone={effectiveStateTone}>
+                {effectiveStateLabel}
+              </StatusBadge>
+            ) : undefined
+          }
+          description={
+            record && !details.isError
+              ? record.description || t('catalog:recipes.detail.noDescription')
+              : undefined
+          }
+          actions={
+            record && !details.isError ? (
+              <>
+                {!branchMode && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={write.isPending}
+                    onClick={() => openSheet('edit', record)}
+                  >
+                    {t('catalog:recipes.detail.edit')}
+                  </Button>
+                )}
+                {branchMode && record.scope === 'company' && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={!writable || write.isPending || companyDisabled}
+                    onClick={() => openSheet('customize', record)}
+                  >
+                    {t('catalog:recipes.detail.customize')}
+                  </Button>
+                )}
+                {branchMode && record.scope !== 'company' && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={!writable || write.isPending}
+                    onClick={() => openSheet('edit', record)}
+                  >
+                    {t('catalog:recipes.detail.edit')}
+                  </Button>
+                )}
+                {branchMode && record.scope === 'customized' && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={!writable || write.isPending}
+                    onClick={() => {
+                      const customizationUuid = record.customizationUuid
+                      if (customizationUuid === null) return
+                      write.reset()
+                      setConfirm({
+                        kind: 'reset',
+                        version: record.version,
+                        name: record.name,
+                        customizationUuid,
+                      })
+                    }}
+                  >
+                    {t('catalog:recipes.detail.reset')}
+                  </Button>
+                )}
+                {branchMode && record.scope !== 'local' && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={
+                      !writable ||
+                      write.isPending ||
+                      (!assigned && companyDisabled)
+                    }
+                    onClick={() =>
+                      write.mutate({
+                        kind: 'activation',
+                        captured: captureBranchScope(branchUuid),
+                        uuid: record.uuid,
+                        active: !assigned,
+                        version: record.activation?.version ?? 0,
+                      })
+                    }
+                  >
+                    {assigned
+                      ? t('catalog:recipes.detail.deactivateInBranch')
+                      : t('catalog:recipes.detail.activateInBranch')}
+                  </Button>
+                )}
+                {branchMode && record.scope === 'local' && (
+                  <Button
+                    type='button'
+                    variant='outline'
+                    disabled={!writable || write.isPending}
+                    onClick={() =>
+                      write.mutate({
+                        kind: 'update',
+                        captured: captureBranchScope(branchUuid),
+                        uuid: record.uuid,
+                        body: RecipesModel.updateInput.parse({
+                          version: record.version,
+                          active: !record.active,
+                        }),
+                      })
+                    }
+                  >
+                    {record.active
+                      ? t('catalog:recipes.detail.deactivate')
+                      : t('catalog:recipes.detail.activate')}
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button
+                    type='button'
+                    variant='destructive'
+                    disabled={!writable || deletion.isPending}
+                    onClick={() => {
+                      deletion.reset()
+                      setConfirm({
+                        kind: 'delete',
+                        version: record.version,
+                        name: record.name,
+                      })
+                    }}
+                  >
+                    {t('catalog:common.delete')}
+                  </Button>
+                )}
+              </>
+            ) : undefined
+          }
+        />
         {branch !== null && !branch.branch.active && (
           <BranchInactiveNotice branchName={branch.branch.name} />
         )}
         {uuid === null && (
-          <p role='alert'>{t('catalog:recipes.detail.notFound')}</p>
+          <PageErrorState message={t('catalog:recipes.detail.notFound')} />
         )}
         {uuid !== null && details.isPending && (
-          <p role='status'>{t('catalog:recipes.detail.loading')}</p>
+          <DetailLoadingSkeleton label={t('catalog:recipes.detail.loading')} />
         )}
         {uuid !== null && details.isError && detailStatus === 404 && (
-          <p role='alert'>{t('catalog:recipes.detail.notFound')}</p>
+          <PageErrorState message={t('catalog:recipes.detail.notFound')} />
         )}
         {uuid !== null && details.isError && detailStatus !== 404 && (
-          <p role='alert'>
-            {errorMessage(details.error)}{' '}
-            <Button variant='outline' onClick={() => void details.refetch()}>
-              {t('catalog:common.retry')}
-            </Button>
-          </p>
+          <PageErrorState
+            message={errorMessage(details.error)}
+            retryLabel={t('catalog:common.retry')}
+            onRetry={() => void details.refetch()}
+          />
         )}
         {record && !details.isError && (
           <>
-            <section className='space-y-4 rounded-md border border-border p-4'>
-              <div className='flex flex-wrap items-start justify-between gap-3'>
-                <div>
-                  <h3 className='text-xl font-semibold'>{record.name}</h3>
-                  <p className='text-sm text-muted-foreground'>
-                    {record.description ||
-                      t('catalog:recipes.detail.noDescription')}
-                  </p>
-                </div>
-                <div className='flex flex-wrap gap-2'>
-                  {!branchMode && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={write.isPending}
-                      onClick={() => openSheet('edit', record)}
-                    >
-                      {t('catalog:recipes.detail.edit')}
-                    </Button>
-                  )}
-                  {branchMode && record.scope === 'company' && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={!writable || write.isPending || companyDisabled}
-                      onClick={() => openSheet('customize', record)}
-                    >
-                      {t('catalog:recipes.detail.customize')}
-                    </Button>
-                  )}
-                  {branchMode && record.scope !== 'company' && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={!writable || write.isPending}
-                      onClick={() => openSheet('edit', record)}
-                    >
-                      {t('catalog:recipes.detail.edit')}
-                    </Button>
-                  )}
-                  {branchMode && record.scope === 'customized' && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={!writable || write.isPending}
-                      onClick={() => {
-                        const customizationUuid = record.customizationUuid
-                        if (customizationUuid === null) return
-                        write.reset()
-                        setConfirm({
-                          kind: 'reset',
-                          version: record.version,
-                          name: record.name,
-                          customizationUuid,
-                        })
-                      }}
-                    >
-                      {t('catalog:recipes.detail.reset')}
-                    </Button>
-                  )}
-                  {branchMode && record.scope !== 'local' && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={
-                        !writable ||
-                        write.isPending ||
-                        (!assigned && companyDisabled)
-                      }
-                      onClick={() =>
-                        write.mutate({
-                          kind: 'activation',
-                          captured: captureBranchScope(branchUuid),
-                          uuid: record.uuid,
-                          active: !assigned,
+            {companyDisabled && (
+              <PageErrorState
+                message={t('catalog:recipes.detail.companyDisabledNotice')}
+              />
+            )}
+            {write.isError && (
+              <PageErrorState message={errorMessage(write.error)} />
+            )}
+            {deletion.isError && (
+              <PageErrorState message={errorMessage(deletion.error)} />
+            )}
+
+            <MetricStrip columns={4}>
+              <MetricTile
+                emphasis
+                label={t('catalog:recipes.detail.fields.price')}
+                value={
+                  record.price === null
+                    ? t('catalog:recipes.detail.notPriced')
+                    : `${record.price} TRY`
+                }
+                hint={
+                  record.sellable
+                    ? t('catalog:recipes.sellableYes')
+                    : t('catalog:recipes.sellableNo')
+                }
+              />
+              <MetricTile
+                label={t('catalog:recipes.detail.fields.ingredients')}
+                value={record.ingredientCount}
+              />
+              <MetricTile
+                label={t('catalog:recipes.detail.fields.version')}
+                value={`v${record.version}`}
+              />
+              <MetricTile
+                label={t('catalog:recipes.detail.fields.scope')}
+                value={<span className='text-lg'>{scopeText}</span>}
+              />
+            </MetricStrip>
+
+            <SectionCard title={t('catalog:recipes.detail.title')}>
+              <KeyValueGrid columns={3}>
+                <KeyValueItem
+                  label={t('catalog:recipes.detail.fields.code')}
+                  value={record.code ?? t('catalog:recipes.detail.noCode')}
+                />
+                <KeyValueItem
+                  label={t('catalog:recipes.detail.fields.scope')}
+                  value={scopeText}
+                />
+                <KeyValueItem
+                  label={t('catalog:recipes.detail.fields.effectiveState')}
+                  value={
+                    <StatusBadge tone={effectiveStateTone}>
+                      {effectiveStateLabel}
+                    </StatusBadge>
+                  }
+                />
+                {branch !== null && (
+                  <KeyValueItem
+                    label={t('catalog:recipes.detail.fields.branch')}
+                    value={`${branch.branch.name}${
+                      branch.branch.active
+                        ? ''
+                        : t('catalog:branches.switcher.inactiveSuffix')
+                    }`}
+                  />
+                )}
+                {branchMode && record.scope !== 'local' && (
+                  <KeyValueItem
+                    label={t('catalog:recipes.detail.fields.branchActivation')}
+                    value={
+                      <>
+                        {assigned
+                          ? t('catalog:recipes.detail.activated')
+                          : t('catalog:recipes.detail.notActivated')}
+                        {t('catalog:recipes.detail.assignmentVersion', {
                           version: record.activation?.version ?? 0,
-                        })
-                      }
-                    >
-                      {assigned
-                        ? t('catalog:recipes.detail.deactivateInBranch')
-                        : t('catalog:recipes.detail.activateInBranch')}
-                    </Button>
-                  )}
-                  {branchMode && record.scope === 'local' && (
-                    <Button
-                      type='button'
-                      variant='outline'
-                      disabled={!writable || write.isPending}
-                      onClick={() =>
-                        write.mutate({
-                          kind: 'update',
-                          captured: captureBranchScope(branchUuid),
-                          uuid: record.uuid,
-                          body: RecipesModel.updateInput.parse({
-                            version: record.version,
-                            active: !record.active,
-                          }),
-                        })
-                      }
-                    >
-                      {record.active
-                        ? t('catalog:recipes.detail.deactivate')
-                        : t('catalog:recipes.detail.activate')}
-                    </Button>
-                  )}
-                  {canDelete && (
-                    <Button
-                      type='button'
-                      variant='destructive'
-                      disabled={!writable || deletion.isPending}
-                      onClick={() => {
-                        deletion.reset()
-                        setConfirm({
-                          kind: 'delete',
-                          version: record.version,
-                          name: record.name,
-                        })
-                      }}
-                    >
-                      {t('catalog:common.delete')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {companyDisabled && (
-                <p role='alert' className='text-sm text-destructive'>
-                  {t('catalog:recipes.detail.companyDisabledNotice')}
-                </p>
-              )}
+                        })}
+                      </>
+                    }
+                  />
+                )}
+                {record.scope !== 'local' && (
+                  <KeyValueItem
+                    label={t('catalog:recipes.detail.fields.companyTemplate')}
+                    value={
+                      <>
+                        {record.sourceRecipeActive
+                          ? t('catalog:common.active')
+                          : t('catalog:recipes.detail.disabled')}
+                        {record.scope === 'customized'
+                          ? t('catalog:recipes.detail.pinnedAt', {
+                              version: record.sourceVersion ?? '—',
+                            })
+                          : ''}
+                      </>
+                    }
+                  />
+                )}
+                <KeyValueItem
+                  label={t('catalog:recipes.detail.fields.sellable')}
+                  value={
+                    record.sellable
+                      ? t('catalog:recipes.sellableYes')
+                      : t('catalog:recipes.sellableNo')
+                  }
+                />
+                <KeyValueItem
+                  label={t('catalog:recipes.detail.fields.created')}
+                  value={new Date(record.createdAt).toLocaleString(locale)}
+                  numeric
+                />
+                <KeyValueItem
+                  label={t('catalog:recipes.detail.fields.updated')}
+                  value={new Date(record.updatedAt).toLocaleString(locale)}
+                  numeric
+                />
+              </KeyValueGrid>
               {branch !== null && !branch.branch.active && (
-                <p className='text-sm text-muted-foreground'>
+                <p className='border-t border-border-subtle pt-4 text-sm text-muted-foreground'>
                   {t('catalog:recipes.detail.branchInactiveNotice')}
                 </p>
               )}
-              <dl className='grid gap-2 text-sm sm:grid-cols-[auto_1fr]'>
-                <dt>{t('catalog:recipes.detail.fields.code')}</dt>
-                <dd>{record.code ?? t('catalog:recipes.detail.noCode')}</dd>
-                <dt>{t('catalog:recipes.detail.fields.scope')}</dt>
-                <dd>
-                  {record.scope === 'local'
-                    ? t('catalog:recipes.detail.scopeLocal')
-                    : record.scope === 'customized'
-                      ? t('catalog:recipes.detail.scopeCustomized')
-                      : t('catalog:recipes.detail.scopeCompany')}
-                </dd>
-                {branch !== null && (
-                  <>
-                    <dt>{t('catalog:recipes.detail.fields.branch')}</dt>
-                    <dd>
-                      {branch.branch.name}
-                      {branch.branch.active
-                        ? ''
-                        : t('catalog:branches.switcher.inactiveSuffix')}
-                    </dd>
-                  </>
-                )}
-                <dt>{t('catalog:recipes.detail.fields.effectiveState')}</dt>
-                <dd>
-                  {record.scope !== 'local' && !record.sourceRecipeActive
-                    ? t('catalog:recipes.detail.blockedByCompany')
-                    : record.active
-                      ? t('catalog:common.active')
-                      : t('catalog:common.inactive')}
-                </dd>
-                {branchMode && record.scope !== 'local' && (
-                  <>
-                    <dt>
-                      {t('catalog:recipes.detail.fields.branchActivation')}
-                    </dt>
-                    <dd>
-                      {assigned
-                        ? t('catalog:recipes.detail.activated')
-                        : t('catalog:recipes.detail.notActivated')}
-                      {t('catalog:recipes.detail.assignmentVersion', {
-                        version: record.activation?.version ?? 0,
-                      })}
-                    </dd>
-                  </>
-                )}
-                {record.scope !== 'local' && (
-                  <>
-                    <dt>
-                      {t('catalog:recipes.detail.fields.companyTemplate')}
-                    </dt>
-                    <dd>
-                      {record.sourceRecipeActive
-                        ? t('catalog:common.active')
-                        : t('catalog:recipes.detail.disabled')}
-                      {record.scope === 'customized'
-                        ? t('catalog:recipes.detail.pinnedAt', {
-                            version: record.sourceVersion ?? '—',
-                          })
-                        : ''}
-                    </dd>
-                  </>
-                )}
-                <dt>{t('catalog:recipes.detail.fields.version')}</dt>
-                <dd>v{record.version}</dd>
-                <dt>{t('catalog:recipes.detail.fields.sellingPrice')}</dt>
-                <dd>
-                  {record.sellingPrice === null
-                    ? t('catalog:recipes.detail.notPriced')
-                    : `${record.sellingPrice} ${record.priceCurrencyCode ?? ''}`.trim()}
-                </dd>
-                <dt>{t('catalog:recipes.detail.fields.sellable')}</dt>
-                <dd>
-                  {record.sellable
-                    ? t('catalog:recipes.sellableYes')
-                    : t('catalog:recipes.sellableNo')}
-                </dd>
-                <dt>{t('catalog:recipes.detail.fields.ingredients')}</dt>
-                <dd>{record.ingredientCount}</dd>
-                <dt>{t('catalog:recipes.detail.fields.created')}</dt>
-                <dd>{new Date(record.createdAt).toLocaleString(locale)}</dd>
-                <dt>{t('catalog:recipes.detail.fields.updated')}</dt>
-                <dd>{new Date(record.updatedAt).toLocaleString(locale)}</dd>
-              </dl>
-            </section>
-            {write.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(write.error)}
-              </p>
-            )}
-            {deletion.isError && (
-              <p role='alert' className='text-sm text-destructive'>
-                {errorMessage(deletion.error)}
-              </p>
-            )}
-            <section className='space-y-2'>
-              <h3 className='text-xl font-semibold'>
-                {t('catalog:recipes.detail.ingredientsHeading')}
-              </h3>
-              <p className='text-sm text-muted-foreground'>
-                {t('catalog:recipes.detail.ingredientsNote')}
-              </p>
+            </SectionCard>
+
+            <SectionCard
+              title={t('catalog:recipes.detail.ingredientsHeading')}
+              description={t('catalog:recipes.detail.ingredientsNote')}
+            >
               <Table>
                 <caption className='sr-only'>
                   {t('catalog:recipes.detail.tableCaption')}
@@ -581,7 +644,7 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
                     <TableHead>
                       {t('catalog:recipes.detail.table.ipn')}
                     </TableHead>
-                    <TableHead>
+                    <TableHead className='text-end'>
                       {t('catalog:recipes.detail.table.quantityPerRecipe')}
                     </TableHead>
                     <TableHead>
@@ -597,40 +660,48 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
                   {record.ingredients.map((ingredient) =>
                     ingredient.kind === 'item' ? (
                       <TableRow key={ingredient.uuid}>
-                        <TableCell>{ingredient.item.name}</TableCell>
+                        <TableCell className='font-medium'>
+                          {ingredient.item.name}
+                        </TableCell>
                         <TableCell>
                           {t('catalog:recipes.detail.typeItem')}
                         </TableCell>
                         <TableCell>{ingredient.item.ipn || '—'}</TableCell>
-                        <TableCell>{ingredient.quantity}</TableCell>
+                        <TableCell className='text-end tabular-nums'>
+                          {ingredient.quantity}
+                        </TableCell>
                         <TableCell>
                           {ingredient.item.units ||
                             t('catalog:recipes.detail.unresolved')}
                         </TableCell>
                         <TableCell>{ingredient.note || '—'}</TableCell>
                         <TableCell>
-                          <Link
-                            {...organizationLocation(
-                              organizationSlug,
-                              branchUuid,
-                              '/settings/items/$itemId',
-                              { itemId: ingredient.item.uuid }
-                            )}
-                            aria-label={t(
-                              'catalog:recipes.detail.itemDetails',
-                              {
-                                name: ingredient.item.name,
-                              }
-                            )}
-                            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                          >
-                            {t('catalog:common.details')}
-                          </Link>
+                          <Button asChild size='icon' variant='ghost'>
+                            <Link
+                              {...organizationLocation(
+                                organizationSlug,
+                                branchUuid,
+                                '/settings/items/$itemId',
+                                { itemId: ingredient.item.uuid }
+                              )}
+                              aria-label={t(
+                                'catalog:recipes.detail.itemDetails',
+                                {
+                                  name: ingredient.item.name,
+                                }
+                              )}
+                              title={t('catalog:common.details')}
+                            >
+                              <ArrowRightIcon size={16} aria-hidden='true' />
+                            </Link>
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ) : (
                       <TableRow key={ingredient.uuid}>
-                        <TableCell>{ingredient.recipe.name}</TableCell>
+                        <TableCell className='font-medium'>
+                          {ingredient.recipe.name}
+                        </TableCell>
                         <TableCell>
                           {ingredient.recipe.scope !== 'local' &&
                           !ingredient.recipe.sourceRecipeActive
@@ -647,41 +718,48 @@ function RecipeDetailView({ uuid }: { uuid: string | null }) {
                                 })}
                         </TableCell>
                         <TableCell>—</TableCell>
-                        <TableCell>{ingredient.quantity}</TableCell>
+                        <TableCell className='text-end tabular-nums'>
+                          {ingredient.quantity}
+                        </TableCell>
                         <TableCell>
                           {t('catalog:recipes.detail.recipeUnits')}
                         </TableCell>
                         <TableCell>{ingredient.note || '—'}</TableCell>
                         <TableCell>
-                          <Link
-                            {...organizationLocation(
-                              organizationSlug,
-                              branchUuid,
-                              '/settings/recipes/$recipeId',
-                              { recipeId: ingredient.recipe.uuid }
-                            )}
-                            aria-label={t(
-                              'catalog:recipes.detail.recipeDetails',
-                              { name: ingredient.recipe.name }
-                            )}
-                            className='inline-flex items-center rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                          >
-                            {t('catalog:common.details')}
-                          </Link>
+                          <Button asChild size='icon' variant='ghost'>
+                            <Link
+                              {...organizationLocation(
+                                organizationSlug,
+                                branchUuid,
+                                '/settings/recipes/$recipeId',
+                                { recipeId: ingredient.recipe.uuid }
+                              )}
+                              aria-label={t(
+                                'catalog:recipes.detail.recipeDetails',
+                                { name: ingredient.recipe.name }
+                              )}
+                              title={t('catalog:common.details')}
+                            >
+                              <ArrowRightIcon size={16} aria-hidden='true' />
+                            </Link>
+                          </Button>
                         </TableCell>
                       </TableRow>
                     )
                   )}
                   {record.ingredients.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7}>
+                      <TableCell
+                        colSpan={7}
+                        className='py-8 text-center text-muted-foreground'
+                      >
                         {t('catalog:recipes.detail.emptyIngredients')}
                       </TableCell>
                     </TableRow>
                   )}
                 </TableBody>
               </Table>
-            </section>
+            </SectionCard>
           </>
         )}
       </section>

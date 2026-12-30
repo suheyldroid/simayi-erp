@@ -3,7 +3,6 @@ import createError from "http-errors";
 import { prisma } from "@/lib/prisma";
 import type { TenantActor } from "@/lib/tenant";
 import { CatalogService } from "@/lib/catalog";
-import { SystemPreferencesService } from "../../../system-preferences/service";
 import { OrderService } from "../../service";
 import { PurchaseOrdersService } from "../service";
 import { ExtraLinesFormatter } from "./formatter";
@@ -58,7 +57,6 @@ export abstract class ExtraLinesService {
       async (db, order) => {
         const price = ExtraLinesService.amount(body.price);
         const numbered = OrderService.lineNumber(body.line);
-        const currencyCode = await SystemPreferencesService.requireCurrency(db);
         const created = await db.purchaseOrderExtraLine.create({
           data: {
             organizationId,
@@ -67,7 +65,6 @@ export abstract class ExtraLinesService {
             quantity: OrderService.quantity(body.quantity),
             discount: OrderService.discount(body.discount),
             price,
-            currencyCode,
             line: numbered.line,
             lineInt: numbered.lineInt,
             reference: body.reference?.trim() ?? "",
@@ -78,7 +75,6 @@ export abstract class ExtraLinesService {
           },
           select: extraLineSelect,
         });
-        await PurchaseOrdersService.recalculate(db, actor, order.id);
         return ExtraLinesFormatter.toLine(created, order.uuid);
       },
     );
@@ -106,17 +102,6 @@ export abstract class ExtraLinesService {
           body.price === undefined
             ? existing.price
             : ExtraLinesService.amount(body.price);
-        // A newly written price is denominated in the fixed system currency.
-        // Other edits keep the stored snapshot untouched, and an echoed equal
-        // amount is not a new price.
-        const currencyCode =
-          body.price === undefined ||
-          body.price === null ||
-          (existing.price !== null &&
-            price !== null &&
-            price.equals(existing.price))
-            ? null
-            : await SystemPreferencesService.requireCurrency(db);
         const numbered =
           body.line === undefined ? null : OrderService.lineNumber(body.line);
         const saved = await db.purchaseOrderExtraLine.update({
@@ -126,7 +111,6 @@ export abstract class ExtraLinesService {
           data: {
             organizationId,
             price,
-            ...(currencyCode === null ? {} : { currencyCode }),
             ...(body.description === undefined
               ? {}
               : { description: body.description.trim() }),
@@ -153,7 +137,6 @@ export abstract class ExtraLinesService {
           },
           select: extraLineSelect,
         });
-        await PurchaseOrdersService.recalculate(db, actor, order.id);
         return ExtraLinesFormatter.toLine(saved, order.uuid);
       },
     );
@@ -182,7 +165,6 @@ export abstract class ExtraLinesService {
             organizationId_id: { organizationId, id: existing.id },
           },
         });
-        await PurchaseOrdersService.recalculate(db, actor, order.id);
         return { success: true as const };
       },
     );

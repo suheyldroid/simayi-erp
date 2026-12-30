@@ -9,13 +9,16 @@ import {
   useOrganizationScope,
 } from '@/lib/organization-navigation'
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import {
   SortableDataTable,
   type SortableColumn,
 } from '@/components/data-table/sortable-data-table'
 import { FlagInput } from '@/components/flag-input'
+import { BranchInactiveNotice } from '@/components/layout/branch-gate'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
+import { PageErrorState, PageHeader } from '@/components/layout/page-primitives'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { errorMessage, stockApi } from './api'
 import { branchStockListKey } from './cache'
@@ -34,8 +37,7 @@ export function StockPage() {
       <Header fixed>
         <ProfileDropdown />
       </Header>
-      <Main className='space-y-6'>
-        <h1 className='text-2xl font-bold'>{t('catalog:stock.title')}</h1>
+      <Main className='space-y-8'>
         <StockDirectory
           key={`${organizationSlug}:${branch?.uuid ?? 'company'}`}
           branch={branch}
@@ -123,8 +125,15 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
         header: t('catalog:stock.columns.stock'),
         accessorFn: (balance) => balance.stock,
         enableSorting: false,
+        meta: { numeric: true },
         cell: ({ row }) => (
-          <span className={row.original.belowMinimum ? 'text-destructive' : ''}>
+          <span
+            className={
+              row.original.belowMinimum
+                ? 'font-medium text-destructive'
+                : 'font-medium text-foreground'
+            }
+          >
             {row.original.stock}
           </span>
         ),
@@ -134,7 +143,12 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
         header: t('catalog:stock.columns.minimum'),
         accessorFn: (balance) => balance.minimumStock,
         enableSorting: false,
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        meta: { numeric: true },
+        cell: ({ getValue }) => (
+          <span className='text-muted-foreground'>
+            {String(getValue() ?? '')}
+          </span>
+        ),
       },
       {
         id: 'status',
@@ -143,7 +157,13 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
           balance.active
             ? t('catalog:common.active')
             : t('catalog:common.inactive'),
-        cell: ({ getValue }) => String(getValue() ?? ''),
+        cell: ({ row }) => (
+          <StatusBadge tone={row.original.active ? 'positive' : 'neutral'}>
+            {row.original.active
+              ? t('catalog:common.active')
+              : t('catalog:common.inactive')}
+          </StatusBadge>
+        ),
       },
       {
         id: 'actions',
@@ -179,29 +199,33 @@ function StockDirectory({ branch }: { branch: BranchStockContext | null }) {
     return columns
   }, [branch, organizationSlug])
   return (
-    <div className='space-y-4'>
-      <div className='flex justify-end'>
-        <Button
-          type='button'
-          disabled={branch != null && !branch.active}
-          onClick={() => setAdding(true)}
-        >
-          {t('catalog:stock.addStock')}
-        </Button>
-      </div>
+    <div className='space-y-6'>
+      <PageHeader
+        title={t('catalog:stock.title')}
+        actions={
+          <Button
+            type='button'
+            disabled={branch != null && !branch.active}
+            onClick={() => setAdding(true)}
+          >
+            {t('catalog:stock.addStock')}
+          </Button>
+        }
+      />
       {branch && !branch.active && (
-        <p role='alert' className='text-sm text-destructive'>
-          {t('catalog:stock.inactiveNotice', { name: branch.name })}
+        <BranchInactiveNotice branchName={branch.name} />
+      )}
+      {balances.isPending && (
+        <p role='status' className='text-sm text-muted-foreground'>
+          {t('catalog:stock.loading')}
         </p>
       )}
-      {balances.isPending && <p role='status'>{t('catalog:stock.loading')}</p>}
       {balances.isError && (
-        <p role='alert'>
-          {errorMessage(balances.error)}{' '}
-          <Button variant='outline' onClick={() => void balances.refetch()}>
-            {t('catalog:common.retry')}
-          </Button>
-        </p>
+        <PageErrorState
+          message={errorMessage(balances.error)}
+          retryLabel={t('catalog:common.retry')}
+          onRetry={() => void balances.refetch()}
+        />
       )}
       <SortableDataTable
         data={balances.data?.items ?? []}

@@ -10,7 +10,6 @@ import {
   importColumns,
   importSheetNames,
   ingredientColumns,
-  integerPattern,
   localKeyPattern,
   normalizeLocalKey,
   pricePattern,
@@ -40,9 +39,6 @@ export type CategoryRow = {
   name: string;
   description: string;
   parent: SheetReference | null;
-  structural: boolean;
-  defaultKeywords: string | null;
-  icon: string | null;
 };
 
 export type ItemRow = {
@@ -53,7 +49,6 @@ export type ItemRow = {
   ipn: string | null;
   unitUuid: string;
   category: SheetReference | null;
-  defaultExpiry: number;
   active: boolean;
 };
 
@@ -73,7 +68,7 @@ export type RecipeRow = {
   description: string;
   active: boolean;
   sellable: boolean;
-  sellingPrice: string | null;
+  price: string | null;
   ingredients: IngredientRow[];
 };
 
@@ -282,64 +277,6 @@ function booleanOf(
   return fallback;
 }
 
-function integerOf(
-  issues: ImportIssue[],
-  sheet: string,
-  row: number,
-  column: string,
-  value: unknown,
-  fallback: number,
-): number {
-  if (isBlank(value)) return fallback;
-  let text: string;
-  if (typeof value === "number") {
-    if (!Number.isSafeInteger(value)) {
-      addIssue(
-        issues,
-        sheet,
-        row,
-        column,
-        "Enter a whole number of zero or more",
-      );
-      return fallback;
-    }
-    text = String(value);
-  } else if (typeof value === "string") {
-    text = value.trim();
-  } else {
-    addIssue(
-      issues,
-      sheet,
-      row,
-      column,
-      "Enter a whole number of zero or more",
-    );
-    return fallback;
-  }
-  if (!integerPattern.test(text)) {
-    addIssue(
-      issues,
-      sheet,
-      row,
-      column,
-      "Enter a whole number of zero or more",
-    );
-    return fallback;
-  }
-  const parsed = Number(text);
-  if (parsed > 2147483647) {
-    addIssue(
-      issues,
-      sheet,
-      row,
-      column,
-      "The number is outside the supported range",
-    );
-    return fallback;
-  }
-  return parsed;
-}
-
 function decimalOf(
   issues: ImportIssue[],
   sheet: string,
@@ -513,32 +450,6 @@ function parseCategories(
         "Parent",
         cellAt(cells, headers, "Parent"),
       ),
-      structural: booleanOf(
-        issues,
-        sheet.name,
-        row,
-        "Structural",
-        cellAt(cells, headers, "Structural"),
-        false,
-      ),
-      defaultKeywords:
-        textWithin(
-          issues,
-          sheet.name,
-          row,
-          "Default Keywords",
-          cellAt(cells, headers, "Default Keywords"),
-          250,
-        ) || null,
-      icon:
-        textWithin(
-          issues,
-          sheet.name,
-          row,
-          "Icon",
-          cellAt(cells, headers, "Icon"),
-          100,
-        ) || null,
     });
   }
   for (const category of parsed) {
@@ -679,14 +590,6 @@ function parseItems(
         ) || null,
       unitUuid,
       category,
-      defaultExpiry: integerOf(
-        issues,
-        sheet.name,
-        row,
-        "Default Expiry (days)",
-        cellAt(cells, headers, "Default Expiry (days)"),
-        0,
-      ),
       active: booleanOf(
         issues,
         sheet.name,
@@ -813,8 +716,8 @@ function parseRecipeRows(
       issues,
       sheet.name,
       row,
-      "Selling Price",
-      cellAt(cells, headers, "Selling Price"),
+      "Price",
+      cellAt(cells, headers, "Price"),
       pricePattern,
       "Enter a nonnegative amount with at most 6 fraction digits",
     );
@@ -862,7 +765,7 @@ function parseRecipeRows(
         cellAt(cells, headers, "Sellable"),
         false,
       ),
-      sellingPrice: price === "" ? null : price,
+      price: price === "" ? null : price,
     });
   }
   return { rows, keys };

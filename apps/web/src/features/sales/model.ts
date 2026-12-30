@@ -23,10 +23,6 @@ const summary = z.object({
   ingredientCount: z.number().int().nonnegative(),
   channelUuid: resourceUuid.nullable(),
   channelName: z.string().nullable(),
-  currencyCode: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
-    .nullable(),
   totalPrice: z.string().nullable(),
   businessDate: day.nullable(),
   batchUuid: resourceUuid.nullable(),
@@ -68,12 +64,9 @@ const consumption = z.object({
 
 const receipt = z.object({
   uuid: resourceUuid,
-  kind: z.enum(['receipt', 'reversal']),
   amount: z.string(),
   occurredAt: day,
   note: z.string(),
-  reversalOfUuid: resourceUuid.nullable(),
-  reversed: z.boolean(),
   createdAt: z.string(),
   createdById: z.string().nullable(),
 })
@@ -118,13 +111,8 @@ export const SalesPageModel = {
     limit: id,
     offset: z.number().int().nonnegative(),
   }),
-  input: z.object({
-    recipeUuid: resourceUuid,
-    channelUuid: resourceUuid,
-    quantity: z.number().int().positive(),
-    requestKey: z.string().trim().min(1).max(100),
-  }),
   receiptInput: z.object({
+    cashLedgerUuid: resourceUuid,
     amount: z
       .string()
       .trim()
@@ -151,6 +139,4 @@ export type SaleSummary = z.infer<typeof summary>
 export type SaleIngredient = z.infer<typeof ingredient>
 export type SaleConsumption = z.infer<typeof consumption>
 export type SaleReceipt = z.infer<typeof receipt>
-export type SaleInput = z.infer<typeof SalesPageModel.input>
 export type SaleReceiptInput = z.infer<typeof SalesPageModel.receiptInput>
-export type SalesChannel = z.infer<typeof channel>
