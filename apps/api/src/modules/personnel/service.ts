@@ -8,7 +8,11 @@ import { BranchesService } from "../branches/service";
 import { ledgerKind } from "../finance/model";
 import { FinanceService } from "../finance/service";
 import { PersonnelFormatter } from "./formatter";
-import { personnelColumns, type PersonnelModel } from "./model";
+import {
+  personnelColumns,
+  transferColumns,
+  type PersonnelModel,
+} from "./model";
 
 type Database = Prisma.TransactionClient | typeof prisma;
 
@@ -30,13 +34,12 @@ function ledgerName(displayName: string): string {
 }
 
 /**
- * Personnel assignments inside the verified company. A personnel record is
- * not an account and carries no HR/payroll data: it links one active branch to
- * an individual global contact and that contact's current account. The same
- * contact can be assigned in several branches or companies and keeps one
- * shared current account, whose balance is always read for the acting company
- * only. Reads never create contacts, ledgers or assignments; writes require an
- * active branch and reuse `FinanceService`'s advisory lock and balance helpers.
+ * Personnel records inside the verified company. A personnel record is not an
+ * account and carries no HR/payroll data: one record per company and individual
+ * contact links the contact's current branch to their shared current account.
+ * Transfers move the same record, UUID and ledger between branches while
+ * preserving immutable history. Reads never create contacts, ledgers or
+ * personnel; writes reuse `FinanceService`'s advisory lock and balance helpers.
  */
 export abstract class PersonnelService {
   static async index(
@@ -128,6 +131,9 @@ export abstract class PersonnelService {
       active: true,
       kind: "individual",
       AND: [
+        // Contacts already registered as personnel in this company are not
+        // create candidates; registration returns a conflict instead.
+        { personnel: { none: { organizationId: actor.organizationId } } },
         // The same company scope the create path enforces: a shared current
         // account or an existing assignment here, never a global lookup.
         {
@@ -209,14 +215,13 @@ export abstract class PersonnelService {
         const duplicate = await db.personnel.findFirst({
           where: {
             organizationId: actor.organizationId,
-            branchId: branch.branchId,
             contactId: contact.id,
           },
           select: { uuid: true },
         });
         if (duplicate)
           throw new createError.Conflict(
-            "This contact is already assigned to the selected branch",
+            "This contact is already registered as personnel in this organization",
           );
         const ledger = await PersonnelService.currentLedger(
           db,
@@ -296,6 +301,178 @@ export abstract class PersonnelService {
         timeout: 20000,
       },
     );
+  }
+
+  /**
+   * Moves one active personnel record to another active branch. Both branch
+   * lifecycle locks are taken first in deterministic order, then the finance
+   * lock serializes personnel writes; the same row, UUID and ledger are kept
+   * and an immutable transfer row records the prior and next branch. No
+   * finance balance or asset custody is written here.
+   */
+  static async transfer(
+    actor: TenantActor,
+    uuid: string,
+    body: PersonnelModel["transferBody"],
+  ): Promise<PersonnelModel["personnel"]> {
+    const organizationId = actor.organizationId;
+    const targetUuid = body.toBranchUuid.toLowerCase();
+    const today = FinanceService.today();
+    const date =
+      body.date === undefined ? today : FinanceService.day(body.date);
+    if (date.getTime() > today.getTime())
+      throw new createError.UnprocessableEntity(
+        "Transfer date cannot be in the future",
+      );
+    const note = body.note?.trim() ?? "";
+    return prisma.$transaction(
+      async (db) => {
+        const existing = await db.personnel.findFirst({
+          where: {
+            organizationId,
+            uuid,
+            ...(actor.branchId === null ? {} : { branchId: actor.branchId }),
+          },
+          select: {
+            id: true,
+            branchId: true,
+            active: true,
+            version: true,
+            branch: { select: { uuid: true } },
+          },
+        });
+        if (!existing)
+          throw new createError.NotFound("Personnel was not found");
+        if (existing.version !== body.version)
+          throw new createError.Conflict(staleMessage);
+        if (!existing.active)
+          throw new createError.UnprocessableEntity(
+            "Inactive personnel cannot be transferred",
+          );
+        const currentBranchUuid = existing.branch.uuid.toLowerCase();
+        if (currentBranchUuid === targetUuid)
+          throw new createError.UnprocessableEntity(
+            "Personnel is already assigned to the target branch",
+          );
+        // Both branch lifecycle locks precede every other lock and are taken
+        // in deterministic branch UUID order.
+        const firstBranchUuid =
+          currentBranchUuid < targetUuid ? currentBranchUuid : targetUuid;
+        const secondBranchUuid =
+          currentBranchUuid < targetUuid ? targetUuid : currentBranchUuid;
+        const firstBranch = await BranchesService.requireByUuid(
+          db,
+          organizationId,
+          firstBranchUuid,
+          { active: true, lock: "shared" },
+        );
+        const secondBranch = await BranchesService.requireByUuid(
+          db,
+          organizationId,
+          secondBranchUuid,
+          { active: true, lock: "shared" },
+        );
+        const currentBranch =
+          firstBranch.uuid === currentBranchUuid ? firstBranch : secondBranch;
+        const targetBranch =
+          firstBranch.uuid === targetUuid ? firstBranch : secondBranch;
+        if (currentBranch.id === targetBranch.id)
+          throw new createError.UnprocessableEntity(
+            "Personnel is already assigned to the target branch",
+          );
+        await FinanceService.lock(db);
+        // The finance lock serializes personnel mutations; re-read the final
+        // row so a concurrent branch move is rejected instead of overwritten.
+        const current = await db.personnel.findFirst({
+          where: {
+            organizationId,
+            id: existing.id,
+            ...(actor.branchId === null ? {} : { branchId: actor.branchId }),
+          },
+          select: { id: true, branchId: true, active: true, version: true },
+        });
+        if (!current) throw new createError.NotFound("Personnel was not found");
+        if (current.version !== body.version)
+          throw new createError.Conflict(staleMessage);
+        if (current.branchId !== existing.branchId || !current.active)
+          throw new createError.Conflict(staleMessage);
+        const saved = await db.personnel.updateMany({
+          where: {
+            organizationId,
+            id: current.id,
+            version: body.version,
+            branchId: current.branchId,
+            active: true,
+          },
+          data: { branchId: targetBranch.id, version: { increment: 1 } },
+        });
+        if (saved.count !== 1) throw new createError.Conflict(staleMessage);
+        await db.personnelTransfer.create({
+          data: {
+            organizationId,
+            personnelId: current.id,
+            fromBranchId: current.branchId,
+            toBranchId: targetBranch.id,
+            date,
+            note,
+            createdById: actor.userId,
+          },
+        });
+        const row = await db.personnel.findFirst({
+          where: { organizationId, id: current.id },
+          select: personnelColumns,
+        });
+        if (!row) throw new createError.NotFound("Personnel was not found");
+        const balance = await FinanceService.balance(
+          db,
+          organizationId,
+          row.ledgerId,
+        );
+        return PersonnelFormatter.toPersonnel(row, balance.toString());
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: 20000,
+      },
+    );
+  }
+
+  /** Paginated immutable transfer history, newest date and id first. */
+  static async transfers(
+    actor: TenantActor,
+    uuid: string,
+    query: PersonnelModel["transfersQuery"],
+  ): Promise<PersonnelModel["transferList"]> {
+    const organizationId = actor.organizationId;
+    const personnel = await prisma.personnel.findFirst({
+      where: {
+        organizationId,
+        uuid,
+        ...(actor.branchId === null ? {} : { branchId: actor.branchId }),
+      },
+      select: { id: true },
+    });
+    if (!personnel) throw new createError.NotFound("Personnel was not found");
+    const where: Prisma.PersonnelTransferWhereInput = {
+      organizationId,
+      personnelId: personnel.id,
+    };
+    const [rows, total] = await prisma.$transaction([
+      prisma.personnelTransfer.findMany({
+        where,
+        select: transferColumns,
+        orderBy: [{ date: "desc" }, { id: "desc" }],
+        take: query.limit,
+        skip: query.offset,
+      }),
+      prisma.personnelTransfer.count({ where }),
+    ]);
+    return {
+      items: rows.map(PersonnelFormatter.toTransfer),
+      total,
+      limit: query.limit,
+      offset: query.offset,
+    };
   }
 
   /**

@@ -41,7 +41,11 @@ import { OrderExtras } from './components/order-extras'
 import { OrderLines } from './components/order-lines'
 import { OrderReceipts } from './components/order-receipts'
 import { OrderReceive } from './components/order-receive'
-import { purchaseOrderStatusLabel, purchaseOrderStatusTone } from './model'
+import {
+  purchaseOrderStatusLabel,
+  purchaseOrderStatusTone,
+  remainingQuantity,
+} from './model'
 
 export function PurchaseOrderDetail() {
   const { orderId, organizationSlug, branchUuid } =
@@ -54,6 +58,7 @@ export function PurchaseOrderDetail() {
     reference: string
   } | null>(null)
   const [acceptIncomplete, setAcceptIncomplete] = useState(false)
+  const [completeOpen, setCompleteOpen] = useState(false)
   const acceptIncompleteId = useId()
   const acceptIncompleteLabelId = `${acceptIncompleteId}-label`
   const client = useQueryClient()
@@ -102,6 +107,7 @@ export function PurchaseOrderDetail() {
       // and settles the supplier payable in the same order transaction.
       await invalidatePurchaseMutationCaches(client, input.ui)
       if (!isBranchScopeCurrent(input.ui)) return
+      setCompleteOpen(false)
       toast.success(
         t('operations:purchasing.detail.statusToast', {
           status: purchaseOrderStatusLabel(updated.status),
@@ -146,6 +152,26 @@ export function PurchaseOrderDetail() {
   const receivedLinesOnly = receivedLines.filter((line) =>
     isPositiveDecimal(line.received)
   )
+  const allReceived =
+    linesLoaded &&
+    receivedLines.every(
+      (line) =>
+        !isPositiveDecimal(subtractDecimalStrings(line.quantity, line.received))
+    )
+  const pricesMet =
+    linesLoaded &&
+    receivedLinesOnly.every((line) => line.purchasePrice !== null) &&
+    receivedExtras.every((extra) => extra.price !== null)
+  const partial = linesLoaded && !allReceived
+  const remainingLines = receivedLines.filter((line) =>
+    isPositiveDecimal(subtractDecimalStrings(line.quantity, line.received))
+  )
+  const hasReceipts =
+    lines.isSuccess &&
+    receivedLines.some(
+      (line) => isPositiveDecimal(line.received) || line.receiptEventCount > 0
+    )
+  const canCancel = isOpen && lines.isSuccess && !hasReceipts
   const requirements = [
     {
       label: t('operations:purchasing.detail.requirements.supplier'),
@@ -159,33 +185,50 @@ export function PurchaseOrderDetail() {
     },
     {
       label: t('operations:purchasing.detail.requirements.prices'),
-      met:
-        linesLoaded &&
-        receivedLinesOnly.every((line) => line.purchasePrice !== null) &&
-        receivedExtras.every((extra) => extra.price !== null),
+      met: pricesMet,
     },
     {
       label: t('operations:purchasing.detail.requirements.received'),
-      met:
-        linesLoaded &&
-        (receivedLines.every(
-          (line) =>
-            !isPositiveDecimal(
-              subtractDecimalStrings(line.quantity, line.received)
-            )
-        ) ||
-          acceptIncomplete),
+      met: allReceived || acceptIncomplete,
     },
   ]
   const completable = requirements.every((requirement) => requirement.met)
   const cancelDialogOpen =
     cancelOpen &&
+    canCancel &&
     cancelTarget !== null &&
     cancelTarget.uuid === uuid &&
     !order.isError
+  const completeDialogOpen =
+    completeOpen && record != null && record.status === 20 && !order.isError
+  const completeOrder = () => {
+    if (action.isPending || !completable) return
+    action.mutate({
+      name: 'complete',
+      acceptIncomplete,
+      ui: captureBranchScope(branchUuid),
+    })
+  }
+  const requestComplete = () => {
+    if (action.isPending || !completable) return
+    action.reset()
+    if (partial && pricesMet) {
+      setCompleteOpen(true)
+      return
+    }
+    completeOrder()
+  }
+  const confirmComplete = () => {
+    if (action.isPending || !completable) return
+    completeOrder()
+  }
   const confirmCancel = () => {
     if (cancelMutation.isPending) return
     if (cancelTarget === null || cancelTarget.uuid !== uuid || order.isError) {
+      setCancelOpen(false)
+      return
+    }
+    if (!lines.isSuccess || hasReceipts) {
       setCancelOpen(false)
       return
     }
@@ -243,6 +286,13 @@ export function PurchaseOrderDetail() {
           actions={
             record && !order.isError ? (
               <>
+                {record.status === 20 && (
+                  <Button asChild>
+                    <a href='#order-receive'>
+                      {t('operations:purchasing.receive.title')}
+                    </a>
+                  </Button>
+                )}
                 {(record.status === 10 || record.status === 25) && (
                   <Button
                     type='button'
@@ -260,14 +310,9 @@ export function PurchaseOrderDetail() {
                 {record.status === 20 && (
                   <Button
                     type='button'
+                    variant='outline'
                     disabled={action.isPending || !completable}
-                    onClick={() =>
-                      action.mutate({
-                        name: 'complete',
-                        acceptIncomplete,
-                        ui: captureBranchScope(branchUuid),
-                      })
-                    }
+                    onClick={requestComplete}
                   >
                     {t('operations:purchasing.detail.complete')}
                   </Button>
@@ -287,7 +332,7 @@ export function PurchaseOrderDetail() {
                     {t('operations:purchasing.detail.hold')}
                   </Button>
                 )}
-                {isOpen && (
+                {canCancel && (
                   <Button
                     type='button'
                     variant='destructive'
@@ -537,14 +582,80 @@ export function PurchaseOrderDetail() {
               <OrderReceipts order={record} lines={receivedLines} />
             </SectionCard>
 
-            {record.status === 20 && lines.data && (
-              <SectionCard>
-                <OrderReceive order={record} lines={lines.data.items} />
-              </SectionCard>
+            {record.status === 20 && (
+              <div id='order-receive' className='scroll-mt-24'>
+                <SectionCard>
+                  {lines.isPending && (
+                    <p role='status' className='text-sm text-muted-foreground'>
+                      {t('operations:purchasing.receive.loading')}
+                    </p>
+                  )}
+                  {lines.isError && (
+                    <p role='alert'>
+                      {errorMessage(lines.error)}{' '}
+                      <Button
+                        variant='outline'
+                        onClick={() => void lines.refetch()}
+                      >
+                        {t('operations:common.retry')}
+                      </Button>
+                    </p>
+                  )}
+                  {lines.data && (
+                    <OrderReceive order={record} lines={lines.data.items} />
+                  )}
+                </SectionCard>
+              </div>
             )}
           </>
         )}
       </Main>
+      <ConfirmDialog
+        open={completeDialogOpen}
+        onOpenChange={(open) => {
+          if (!open && action.isPending) return
+          setCompleteOpen(open)
+        }}
+        title={t('operations:purchasing.detail.closeRemainingTitle')}
+        desc={t('operations:purchasing.detail.closeRemainingDescription', {
+          reference:
+            record?.reference ||
+            record?.referenceInt ||
+            t('operations:purchasing.detail.thisOrder'),
+        })}
+        cancelBtnText={t('operations:purchasing.detail.keepOpen')}
+        confirmText={t('operations:purchasing.detail.closeRemainingConfirm')}
+        isLoading={action.isPending}
+        disabled={!completable || action.isPending}
+        handleConfirm={confirmComplete}
+      >
+        {remainingLines.length > 0 && (
+          <div className='space-y-1 text-sm'>
+            <p className='font-medium'>
+              {t('operations:purchasing.detail.closeRemainingListTitle')}
+            </p>
+            <ul className='space-y-1 text-muted-foreground'>
+              {remainingLines.map((line) => (
+                <li key={line.uuid}>
+                  {t('operations:purchasing.detail.closeRemainingLine', {
+                    item:
+                      line.item?.name ??
+                      line.reference ??
+                      line.uuid.slice(0, 8),
+                    remaining: remainingQuantity(line.quantity, line.received),
+                    unit: line.unitCode ?? t('operations:common.unknownUnit'),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {action.isError && (
+          <p role='alert' className='text-sm text-destructive'>
+            {errorMessage(action.error)}
+          </p>
+        )}
+      </ConfirmDialog>
       <ConfirmDialog
         open={cancelDialogOpen}
         onOpenChange={(open) => {

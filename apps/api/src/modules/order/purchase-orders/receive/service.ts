@@ -25,6 +25,10 @@ export abstract class ReceiveService {
     body: ReceiveModel["body"],
   ): Promise<ReceiveModel["created"]> {
     const organizationId = actor.organizationId;
+    if (body.requestKey.toLowerCase().startsWith("direct:"))
+      throw new createError.UnprocessableEntity(
+        "Request keys beginning with direct: are reserved for direct receipts",
+      );
     // PostgreSQL canonicalizes UUID columns to lowercase; normalize the public
     // identities before duplicate detection and replay comparison so an
     // uppercase retry of the same request is still the same request.
@@ -129,79 +133,22 @@ export abstract class ReceiveService {
           });
           if (!line)
             throw new createError.NotFound("Purchase order line was not found");
-          if (!line.item)
-            throw new createError.UnprocessableEntity("Line has no item");
-          const quantity = request.quantity;
-          const nextReceived = line.received.plus(quantity);
-          if (nextReceived.gte(10_000_000_000))
-            throw new createError.UnprocessableEntity(
-              "Received quantity exceeds the supported precision",
-            );
-          const pack = line.packQuantityNative ?? new Decimal(1);
-          if (pack.lte(0))
-            throw new createError.UnprocessableEntity(
-              "Line pack quantity must be greater than zero",
-            );
-          const stockQuantity = quantity.mul(pack);
-          if (
-            stockQuantity.lte(0) ||
-            stockQuantity.decimalPlaces() > 5 ||
-            stockQuantity.gte(new Decimal(10).pow(15))
-          )
-            throw new createError.UnprocessableEntity(
-              "Stock quantity exceeds the supported precision",
-            );
           const branchId = branches.get(request.destination);
           if (branchId === undefined)
             throw new createError.InternalServerError(
               "Receipt destination branch was not resolved",
             );
-          provisionChanged ||= nextReceived.gt(line.quantity);
-          await ItemStockService.change(
-            db,
-            {
-              organizationId,
-              branchId,
-              branchUuid: request.destination,
-              userId: actor.userId,
-            },
-            line.item.id,
-            "add",
-            stockQuantity,
-            {
-              trackingType: 70,
-              notes: request.notes,
-              deltas: {
-                purchaseOrderUuid: order.uuid,
-                lineUuid: line.uuid,
-                quantity: request.quantity.toString(),
-                requestKey: body.requestKey,
-              },
-            },
-          );
-          await db.purchaseReceipt.create({
-            data: {
-              organizationId,
-              orderId: order.id,
-              lineId: line.id,
-              branchId,
-              itemId: line.item.id,
-              itemUuid: line.item.uuid,
-              quantity: request.quantity,
-              stockQuantity,
-              unitCode: line.unitCode,
-              packQuantityNative: line.packQuantityNative,
-              purchasePrice: line.purchasePrice,
-              discount: line.discount,
-              notes: request.notes,
-              createdById: actor.userId,
-              requestKey: body.requestKey,
-            },
+          const posted = await ReceiveService.post(db, actor, {
+            order: { id: order.id, uuid: order.uuid },
+            line,
+            branchId,
+            branchUuid: request.destination,
+            requestKey: body.requestKey,
+            quantity: request.quantity,
+            notes: request.notes,
+            acceptExcess: body.acceptExcess,
           });
-          await db.purchaseOrderLineItem.update({
-            where: { organizationId_id: { organizationId, id: line.id } },
-            data: { organizationId, received: nextReceived },
-          });
+          provisionChanged ||= posted.provisionChanged;
         }
         // The open provision values each line at the greater of ordered and
         // received, so it changes only when a saved line now exceeds its plan.
@@ -224,6 +171,116 @@ export abstract class ReceiveService {
         };
       },
     );
+  }
+
+  /**
+   * Posts one immutable delivery event: validates the cumulative quantity and
+   * exact stock precision, adds the branch balance with its item tracking
+   * entry, snapshots the line facts on the receipt and advances the line's
+   * received quantity. Callers hold the order lock and own the transaction.
+   */
+  static async post(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    input: {
+      order: { id: number; uuid: string };
+      line: {
+        id: number;
+        uuid: string;
+        quantity: Prisma.Decimal;
+        received: Prisma.Decimal;
+        packQuantityNative: Prisma.Decimal | null;
+        unitCode: string | null;
+        purchasePrice: Prisma.Decimal | null;
+        discount: Prisma.Decimal | null;
+        item: { id: number; uuid: string } | null;
+      };
+      branchId: number;
+      branchUuid: string;
+      requestKey: string;
+      quantity: Prisma.Decimal;
+      notes: string | null;
+      acceptExcess?: boolean;
+      occurredAt?: Date;
+    },
+  ): Promise<{ provisionChanged: boolean }> {
+    const { line, quantity } = input;
+    if (!line.item)
+      throw new createError.UnprocessableEntity("Line has no item");
+    const nextReceived = line.received.plus(quantity);
+    if (nextReceived.gte(10_000_000_000))
+      throw new createError.UnprocessableEntity(
+        "Received quantity exceeds the supported precision",
+      );
+    const pack = line.packQuantityNative ?? new Decimal(1);
+    if (pack.lte(0))
+      throw new createError.UnprocessableEntity(
+        "Line pack quantity must be greater than zero",
+      );
+    const stockQuantity = quantity.mul(pack);
+    if (
+      stockQuantity.lte(0) ||
+      stockQuantity.decimalPlaces() > 5 ||
+      stockQuantity.gte(new Decimal(10).pow(15))
+    )
+      throw new createError.UnprocessableEntity(
+        "Stock quantity exceeds the supported precision",
+      );
+    if (nextReceived.gt(line.quantity) && input.acceptExcess !== true)
+      throw new createError.UnprocessableEntity(
+        "Receipt exceeds the ordered quantity; confirm accepting excess",
+      );
+    const organizationId = actor.organizationId;
+    const provisionChanged = nextReceived.gt(line.quantity);
+    await ItemStockService.change(
+      db,
+      {
+        organizationId,
+        branchId: input.branchId,
+        branchUuid: input.branchUuid,
+        userId: actor.userId,
+      },
+      line.item.id,
+      "add",
+      stockQuantity,
+      {
+        trackingType: 70,
+        notes: input.notes,
+        deltas: {
+          purchaseOrderUuid: input.order.uuid,
+          lineUuid: line.uuid,
+          quantity: quantity.toString(),
+          requestKey: input.requestKey,
+        },
+      },
+    );
+    await db.purchaseReceipt.create({
+      data: {
+        organizationId,
+        orderId: input.order.id,
+        lineId: line.id,
+        branchId: input.branchId,
+        itemId: line.item.id,
+        itemUuid: line.item.uuid,
+        quantity,
+        stockQuantity,
+        unitCode: line.unitCode,
+        packQuantityNative: line.packQuantityNative,
+        purchasePrice: line.purchasePrice,
+        discount: line.discount,
+        notes: input.notes,
+        createdById: actor.userId,
+        requestKey: input.requestKey,
+        ...(input.occurredAt === undefined
+          ? {}
+          : { occurredAt: input.occurredAt }),
+      },
+    });
+    await db.purchaseOrderLineItem.update({
+      where: { organizationId_id: { organizationId, id: line.id } },
+      data: { organizationId, received: nextReceived },
+    });
+    return { provisionChanged };
   }
 
   /**

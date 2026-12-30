@@ -171,24 +171,34 @@ function FinanceOverview() {
             <MetricTile
               label={t('operations:finance.summary.fields.onHold')}
               value={`${summaryData.onHold} TRY`}
-              hint={
-                summaryData.pendingPricingCount > 0
-                  ? `${t('operations:finance.summary.fields.pendingPricing')}: ${summaryData.pendingPricingCount}`
-                  : undefined
-              }
+              hint={`${t('operations:finance.summary.fields.available')}: ${summaryData.availableBalance} TRY`}
             />
             <MetricTile
-              label={t('operations:finance.summary.fields.available')}
-              value={`${summaryData.availableBalance} TRY`}
+              label={t('operations:finance.summary.fields.supplierPayable')}
+              value={`${summaryData.supplierPayable} TRY`}
             />
             <MetricTile
-              label={t('operations:finance.summary.fields.postedEntries')}
-              value={summaryData.movementCount}
+              label={t('operations:finance.summary.fields.salesReceivable')}
+              value={`${summaryData.salesReceivable} TRY`}
             />
           </MetricStrip>
           <p className='text-sm text-muted-foreground'>
             {t('operations:finance.summary.description')}
           </p>
+          <div className='flex flex-wrap gap-2'>
+            <Button asChild variant='outline' size='sm'>
+              <Link
+                {...organizationLocation(organizationSlug, null, '/supplier')}
+              >
+                {t('operations:finance.overview.openSuppliers')}
+              </Link>
+            </Button>
+            <Button asChild variant='outline' size='sm'>
+              <Link {...organizationLocation(organizationSlug, null, '/sales')}>
+                {t('operations:finance.overview.openSales')}
+              </Link>
+            </Button>
+          </div>
           {summaryData.pendingPricingCount > 0 && (
             <p className='border border-status-warning/40 bg-status-warning/10 px-4 py-3 text-sm text-status-warning'>
               {t('operations:finance.summary.pendingPricingHint')}

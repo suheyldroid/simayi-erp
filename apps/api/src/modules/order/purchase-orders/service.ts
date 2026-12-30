@@ -45,6 +45,8 @@ export abstract class PurchaseOrdersService {
     organizationId: string,
     branchUuids: readonly (string | null | undefined)[],
     run: (db: Prisma.TransactionClient) => Promise<T>,
+    isolationLevel: Prisma.TransactionIsolationLevel = Prisma
+      .TransactionIsolationLevel.Serializable,
   ): Promise<T> {
     return prisma.$transaction(
       async (db) => {
@@ -64,7 +66,7 @@ export abstract class PurchaseOrdersService {
         );
         return run(db);
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      { isolationLevel },
     );
   }
 
@@ -124,6 +126,71 @@ export abstract class PurchaseOrdersService {
     uuid: string,
   ) {
     return SupplierService.loadByUuid(db, organizationId, uuid);
+  }
+
+  /**
+   * Shared creation of an ordinary purchase order row. Callers own the write
+   * transaction, its locks and any reservation or completion write that must
+   * land atomically with the order.
+   */
+  static async create(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    input: {
+      supplierId: number;
+      branchId: number | null;
+      reference?: string;
+      description?: string;
+      link?: string;
+      supplierReference?: string;
+      startDate?: string | null;
+      targetDate?: string | null;
+      barcodeData?: string;
+      status?: number;
+      issueDate?: Date | null;
+    },
+  ): Promise<PurchaseOrdersRecord> {
+    const organizationId = actor.organizationId;
+    const reference = await OrderService.reference(
+      "PURCHASEORDER_REFERENCE_PATTERN",
+      input.reference,
+      async () =>
+        (
+          await db.purchaseOrder.aggregate({
+            where: { organizationId },
+            _max: { referenceInt: true },
+          })
+        )._max.referenceInt ?? 0n,
+      async (value) =>
+        (await db.purchaseOrder.findUnique({
+          where: {
+            organizationId_reference: { organizationId, reference: value },
+          },
+          select: { id: true },
+        })) != null,
+    );
+    const barcode = CatalogService.barcode(input.barcodeData ?? "");
+    return db.purchaseOrder.create({
+      data: {
+        organizationId,
+        reference: reference.reference,
+        referenceInt: reference.referenceInt,
+        description: input.description?.trim() ?? "",
+        link: input.link?.trim() ?? "",
+        supplierReference: input.supplierReference?.trim() ?? "",
+        supplierId: input.supplierId,
+        branchId: input.branchId,
+        startDate: OrderService.optionalDay(input.startDate) ?? null,
+        targetDate: OrderService.optionalDay(input.targetDate) ?? null,
+        createdById: actor.userId,
+        updatedAt: new Date(),
+        barcodeData: barcode.barcodeData,
+        barcodeHash: barcode.barcodeHash,
+        status: input.status ?? 10,
+        issueDate: input.issueDate ?? null,
+      },
+      select: purchaseOrderSelect,
+    });
   }
 
   /**
@@ -412,44 +479,16 @@ export abstract class PurchaseOrdersService {
           organizationId,
           body.supplierUuid,
         );
-        const reference = await OrderService.reference(
-          "PURCHASEORDER_REFERENCE_PATTERN",
-          body.reference,
-          async () =>
-            (
-              await db.purchaseOrder.aggregate({
-                where: { organizationId },
-                _max: { referenceInt: true },
-              })
-            )._max.referenceInt ?? 0n,
-          async (value) =>
-            (await db.purchaseOrder.findUnique({
-              where: {
-                organizationId_reference: { organizationId, reference: value },
-              },
-              select: { id: true },
-            })) != null,
-        );
-        const barcode = CatalogService.barcode(body.barcodeData ?? "");
-        const created = await db.purchaseOrder.create({
-          data: {
-            organizationId,
-            reference: reference.reference,
-            referenceInt: reference.referenceInt,
-            description: body.description?.trim() ?? "",
-            link: body.link?.trim() ?? "",
-            supplierReference: body.supplierReference?.trim() ?? "",
-            supplierId: supplier.id,
-            branchId,
-            startDate: OrderService.optionalDay(body.startDate) ?? null,
-            targetDate: OrderService.optionalDay(body.targetDate) ?? null,
-            createdById: actor.userId,
-            updatedAt: new Date(),
-            barcodeData: barcode.barcodeData,
-            barcodeHash: barcode.barcodeHash,
-            status: 10,
-          },
-          select: purchaseOrderSelect,
+        const created = await PurchaseOrdersService.create(db, actor, {
+          supplierId: supplier.id,
+          branchId,
+          reference: body.reference,
+          description: body.description,
+          link: body.link,
+          supplierReference: body.supplierReference,
+          startDate: body.startDate,
+          targetDate: body.targetDate,
+          barcodeData: body.barcodeData,
         });
         // The order and its reservation are one transaction: the finance record
         // exists from creation, holds zero until priced lines appear, and is
@@ -605,9 +644,123 @@ export abstract class PurchaseOrdersService {
   }
 
   static async cancel(actor: TenantActor, uuid: string, version: number) {
-    return PurchaseOrdersService.transition(actor, uuid, version, (order) => {
-      PurchaseOrdersService.assertOpen(order);
-      return { status: 40 };
+    const organizationId = actor.organizationId;
+    return PurchaseOrdersService.transition(
+      actor,
+      uuid,
+      version,
+      async (order, db) => {
+        PurchaseOrdersService.assertOpen(order);
+        // Any receipt history, including legacy baselines, means stock was
+        // received; cancellation never reverses stock.
+        const [line, receipt] = await Promise.all([
+          db.purchaseOrderLineItem.findFirst({
+            where: {
+              organizationId,
+              orderId: order.id,
+              received: { gt: new Prisma.Decimal(0) },
+            },
+            select: { id: true },
+          }),
+          db.purchaseReceipt.findFirst({
+            where: {
+              organizationId,
+              orderId: order.id,
+              quantity: { gt: new Prisma.Decimal(0) },
+            },
+            select: { id: true },
+          }),
+        ]);
+        if (line || receipt)
+          throw new createError.UnprocessableEntity(
+            "Orders with received stock cannot be cancelled",
+          );
+        return { status: 40 };
+      },
+    );
+  }
+
+  /**
+   * Validates the completed totals, closes the order and posts the purchase
+   * payable. The caller holds the order lock in the write transaction; direct
+   * receive reuses this after creating the order and its full receipt.
+   */
+  static async close(
+    db: Prisma.TransactionClient,
+    actor: TenantActor,
+    order: PurchaseOrdersRecord,
+    input: {
+      version: number;
+      acceptIncomplete?: boolean;
+      day?: Date;
+    },
+  ): Promise<void> {
+    const organizationId = actor.organizationId;
+    if (order.status !== 20)
+      throw new createError.UnprocessableEntity(
+        "Only placed orders can be completed",
+      );
+    // Completion closes the reservation and posts a payable, not cash.
+    const totals = await PurchaseOrdersService.totals(
+      db,
+      organizationId,
+      order.id,
+      "completed",
+    );
+    if (totals.lineCount === 0)
+      throw new createError.UnprocessableEntity(
+        "A purchase order with no received items or extra lines cannot be completed; cancel it instead",
+      );
+    if (totals.hasIncompleteDelivery && input.acceptIncomplete !== true)
+      throw new createError.UnprocessableEntity(
+        "Some lines are not fully received",
+      );
+    if (totals.missingPriceCount > 0)
+      throw new createError.UnprocessableEntity(
+        "Every received purchase line and extra line must have a price before completion",
+      );
+    if (totals.total === null)
+      throw new createError.InternalServerError(
+        "Purchase order total was not resolved",
+      );
+    const total = totals.total;
+    if (total.gte(maximumAmount))
+      throw new createError.UnprocessableEntity(
+        "Purchase order total exceeds the supported amount",
+      );
+    const supplierUuid = order.supplier?.uuid ?? null;
+    if (supplierUuid === null)
+      throw new createError.UnprocessableEntity(
+        "Assign a supplier before completing this purchase order",
+      );
+    const supplier = await db.supplier.findFirst({
+      where: { organizationId, uuid: supplierUuid },
+      select: { id: true },
+    });
+    if (!supplier)
+      throw new createError.UnprocessableEntity(
+        "The purchase order supplier is not available in this organization",
+      );
+    const completeDate = input.day ?? OrderService.today();
+    await PurchaseOrdersService.claim(
+      db,
+      organizationId,
+      order.id,
+      input.version,
+      {
+        status: 30,
+        completeDate,
+        receivedById: actor.userId,
+        totalPrice: total.toFixed(6),
+      },
+    );
+    await FinanceService.finalizePurchase(db, actor, {
+      purchaseOrderId: order.id,
+      purchaseOrderReference: order.reference,
+      supplierId: supplier.id,
+      amount: total,
+      occurredAt: completeDate,
+      branchId: order.branchId,
     });
   }
 
@@ -623,71 +776,9 @@ export abstract class PurchaseOrdersService {
         organizationId,
         uuid,
       );
-      if (order.status !== 20)
-        throw new createError.UnprocessableEntity(
-          "Only placed orders can be completed",
-        );
-      // Completion closes the reservation and posts a payable, not cash.
-      const totals = await PurchaseOrdersService.totals(
-        db,
-        organizationId,
-        order.id,
-        "completed",
-      );
-      if (totals.lineCount === 0)
-        throw new createError.UnprocessableEntity(
-          "A purchase order with no received items or extra lines cannot be completed; cancel it instead",
-        );
-      if (totals.hasIncompleteDelivery && body.acceptIncomplete !== true)
-        throw new createError.UnprocessableEntity(
-          "Some lines are not fully received",
-        );
-      if (totals.missingPriceCount > 0)
-        throw new createError.UnprocessableEntity(
-          "Every received purchase line and extra line must have a price before completion",
-        );
-      if (totals.total === null)
-        throw new createError.InternalServerError(
-          "Purchase order total was not resolved",
-        );
-      const total = totals.total;
-      if (total.gte(maximumAmount))
-        throw new createError.UnprocessableEntity(
-          "Purchase order total exceeds the supported amount",
-        );
-      const supplierUuid = order.supplier?.uuid ?? null;
-      if (supplierUuid === null)
-        throw new createError.UnprocessableEntity(
-          "Assign a supplier before completing this purchase order",
-        );
-      const supplier = await db.supplier.findFirst({
-        where: { organizationId, uuid: supplierUuid },
-        select: { id: true },
-      });
-      if (!supplier)
-        throw new createError.UnprocessableEntity(
-          "The purchase order supplier is not available in this organization",
-        );
-      const completeDate = OrderService.today();
-      await PurchaseOrdersService.claim(
-        db,
-        organizationId,
-        order.id,
-        body.version,
-        {
-          status: 30,
-          completeDate,
-          receivedById: actor.userId,
-          totalPrice: total.toFixed(6),
-        },
-      );
-      await FinanceService.finalizePurchase(db, actor, {
-        purchaseOrderId: order.id,
-        purchaseOrderReference: order.reference,
-        supplierId: supplier.id,
-        amount: total,
-        occurredAt: completeDate,
-        branchId: order.branchId,
+      await PurchaseOrdersService.close(db, actor, order, {
+        version: body.version,
+        acceptIncomplete: body.acceptIncomplete,
       });
       return PurchaseOrdersFormatter.toOrder(
         await PurchaseOrdersService.load(db, organizationId, order.id),
@@ -701,7 +792,10 @@ export abstract class PurchaseOrdersService {
     version: number,
     data: (
       order: PurchaseOrdersRecord,
-    ) => Prisma.PurchaseOrderUncheckedUpdateManyInput,
+      db: Prisma.TransactionClient,
+    ) =>
+      | Prisma.PurchaseOrderUncheckedUpdateManyInput
+      | Promise<Prisma.PurchaseOrderUncheckedUpdateManyInput>,
   ) {
     const organizationId = actor.organizationId;
     return PurchaseOrdersService.write(organizationId, [], async (db) => {
@@ -710,7 +804,7 @@ export abstract class PurchaseOrdersService {
         organizationId,
         uuid,
       );
-      const patch = data(order);
+      const patch = await data(order, db);
       if (
         typeof patch.status !== "number" ||
         !purchaseOrderStatuses.has(patch.status)

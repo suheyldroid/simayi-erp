@@ -15,6 +15,7 @@ import {
   type CapturedBranchScope,
 } from '@/lib/branch-scope'
 import { t } from '@/lib/i18n'
+import { invalidateBranchStockCaches } from '@/lib/item-stock-cache'
 import { useOrganizationSlug } from '@/lib/organization-boundary'
 import { organizationLocation } from '@/lib/organization-navigation'
 import { organizationCacheScope } from '@/lib/tenant'
@@ -39,9 +40,11 @@ import { invalidatePurchaseMutationCaches } from '../cache'
 import {
   purchaseOrderStatusLabel,
   purchaseOrderStatusTone,
+  type DirectReceiveInput,
   type OrderInput,
   type PurchaseOrder,
 } from '../model'
+import { DirectReceiveSheet } from './direct-receive-sheet'
 import { PurchaseOrderForm, type PurchaseOrderSupplier } from './order-create'
 
 function purchaseOrderColumns(
@@ -180,6 +183,7 @@ function OrdersDirectoryContent({
     defaultOrigin
   )
   const [creating, setCreating] = useState(false)
+  const [directReceiving, setDirectReceiving] = useState(false)
   // A branch-origin filter is only meaningful while that branch is selected.
   const effectiveOrigin = origin === 'branch' && branch ? 'branch' : origin
   const originBranchUuid =
@@ -241,24 +245,75 @@ function OrdersDirectoryContent({
         toast.error(errorMessage(caught))
     },
   })
+  const directReceive = useMutation({
+    mutationFn: (input: {
+      branchUuid: string
+      body: DirectReceiveInput
+      captured: CapturedBranchScope
+    }) => purchasingApi.directReceive(input.branchUuid, input.body),
+    onSuccess: async (created, input) => {
+      // Direct receipt writes stock into the captured branch as well as the
+      // order list, finance reservation and supplier ledger.
+      await Promise.all([
+        invalidatePurchaseMutationCaches(client, input.captured),
+        invalidateBranchStockCaches(client, input.captured),
+      ])
+      if (!isBranchScopeCurrent(input.captured)) return
+      setDirectReceiving(false)
+      toast.success(
+        created.status === 30
+          ? t('operations:purchasing.direct.receivedClosed')
+          : t('operations:purchasing.direct.receivedUnpriced')
+      )
+      await navigate(
+        organizationLocation(
+          organizationSlug,
+          created.branchUuid ?? input.branchUuid,
+          '/purchasing/$orderId',
+          { orderId: created.uuid }
+        )
+      )
+    },
+    onError: (caught, input) => {
+      if (isBranchScopeCurrent(input.captured))
+        toast.error(errorMessage(caught))
+    },
+  })
   const data = orders.data
-  const createButton = (
-    <Button
-      type='button'
-      onClick={() => {
-        creation.reset()
-        setCreating(true)
-      }}
-    >
-      {t('operations:purchasing.list.create')}
-    </Button>
+  const directAvailable = branch !== null && branch.active
+  const directoryActions = (
+    <>
+      {directAvailable && (
+        <Button
+          type='button'
+          onClick={() => {
+            directReceive.reset()
+            setDirectReceiving(true)
+          }}
+        >
+          {t('operations.purchasing.direct.open')}
+        </Button>
+      )}
+      <Button
+        type='button'
+        variant={directAvailable ? 'outline' : 'default'}
+        onClick={() => {
+          creation.reset()
+          setCreating(true)
+        }}
+      >
+        {t('operations.purchasing.list.create')}
+      </Button>
+    </>
   )
   return (
     <div className={title ? 'space-y-6' : 'space-y-4'}>
       {title ? (
-        <PageHeader title={title} actions={createButton} />
+        <PageHeader title={title} actions={directoryActions} />
       ) : (
-        <div className='flex justify-end'>{createButton}</div>
+        <div className='flex flex-wrap justify-end gap-2'>
+          {directoryActions}
+        </div>
       )}
       {orders.isPending && (
         <p role='status' className='text-sm text-muted-foreground'>
@@ -360,6 +415,22 @@ function OrdersDirectoryContent({
             creation.mutate({
               body,
               captured: captureBranchScope(branch?.uuid ?? null),
+            })
+          }
+        />
+      )}
+      {directReceiving && branch && branch.active && (
+        <DirectReceiveSheet
+          branch={branch}
+          fixedSupplier={supplier}
+          pending={directReceive.isPending}
+          error={directReceive.error}
+          onClose={() => setDirectReceiving(false)}
+          onSubmit={(body) =>
+            directReceive.mutate({
+              branchUuid: branch.uuid,
+              body,
+              captured: captureBranchScope(branch.uuid),
             })
           }
         />

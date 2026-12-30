@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { authPlugin } from "../../auth/plugin";
 import { OrderModel } from "../model";
+import { directReceiveController } from "./direct-receive/controller";
 import { extraLinesController } from "./extra-lines/controller";
 import { linesController } from "./lines/controller";
 import { PurchaseOrdersModel } from "./model";
@@ -13,6 +14,7 @@ export const purchaseOrdersController = new Elysia({ name: "purchase-orders" })
     tenant: true,
     detail: { tags: ["Purchase orders"], security: [{ cookieAuth: [] }] },
   })
+  .use(directReceiveController)
   .use(linesController)
   .use(extraLinesController)
   .use(receiveController)

@@ -48,6 +48,7 @@ model User {
   transactions           Transaction[]         @relation("TransactionCreatedBy")
   purchaseReservations   PurchaseReservation[] @relation("PurchaseReservationCreatedBy")
   invoices               Invoice[]             @relation("InvoiceCreatedBy")
+  personnelTransfers     PersonnelTransfer[]   @relation("PersonnelTransferCreatedBy")
 
   @@unique([email])
   @@map("user")
@@ -150,6 +151,7 @@ model Organization {
   branchRecipes        BranchRecipe[]
   purchaseReceipts     PurchaseReceipt[]
   personnel            Personnel[]
+  personnelTransfers   PersonnelTransfer[]
   invoices             Invoice[]
   assets               Asset[]
 
@@ -161,32 +163,34 @@ model Organization {
 /// company boundary. Branches are deactivated instead of deleted so stock,
 /// sales, receipts and POS history keep their destination identity.
 model Branch {
-  id                   Int                   @id @default(autoincrement())
-  uuid                 String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId       String                @map("organization_id")
-  name                 String                @db.VarChar(100)
-  description          String                @default("") @db.VarChar(250)
-  active               Boolean               @default(true)
-  version              Int                   @default(0)
-  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  organization         Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  stocks               BranchStock[]
-  itemTracking         ItemTracking[]
-  recipes              Recipe[]
-  branchRecipes        BranchRecipe[]
-  purchaseOrders       PurchaseOrder[]
-  purchaseReceipts     PurchaseReceipt[]
-  builds               Build[]
-  salesBatches         SalesBatch[]
-  salesProductMappings SalesProductMapping[]
-  posDevices           PosDevice[]
-  ledgers              Ledger[]              @relation("LedgerOwnerBranch")
-  transactions         Transaction[]
-  personnel            Personnel[]
-  assetStocks          AssetStock[]
-  assetAssignments     AssetAssignment[]
-  assetMovements       AssetMovement[]
+  id                     Int                   @id @default(autoincrement())
+  uuid                   String                @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId         String                @map("organization_id")
+  name                   String                @db.VarChar(100)
+  description            String                @default("") @db.VarChar(250)
+  active                 Boolean               @default(true)
+  version                Int                   @default(0)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization           Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  stocks                 BranchStock[]
+  itemTracking           ItemTracking[]
+  recipes                Recipe[]
+  branchRecipes          BranchRecipe[]
+  purchaseOrders         PurchaseOrder[]
+  purchaseReceipts       PurchaseReceipt[]
+  builds                 Build[]
+  salesBatches           SalesBatch[]
+  salesProductMappings   SalesProductMapping[]
+  posDevices             PosDevice[]
+  ledgers                Ledger[]              @relation("LedgerOwnerBranch")
+  transactions           Transaction[]
+  personnel              Personnel[]
+  personnelTransfersFrom PersonnelTransfer[]   @relation("PersonnelTransferFromBranch")
+  personnelTransfersTo   PersonnelTransfer[]   @relation("PersonnelTransferToBranch")
+  assetStocks            AssetStock[]
+  assetAssignments       AssetAssignment[]
+  assetMovements         AssetMovement[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, name])
@@ -1220,38 +1224,64 @@ model PurchaseReservation {
   @@map("purchase_reservation")
 }
 
-/// One personnel assignment of an individual contact to a company branch.
-/// Personnel are not native accounts and carry no HR/payroll fields: the row
-/// only links the branch to the person's global Contact and to that contact's
-/// current Ledger. The same person may be
-/// assigned to several branches or companies and keeps one shared current
-/// account, so the balance is always the company's own posted total. The
-/// composite branch reference keeps company and branch together; a contact,
-/// ledger or branch with assignments is never deleted.
+/// One personnel record per company and individual contact. Personnel are not
+/// native accounts and carry no HR/payroll fields: the row links the person's
+/// current branch to their global Contact and shared current Ledger. Transfers
+/// move the same row, UUID and ledger between branches and append immutable
+/// `PersonnelTransfer` history; asset custody remains attached to the person
+/// independently of their current branch. A contact, ledger or branch with
+/// personnel history is never deleted.
 model Personnel {
-  id               Int               @id @default(autoincrement())
-  uuid             String            @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId   String            @map("organization_id")
-  branchId         Int               @map("branch_id")
-  contactId        Int               @map("contact_id")
-  ledgerId         Int               @map("ledger_id")
-  active           Boolean           @default(true)
-  version          Int               @default(0)
-  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
-  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  branch           Branch            @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
-  contact          Contact           @relation(fields: [contactId], references: [id], onDelete: Restrict, onUpdate: NoAction)
-  ledger           Ledger            @relation(fields: [ledgerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  id               Int                 @id @default(autoincrement())
+  uuid             String              @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String              @map("organization_id")
+  branchId         Int                 @map("branch_id")
+  contactId        Int                 @map("contact_id")
+  ledgerId         Int                 @map("ledger_id")
+  active           Boolean             @default(true)
+  version          Int                 @default(0)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  organization     Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  branch           Branch              @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  contact          Contact             @relation(fields: [contactId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  ledger           Ledger              @relation(fields: [ledgerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   assetAssignments AssetAssignment[]
+  transfers        PersonnelTransfer[]
 
-  @@unique([organizationId, branchId, id])
-  @@unique([organizationId, branchId, contactId])
+  @@unique([organizationId, id])
+  @@unique([organizationId, contactId])
   @@index([organizationId, branchId, active, id])
-  @@index([organizationId, contactId])
   @@index([contactId])
   @@index([ledgerId])
   @@map("personnel")
+}
+
+/// One immutable personnel branch transfer event. The same personnel row keeps
+/// its UUID and shared ledger; only `branchId` moves and this row records the
+/// previous and next branches, effective UTC date, note and acting user.
+model PersonnelTransfer {
+  id             Int          @id @default(autoincrement())
+  uuid           String       @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @map("organization_id")
+  personnelId    Int          @map("personnel_id")
+  fromBranchId   Int          @map("from_branch_id")
+  toBranchId     Int          @map("to_branch_id")
+  date           DateTime     @db.Date
+  note           String       @default("") @db.VarChar(500)
+  createdById    String?      @map("created_by_id")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  personnel      Personnel    @relation(fields: [organizationId, personnelId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  fromBranch     Branch       @relation("PersonnelTransferFromBranch", fields: [organizationId, fromBranchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  toBranch       Branch       @relation("PersonnelTransferToBranch", fields: [organizationId, toBranchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
+  createdBy      User?        @relation("PersonnelTransferCreatedBy", fields: [createdById], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([organizationId, personnelId, date, id])
+  @@index([fromBranchId])
+  @@index([toBranchId])
+  @@index([createdById])
+  @@map("personnel_transfer")
 }
 
 /// One recorded invoice document: a purchase, sale, purchase return or sale
@@ -1395,7 +1425,7 @@ model AssetAssignment {
   remaining      Int
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   stock          AssetStock      @relation(fields: [organizationId, branchId, stockId], references: [organizationId, branchId, id], onDelete: Restrict, onUpdate: NoAction)
-  personnel      Personnel       @relation(fields: [organizationId, branchId, personnelId], references: [organizationId, branchId, id], onDelete: Restrict, onUpdate: NoAction)
+  personnel      Personnel       @relation(fields: [organizationId, personnelId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   branch         Branch          @relation(fields: [organizationId, branchId], references: [organizationId, id], onDelete: Restrict, onUpdate: NoAction)
   movements      AssetMovement[]
 

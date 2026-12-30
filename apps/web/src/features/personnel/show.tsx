@@ -39,6 +39,8 @@ import { PersonnelAssetsPanel } from '@/features/assets'
 import { invalidateAssetOrganizationCaches } from '@/features/assets/api'
 import { currentBalanceLabel } from '@/features/finance/model'
 import { errorMessage, personnelApi } from './api'
+import { PersonnelTransferHistory } from './components/personnel-transfer-history'
+import { PersonnelTransferSheet } from './components/personnel-transfer-sheet'
 
 export function PersonnelDetail() {
   const branch = useOptionalBranch()
@@ -70,6 +72,7 @@ function PersonnelDetailBody({
   const scope = branchCacheScope(branchUuid)
   const uuid = personnelId === undefined ? null : parseResourceUuid(personnelId)
   const [confirming, setConfirming] = useState(false)
+  const [transferOpen, setTransferOpen] = useState(false)
   const personnel = useQuery({
     queryKey: ['personnel', scope, branchUuid, 'detail', uuid],
     queryFn: () => {
@@ -170,27 +173,39 @@ function PersonnelDetailBody({
         }
         actions={
           record && !personnel.isError && writable ? (
-            record.active ? (
-              <Button
-                type='button'
-                variant='destructive'
-                disabled={pending}
-                onClick={() => setConfirming(true)}
-              >
-                {t('operations:personnel.detail.deactivate')}
-              </Button>
-            ) : (
-              <Button
-                type='button'
-                variant='outline'
-                disabled={pending}
-                onClick={() => changeActive(true)}
-              >
-                {pending
-                  ? t('operations:personnel.detail.activating')
-                  : t('operations:personnel.detail.activate')}
-              </Button>
-            )
+            <>
+              {record.active && (
+                <Button
+                  type='button'
+                  variant='outline'
+                  disabled={pending}
+                  onClick={() => setTransferOpen(true)}
+                >
+                  {t('operations:personnel.detail.transfer')}
+                </Button>
+              )}
+              {record.active ? (
+                <Button
+                  type='button'
+                  variant='destructive'
+                  disabled={pending}
+                  onClick={() => setConfirming(true)}
+                >
+                  {t('operations:personnel.detail.deactivate')}
+                </Button>
+              ) : (
+                <Button
+                  type='button'
+                  variant='outline'
+                  disabled={pending}
+                  onClick={() => changeActive(true)}
+                >
+                  {pending
+                    ? t('operations:personnel.detail.activating')
+                    : t('operations:personnel.detail.activate')}
+                </Button>
+              )}
+            </>
           ) : null
         }
       />
@@ -323,6 +338,23 @@ function PersonnelDetailBody({
             personnelUuid={record.uuid}
             personnelName={record.contact.displayName}
           />
+
+          <PersonnelTransferHistory
+            key={`${record.uuid}-${branchUuid ?? 'company'}`}
+            personnelUuid={record.uuid}
+            personnelName={record.contact.displayName}
+            branchUuid={branchUuid}
+          />
+
+          {transferOpen && record.active && record.branch.active && (
+            <PersonnelTransferSheet
+              key={`transfer-${record.uuid}-${record.version}`}
+              personnel={record}
+              organizationSlug={organizationSlug}
+              branchUuid={branchUuid}
+              onClose={() => setTransferOpen(false)}
+            />
+          )}
 
           {writable && record.active && (
             <ConfirmDialog

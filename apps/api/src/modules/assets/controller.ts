@@ -6,8 +6,9 @@ import { AssetsService } from "./service";
 /**
  * Company asset catalog, branch inventory, custody assignments and movement
  * history. Catalog reads and writes are shared by every branch of the company;
- * operational writes require an active branch header. Static asset routes are
- * declared before the dynamic `/:uuid` routes.
+ * operational writes require an active branch header, while a company-context
+ * custody close targets the assignment's original active custody branch.
+ * Static asset routes are declared before the dynamic `/:uuid` routes.
  */
 export const assetsController = new Elysia({ name: "assets" })
   .use(authPlugin)
@@ -46,7 +47,7 @@ export const assetsController = new Elysia({ name: "assets" })
       response: AssetsModel.mutation,
       detail: {
         summary:
-          "Close part or all of an assignment as a usable return, lost or damaged",
+          "Close part or all of an assignment as a usable return, lost or damaged; company context targets the original custody branch",
       },
     },
   )

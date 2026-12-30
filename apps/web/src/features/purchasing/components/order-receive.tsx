@@ -86,6 +86,18 @@ type ReceiveRow = {
   branchUuid: string | null
 }
 
+/** Excess quantity above the open plan for one selected draft row. */
+function rowExcess(row: ReceiveRow): string | null {
+  const outstandingTicks =
+    signedQuantityTicks(subtractDecimalStrings(row.quantity, row.received)) ?? 0
+  const amountTicks = quantityTicks(row.amount)
+  const excessTicks =
+    row.selected && amountTicks !== null && amountTicks > 0
+      ? amountTicks - outstandingTicks
+      : 0
+  return excessTicks > 0 ? canonicalQuantity(excessTicks) : null
+}
+
 /**
  * Frozen copy of one dialog opening. The order uuid, version, amounts and
  * replay key are captured here so a background refresh cannot rebase old
@@ -152,13 +164,7 @@ function ReceiveLineField({
   const excessHintId = `receive-line-${row.uuid}-excess`
   const outstanding = subtractDecimalStrings(row.quantity, row.received)
   const remaining = isPositiveDecimal(outstanding) ? outstanding : '0'
-  const outstandingTicks = signedQuantityTicks(outstanding) ?? 0
-  const amountTicks = quantityTicks(row.amount)
-  const excessTicks =
-    row.selected && amountTicks !== null && amountTicks > 0
-      ? amountTicks - outstandingTicks
-      : 0
-  const excess = excessTicks > 0 ? canonicalQuantity(excessTicks) : null
+  const excess = rowExcess(row)
   const unit = row.unitCode ?? t('operations:common.unknownUnit')
   const inputId = `receive-line-${row.uuid}`
   const branchValue = branches.some((branch) => branch.uuid === row.branchUuid)
@@ -263,9 +269,11 @@ export function OrderReceive({
   const selectedBranch = useOptionalBranch()
   const bulkBranchId = useId()
   const immutableHintId = useId()
+  const excessConfirmId = useId()
   const scope = organizationCacheScope()
   const [draft, setDraft] = useState<ReceiveDraft | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
+  const [excessConfirmed, setExcessConfirmed] = useState(false)
   const branches = useQuery({
     queryKey: ['purchasing', scope, 'destination-branches'],
     queryFn: () => purchasingApi.receiptBranches(),
@@ -310,6 +318,10 @@ export function OrderReceive({
   })
   const receivable = receiveDraft(order, lines, activeBranchIds)
   const updateRow = (uuid: string, patch: Partial<ReceiveRow>) => {
+    // Amount or selection changes can alter excess quantities, so the
+    // explicit excess confirmation must be reaffirmed.
+    if (patch.amount !== undefined || patch.selected !== undefined)
+      setExcessConfirmed(false)
     setDraft((current) =>
       current === null
         ? null
@@ -321,6 +333,19 @@ export function OrderReceive({
           }
     )
   }
+  const excessRows = (draft?.rows ?? []).flatMap((row) => {
+    const excess = rowExcess(row)
+    if (excess === null) return []
+    return [
+      {
+        uuid: row.uuid,
+        name: row.name,
+        excess,
+        unit: row.unitCode ?? t('operations:common.unknownUnit'),
+      },
+    ]
+  })
+  const hasExcess = excessRows.length > 0
   const selectedCount = (draft?.rows ?? []).filter(
     (row) => row.selected && (quantityTicks(row.amount) ?? 0) > 0
   ).length
@@ -333,11 +358,11 @@ export function OrderReceive({
         {receivable.rows.length > 0 && (
           <Button
             type='button'
-            variant='outline'
             disabled={branches.isPending || activeBranches.length === 0}
             onClick={() => {
               setValidationError(null)
               save.reset()
+              setExcessConfirmed(false)
               setDraft(receivable)
             }}
           >
@@ -369,7 +394,10 @@ export function OrderReceive({
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open && !save.isPending) setDraft(null)
+            if (!open && !save.isPending) {
+              setDraft(null)
+              setExcessConfirmed(false)
+            }
           }}
         >
           <DialogContent
@@ -439,10 +467,20 @@ export function OrderReceive({
                   )
                   return
                 }
+                const excessPresent = draft.rows.some(
+                  (row) => row.selected && rowExcess(row) !== null
+                )
+                if (excessPresent && !excessConfirmed) {
+                  setValidationError(
+                    t('operations:purchasing.receive.excessConfirmRequired')
+                  )
+                  return
+                }
                 try {
                   const signature = JSON.stringify({
                     version: draft.version,
                     items,
+                    acceptExcess: excessPresent,
                   })
                   const requestKey =
                     draft.signature === signature && draft.requestKey !== null
@@ -451,6 +489,7 @@ export function OrderReceive({
                   const body = PurchasingModel.receiveInput.parse({
                     version: draft.version,
                     requestKey,
+                    ...(excessPresent ? { acceptExcess: true } : {}),
                     items,
                   })
                   setDraft((current) =>
@@ -525,6 +564,42 @@ export function OrderReceive({
                     />
                   ))}
                 </fieldset>
+                {hasExcess && (
+                  <div className='space-y-2 border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive'>
+                    <p role='alert' className='font-medium'>
+                      {t('operations:purchasing.receive.excessConfirmTitle')}
+                    </p>
+                    <p>
+                      {t('operations:purchasing.receive.excessConfirmWarning', {
+                        items: excessRows
+                          .map((row) =>
+                            t('operations:purchasing.receive.excessItem', {
+                              item: row.name,
+                              amount: row.excess,
+                              unit: row.unit,
+                            })
+                          )
+                          .join(' · '),
+                      })}
+                    </p>
+                    <div className='flex items-start gap-2'>
+                      <Checkbox
+                        id={excessConfirmId}
+                        checked={excessConfirmed}
+                        disabled={save.isPending}
+                        onCheckedChange={(value) =>
+                          setExcessConfirmed(value === true)
+                        }
+                      />
+                      <Label
+                        htmlFor={excessConfirmId}
+                        className='text-sm leading-snug font-normal'
+                      >
+                        {t('operations:purchasing.receive.excessConfirmLabel')}
+                      </Label>
+                    </div>
+                  </div>
+                )}
                 {(validationError != null || save.error != null) && (
                   <p role='alert' className='text-destructive'>
                     {validationError ?? errorMessage(save.error)}
@@ -542,7 +617,10 @@ export function OrderReceive({
                   <Button
                     type='button'
                     variant='outline'
-                    onClick={() => setDraft(null)}
+                    onClick={() => {
+                      setDraft(null)
+                      setExcessConfirmed(false)
+                    }}
                     disabled={save.isPending}
                   >
                     {t('operations:common.cancel')}

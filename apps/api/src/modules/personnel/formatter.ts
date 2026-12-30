@@ -1,4 +1,4 @@
-import type { PersonnelModel, PersonnelRecord } from "./model";
+import type { PersonnelModel, PersonnelRecord, TransferRecord } from "./model";
 
 export abstract class PersonnelFormatter {
   static toPersonnel(
@@ -14,6 +14,18 @@ export abstract class PersonnelFormatter {
       contact: record.contact,
       branch: record.branch,
       ledger: { ...record.ledger, balance },
+    };
+  }
+
+  static toTransfer(record: TransferRecord): PersonnelModel["transfer"] {
+    return {
+      uuid: record.uuid,
+      fromBranch: record.fromBranch,
+      toBranch: record.toBranch,
+      date: record.date.toISOString().slice(0, 10),
+      note: record.note,
+      createdById: record.createdById,
+      createdByName: record.createdBy?.name ?? null,
     };
   }
 }

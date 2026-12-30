@@ -1,9 +1,10 @@
 import { errorMessage } from '@/lib/api-error'
-import { api } from '@/lib/auth'
+import { api, branchApi } from '@/lib/auth'
 import type { BranchRecord } from '@/lib/branch-boundary'
 import { branchesApi } from '@/features/branches/api'
 import {
   PurchasingModel,
+  type DirectReceiveInput,
   type ExtraInput,
   type LineInput,
   type OrderInput,
@@ -57,6 +58,17 @@ export const purchasingApi = {
   async createOrder(body: OrderInput) {
     return PurchasingModel.order.parse(
       (await api.post<unknown>('/order/purchase-orders/', body)).data
+    )
+  },
+  async directReceive(branchUuid: string, body: DirectReceiveInput) {
+    return PurchasingModel.order.parse(
+      (
+        await branchApi.post<unknown>(
+          '/order/purchase-orders/direct-receive/',
+          body,
+          { branchUuid }
+        )
+      ).data
     )
   },
   async act(

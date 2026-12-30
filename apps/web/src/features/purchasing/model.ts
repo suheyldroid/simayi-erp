@@ -123,6 +123,14 @@ const requestKey = z
   .min(8)
   .max(100)
   .regex(/^[A-Za-z0-9._:-]+$/)
+export const MAX_DIRECT_RECEIVE_ITEMS = 100
+
+const directReceiveItem = z.object({
+  itemUuid: resourceUuid,
+  quantity: amount,
+  purchasePrice: money.optional(),
+})
+
 const receipt = z.object({
   uuid: resourceUuid,
   orderUuid: resourceUuid,
@@ -176,9 +184,16 @@ export const PurchasingModel = {
     quantity: amount,
     price: money.optional(),
   }),
+  directReceiveInput: z.object({
+    supplierUuid: resourceUuid,
+    requestKey,
+    acceptUnpriced: z.boolean().optional(),
+    items: z.array(directReceiveItem).min(1).max(MAX_DIRECT_RECEIVE_ITEMS),
+  }),
   receiveInput: z.object({
     version: z.number().int().nonnegative(),
     requestKey,
+    acceptExcess: z.boolean().optional(),
     items: z
       .array(
         z.object({
@@ -230,6 +245,9 @@ export function purchaseOrderStatusTone(status: number): StatusTone {
 export type PurchaseOrder = z.infer<typeof order>
 export type PurchaseLine = z.infer<typeof line>
 export type PurchaseExtra = z.infer<typeof extra>
+export type DirectReceiveInput = z.infer<
+  typeof PurchasingModel.directReceiveInput
+>
 export type OrderInput = z.infer<typeof PurchasingModel.orderInput>
 export type LineInput = z.infer<typeof PurchasingModel.lineInput>
 export type ExtraInput = z.infer<typeof PurchasingModel.extraInput>

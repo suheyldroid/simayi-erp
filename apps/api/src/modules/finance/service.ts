@@ -356,7 +356,7 @@ export abstract class FinanceService {
   static async summary(actor: TenantActor): Promise<FinanceModel["summary"]> {
     const organizationId = actor.organizationId;
     const cash = [...cashLedgerKinds];
-    const [inflow, outflow, held, movementCount, pendingPricingCount] =
+    const [inflow, outflow, held, movementCount, pendingPricingCount, [due]] =
       await prisma.$transaction(
         [
           prisma.transaction.aggregate({
@@ -389,6 +389,50 @@ export abstract class FinanceService {
               pricingIncomplete: true,
             },
           }),
+          prisma.$queryRaw<
+            [
+              {
+                supplierPayable: Prisma.Decimal;
+                salesReceivable: Prisma.Decimal;
+              },
+            ]
+          >`
+            WITH supplier_accounts AS (
+              SELECT DISTINCT current_ledger_id AS id
+              FROM supplier
+              WHERE organization_id = ${organizationId}
+                AND current_ledger_id IS NOT NULL
+            ), supplier_entries AS (
+              SELECT account.id, entry.amount
+              FROM supplier_accounts account
+              JOIN finance_transaction entry ON entry.credit_ledger_id = account.id
+              WHERE entry.organization_id = ${organizationId}
+                AND entry.status = ${transactionStatus.posted}
+              UNION ALL
+              SELECT account.id, -entry.amount
+              FROM supplier_accounts account
+              JOIN finance_transaction entry ON entry.debit_ledger_id = account.id
+              WHERE entry.organization_id = ${organizationId}
+                AND entry.status = ${transactionStatus.posted}
+            ), supplier_balances AS (
+              SELECT SUM(amount) AS payable FROM supplier_entries GROUP BY id
+            ), collections AS (
+              SELECT build_id, SUM(amount) AS collected
+              FROM finance_transaction
+              WHERE organization_id = ${organizationId}
+                AND status = ${transactionStatus.posted}
+                AND kind = ${transactionKind.saleReceipt}
+                AND build_id IS NOT NULL
+              GROUP BY build_id
+            )
+            SELECT
+              (SELECT COALESCE(SUM(payable), 0) FROM supplier_balances
+                WHERE payable > 0) AS "supplierPayable",
+              (SELECT COALESCE(SUM(GREATEST(0, sale.total_price - COALESCE(c.collected, 0))), 0)
+                FROM build sale LEFT JOIN collections c ON c.build_id = sale.id
+                WHERE sale.organization_id = ${organizationId}
+                  AND sale.total_price IS NOT NULL) AS "salesReceivable"
+          `,
         ],
         { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
@@ -400,6 +444,8 @@ export abstract class FinanceService {
       balance: balance.toString(),
       onHold: onHold.toString(),
       availableBalance: balance.minus(onHold).toString(),
+      supplierPayable: due.supplierPayable.toString(),
+      salesReceivable: due.salesReceivable.toString(),
       movementCount,
       pendingPricingCount,
     };

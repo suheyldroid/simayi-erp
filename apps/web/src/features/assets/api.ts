@@ -118,14 +118,24 @@ export const assetApi = {
       ).data
     )
   },
-  async close(assignmentUuid: string, branchUuid: string, body: unknown) {
+  async close(
+    assignmentUuid: string,
+    branchUuid: string | null,
+    body: unknown
+  ) {
+    const parsed = AssetModel.closeInput.parse(body)
     return AssetModel.mutationRef.parse(
       (
-        await branchApi.post<unknown>(
-          `/assets/assignments/${assignmentUuid}/close`,
-          AssetModel.closeInput.parse(body),
-          { branchUuid }
-        )
+        await (branchUuid === null
+          ? api.post<unknown>(
+              `/assets/assignments/${assignmentUuid}/close`,
+              parsed
+            )
+          : branchApi.post<unknown>(
+              `/assets/assignments/${assignmentUuid}/close`,
+              parsed,
+              { branchUuid }
+            ))
       ).data
     )
   },

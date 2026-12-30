@@ -28,9 +28,11 @@ import { AssetValues } from './asset-values'
 import { CloseAssignmentSheet } from './close-assignment-sheet'
 
 /**
- * Personnel detail embed: assignments for one person, scoped to the current
- * branch or the whole company. Inactive personnel can still close outstanding
- * assignments with a usable return; outstanding rows show awaiting return.
+ * Personnel detail embed: every custody assignment of one person across the
+ * whole company, regardless of the visited branch path. Rows keep their
+ * original custody branch; open rows can be returned manually through the
+ * company close transport so custody left in another branch is still
+ * actionable. Inactive personnel can also close outstanding assignments.
  */
 export function PersonnelAssetsPanel({
   personnelUuid,
@@ -41,15 +43,14 @@ export function PersonnelAssetsPanel({
 }) {
   const branch = useOptionalBranch()
   const organizationSlug = useOrganizationSlug()
-  const branchUuid = branch?.branchUuid ?? null
-  const scope = branchCacheScope(branchUuid)
+  const companyScope = branchCacheScope(null)
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(20)
   const [closing, setClosing] = useState<AssetAssignment | null>(null)
   const assignments = useQuery({
     queryKey: assetKeys.assignments(
-      scope,
-      branchUuid,
+      companyScope,
+      null,
       undefined,
       personnelUuid,
       page,
@@ -57,7 +58,7 @@ export function PersonnelAssetsPanel({
     ),
     queryFn: () =>
       assetApi.assignments({
-        branchUuid,
+        branchUuid: null,
         personnelUuid,
         page,
         pageSize,
@@ -113,7 +114,7 @@ export function PersonnelAssetsPanel({
                     {t('operations:assets.assignments.columns.stock')}
                   </TableHead>
                   <TableHead>
-                    {t('operations:assets.assignments.columns.branch')}
+                    {t('operations:assets.personnel.sourceBranch')}
                   </TableHead>
                   <TableHead>
                     {t('operations:assets.assignments.columns.quantity')}
@@ -146,7 +147,7 @@ export function PersonnelAssetsPanel({
                         <Link
                           {...organizationLocation(
                             organizationSlug,
-                            branchUuid,
+                            row.branch.uuid,
                             '/assets/$assetId',
                             { assetId: row.asset.uuid }
                           )}
@@ -187,27 +188,14 @@ export function PersonnelAssetsPanel({
                         {formatAssetDateTime(row.createdAt)}
                       </TableCell>
                       <TableCell>
-                        {branch === null ? (
-                          <Link
-                            {...organizationLocation(
-                              organizationSlug,
-                              row.branch.uuid,
-                              '/personnel/$personnelId',
-                              { personnelId: personnelUuid }
-                            )}
-                            className='text-sm text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
-                          >
-                            {t('operations:assets.openInBranch')}
-                          </Link>
-                        ) : row.remaining > 0 ? (
+                        {row.remaining > 0 ? (
                           <Button
                             type='button'
                             size='sm'
                             variant='outline'
-                            disabled={!branch.branch.active}
                             onClick={() => setClosing(row)}
                           >
-                            {t('operations:assets.assignments.close')}
+                            {t('operations.assets.assignments.close')}
                           </Button>
                         ) : (
                           <span className='text-muted-foreground'>—</span>
@@ -229,12 +217,13 @@ export function PersonnelAssetsPanel({
           </>
         )}
       </div>
-      {closing !== null && branch !== null && branch.branch.active && (
+      {closing !== null && (
         <CloseAssignmentSheet
           key={closing.uuid}
           assignment={closing}
           fields={closing.asset.fields}
           branch={branch}
+          companyWide
           onClose={() => setClosing(null)}
         />
       )}

@@ -4,6 +4,7 @@ import { BranchPlain } from "../../../prisma/generated/typebox/Branch";
 import { ContactPlain } from "../../../prisma/generated/typebox/Contact";
 import { LedgerPlain } from "../../../prisma/generated/typebox/Ledger";
 import { PersonnelPlain } from "../../../prisma/generated/typebox/Personnel";
+import { PersonnelTransferPlain } from "../../../prisma/generated/typebox/PersonnelTransfer";
 import { pageQuery, resourceParams, resourceUuid } from "@/lib/dto";
 
 const displayName = {
@@ -53,6 +54,20 @@ export type PersonnelRecord = Prisma.PersonnelGetPayload<{
   select: typeof personnelColumns;
 }>;
 
+export const transferColumns = {
+  uuid: true,
+  date: true,
+  note: true,
+  createdById: true,
+  fromBranch: { select: { uuid: true, name: true, active: true } },
+  toBranch: { select: { uuid: true, name: true, active: true } },
+  createdBy: { select: { name: true } },
+} satisfies Prisma.PersonnelTransferSelect;
+
+export type TransferRecord = Prisma.PersonnelTransferGetPayload<{
+  select: typeof transferColumns;
+}>;
+
 const contact = t.Object(
   {
     uuid: resourceUuid,
@@ -79,6 +94,21 @@ const ledger = t.Object(
     active: LedgerPlain.properties.active,
     /** This company's posted debits minus credits on the shared account. */
     balance: t.String(),
+  },
+  { additionalProperties: false },
+);
+
+const transferDate = t.String({ pattern: "^\\d{4}-\\d{2}-\\d{2}$" });
+
+const transfer = t.Object(
+  {
+    uuid: resourceUuid,
+    fromBranch: branch,
+    toBranch: branch,
+    date: transferDate,
+    note: { ...PersonnelTransferPlain.properties.note, maxLength: 500 },
+    createdById: PersonnelTransferPlain.properties.createdById,
+    createdByName: t.Nullable(t.String()),
   },
   { additionalProperties: false },
 );
@@ -140,8 +170,28 @@ export const PersonnelModel = {
     },
     { additionalProperties: false },
   ),
+  transferBody: t.Object(
+    {
+      version,
+      toBranchUuid: resourceUuid,
+      date: t.Optional(transferDate),
+      note: t.Optional(t.String({ maxLength: 500 })),
+    },
+    { additionalProperties: false },
+  ),
+  transfersQuery: t.Object({
+    limit: pageQuery.properties.limit,
+    offset: pageQuery.properties.offset,
+  }),
+  transfer,
   list: t.Object({
     items: t.Array(personnel),
+    total: t.Integer(),
+    limit: t.Integer(),
+    offset: t.Integer(),
+  }),
+  transferList: t.Object({
+    items: t.Array(transfer),
     total: t.Integer(),
     limit: t.Integer(),
     offset: t.Integer(),

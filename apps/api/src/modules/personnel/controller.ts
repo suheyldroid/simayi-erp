@@ -4,10 +4,10 @@ import { PersonnelModel } from "./model";
 import { PersonnelService } from "./service";
 
 /**
- * Company personnel assignments. Every route is a tenant route: the company
- * comes from the verified session and an optional `X-Branch-Id` narrows reads
- * to one branch; writes require an explicit active branch. There is no
- * platform-administrator requirement and no delete route.
+ * Company personnel records. Every route is a tenant route: the company comes
+ * from the verified session and an optional `X-Branch-Id` narrows reads and
+ * branch-context writes to one branch; a transfer may run in company context.
+ * There is no platform-administrator requirement and no delete route.
  */
 export const personnelController = new Elysia({ name: "personnel" })
   .use(authPlugin)
@@ -70,6 +70,34 @@ export const personnelController = new Elysia({ name: "personnel" })
       detail: {
         summary:
           "Activate or deactivate an assignment; version must match and the contact and account stay untouched",
+      },
+    },
+  )
+  .post(
+    "/personnel/:uuid/transfer/",
+    ({ actor, params, body }) =>
+      PersonnelService.transfer(actor, params.uuid, body),
+    {
+      params: PersonnelModel.params,
+      body: PersonnelModel.transferBody,
+      response: PersonnelModel.personnel,
+      detail: {
+        summary:
+          "Move one personnel record to another active branch and append immutable transfer history",
+      },
+    },
+  )
+  .get(
+    "/personnel/:uuid/transfers/",
+    ({ actor, params, query }) =>
+      PersonnelService.transfers(actor, params.uuid, query),
+    {
+      params: PersonnelModel.params,
+      query: PersonnelModel.transfersQuery,
+      response: PersonnelModel.transferList,
+      detail: {
+        summary:
+          "List immutable personnel branch transfer history newest first",
       },
     },
   );

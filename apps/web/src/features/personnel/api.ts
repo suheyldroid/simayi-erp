@@ -4,6 +4,7 @@ import {
   PersonnelModel,
   type PersonnelCreate,
   type PersonnelPatch,
+  type PersonnelTransferInput,
 } from './model'
 
 export { errorMessage }
@@ -92,6 +93,45 @@ export const personnelApi = {
           PersonnelModel.patch.parse(body),
           { branchUuid }
         )
+      ).data
+    )
+  },
+  /**
+   * Branch move. Branch-context routes send their verified branch header and
+   * the company context reads the organization directly; the backend keeps the
+   * personnel UUID, ledger and transfer history.
+   */
+  async transfer(
+    branchUuid: string | null,
+    uuid: string,
+    body: PersonnelTransferInput
+  ) {
+    const parsed = PersonnelModel.transferInput.parse(body)
+    return PersonnelModel.personnel.parse(
+      (
+        await (branchUuid === null
+          ? api.post<unknown>(`/personnel/${uuid}/transfer/`, parsed)
+          : branchApi.post<unknown>(`/personnel/${uuid}/transfer/`, parsed, {
+              branchUuid,
+            }))
+      ).data
+    )
+  },
+  async transfers(
+    branchUuid: string | null,
+    uuid: string,
+    input: { page: number; pageSize?: number }
+  ) {
+    const limit = input.pageSize ?? PAGE_SIZE
+    const params = { limit, offset: input.page * limit }
+    return PersonnelModel.transferList.parse(
+      (
+        await (branchUuid === null
+          ? api.get<unknown>(`/personnel/${uuid}/transfers/`, { params })
+          : branchApi.get<unknown>(`/personnel/${uuid}/transfers/`, {
+              branchUuid,
+              params,
+            }))
       ).data
     )
   },

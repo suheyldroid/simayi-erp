@@ -117,6 +117,8 @@ const summary = z.object({
   balance: z.string(),
   onHold: z.string(),
   availableBalance: z.string(),
+  supplierPayable: z.string(),
+  salesReceivable: z.string(),
   movementCount: z.number().int().nonnegative(),
   pendingPricingCount: z.number().int().nonnegative(),
 })

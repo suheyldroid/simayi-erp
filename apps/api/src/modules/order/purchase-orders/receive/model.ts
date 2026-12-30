@@ -78,6 +78,7 @@ export const ReceiveModel = {
     {
       version: OrderModel.version,
       requestKey: receiptRequestKey,
+      acceptExcess: t.Optional(t.Boolean()),
       items: t.Array(receiveItem, { minItems: 1 }),
     },
     { additionalProperties: false },

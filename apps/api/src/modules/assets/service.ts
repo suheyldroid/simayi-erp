@@ -509,14 +509,34 @@ export abstract class AssetsService {
     const organizationId = actor.organizationId;
     return prisma.$transaction(
       async (db) => {
-        const branch = await BranchesService.requireActor(db, actor, {
-          active: true,
-        });
+        let branchId: number;
+        if (actor.branchId === null) {
+          // Company context closes custody across branches; the assignment's
+          // original custody branch is resolved and locked first.
+          const located = await db.assetAssignment.findFirst({
+            where: { organizationId, uuid },
+            select: { branch: { select: { uuid: true } } },
+          });
+          if (!located)
+            throw new createError.NotFound("Asset assignment was not found");
+          const branch = await BranchesService.requireByUuid(
+            db,
+            organizationId,
+            located.branch.uuid,
+            { active: true, lock: "shared" },
+          );
+          branchId = branch.id;
+        } else {
+          const branch = await BranchesService.requireActor(db, actor, {
+            active: true,
+          });
+          branchId = branch.branchId;
+        }
         await AssetsService.lock(db, organizationId);
         const assignment = await db.assetAssignment.findFirst({
           where: {
             organizationId,
-            branchId: branch.branchId,
+            branchId,
             uuid,
           },
           select: {
@@ -528,7 +548,9 @@ export abstract class AssetsService {
         });
         if (!assignment)
           throw new createError.NotFound(
-            "Asset assignment was not found in the selected branch",
+            actor.branchId === null
+              ? "Asset assignment was not found"
+              : "Asset assignment was not found in the selected branch",
           );
         if (assignment.remaining <= 0)
           throw new createError.UnprocessableEntity(
@@ -542,7 +564,7 @@ export abstract class AssetsService {
           where: {
             id: assignment.id,
             organizationId,
-            branchId: branch.branchId,
+            branchId,
             remaining: { gte: quantity },
           },
           data: { remaining: { decrement: quantity } },
@@ -556,7 +578,7 @@ export abstract class AssetsService {
             where: {
               organizationId_branchId_id: {
                 organizationId,
-                branchId: branch.branchId,
+                branchId,
                 id: assignment.stockId,
               },
             },
@@ -565,7 +587,7 @@ export abstract class AssetsService {
         await db.assetMovement.create({
           data: {
             organizationId,
-            branchId: branch.branchId,
+            branchId,
             stockId: assignment.stockId,
             assignmentId: assignment.id,
             kind: body.kind,

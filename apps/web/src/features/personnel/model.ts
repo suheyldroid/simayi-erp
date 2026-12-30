@@ -54,10 +54,32 @@ const create = z.union([
   z.strictObject({ contact: newContact }),
 ])
 
-/** Assignment lifecycle only; no relocation or contact reassignment. */
+/** Assignment lifecycle only; branch moves use the separate transfer route. */
 const patch = z.strictObject({
   version: z.number().int().nonnegative(),
   active: z.boolean(),
+})
+
+const transferDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+const transfer = z.object({
+  uuid: resourceUuid,
+  fromBranch: branch,
+  toBranch: branch,
+  date: transferDate,
+  note: z.string().max(500),
+  createdById: z.string().nullable(),
+  createdByName: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
+})
+
+const transferInput = z.strictObject({
+  version: z.number().int().nonnegative(),
+  toBranchUuid: resourceUuid,
+  date: transferDate.optional(),
+  note: z.string().trim().max(500).optional(),
 })
 
 export const PersonnelModel = {
@@ -67,6 +89,9 @@ export const PersonnelModel = {
   newContact,
   create,
   patch,
+  transfer,
+  transferList: z.object({ items: z.array(transfer), ...paging }),
+  transferInput,
 }
 
 export type Personnel = z.infer<typeof personnel>
@@ -75,3 +100,6 @@ export type PersonnelLedger = z.infer<typeof ledger>
 export type PersonnelCreate = z.infer<typeof create>
 export type PersonnelNewContact = z.infer<typeof newContact>
 export type PersonnelPatch = z.infer<typeof patch>
+export type PersonnelTransfer = z.infer<typeof transfer>
+export type PersonnelTransferInput = z.infer<typeof transferInput>
+export type PersonnelTransferList = z.infer<typeof PersonnelModel.transferList>

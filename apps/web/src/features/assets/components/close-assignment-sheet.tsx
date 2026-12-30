@@ -47,17 +47,23 @@ export function CloseAssignmentSheet({
   assignment,
   fields,
   branch,
+  companyWide = false,
   onClose,
 }: {
   assignment: AssetAssignment
   fields?: AssetField[]
-  branch: BranchContext
+  branch: BranchContext | null
+  /** Company transport: closes custody in its original source branch. */
+  companyWide?: boolean
   onClose: () => void
 }) {
   const formId = useId()
   const client = useQueryClient()
   const branchActive =
-    branch.branch.active && branch.branchUuid === assignment.branch.uuid
+    !companyWide &&
+    branch !== null &&
+    branch.branch.active &&
+    branch.branchUuid === assignment.branch.uuid
   const [kind, setKind] = useState<AssetCloseKind>('return')
   const [quantity, setQuantity] = useState(String(assignment.remaining))
   const [note, setNote] = useState('')
@@ -66,14 +72,15 @@ export function CloseAssignmentSheet({
   const close = useMutation({
     mutationFn: (input: {
       assignmentUuid: string
-      branchUuid: string
+      branchUuid: string | null
+      sourceBranchUuid: string
       body: AssetCloseInput
       captured: CapturedBranchScope
     }) => assetApi.close(input.assignmentUuid, input.branchUuid, input.body),
     onSuccess: async (_result, input) => {
       await invalidateAssetOperationalCaches(client, {
         organizationScope: input.captured.organizationScope,
-        branchUuid: input.branchUuid,
+        branchUuid: input.sourceBranchUuid,
       })
       if (!isBranchScopeCurrent(input.captured)) return
       toast.success(
@@ -92,7 +99,7 @@ export function CloseAssignmentSheet({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
-    if (!branchActive) {
+    if (!companyWide && !branchActive) {
       setValidationError(t('operations:assets.close.branchInactive'))
       return
     }
@@ -125,9 +132,10 @@ export function CloseAssignmentSheet({
     setValidationError(null)
     close.mutate({
       assignmentUuid: assignment.uuid,
-      branchUuid: assignment.branch.uuid,
+      branchUuid: companyWide ? null : assignment.branch.uuid,
+      sourceBranchUuid: assignment.branch.uuid,
       body: parsed.data,
-      captured: captureBranchScope(branch.branchUuid),
+      captured: captureBranchScope(branch?.branchUuid ?? null),
     })
   }
 
@@ -205,7 +213,7 @@ export function CloseAssignmentSheet({
                 </p>
               )}
 
-              {!branchActive && (
+              {!companyWide && !branchActive && (
                 <p role='status' className='text-xs text-destructive'>
                   {t('operations:assets.close.branchInactive')}
                 </p>
@@ -318,7 +326,10 @@ export function CloseAssignmentSheet({
             >
               {t('operations:common.cancel')}
             </Button>
-            <Button type='submit' disabled={pending || !branchActive}>
+            <Button
+              type='submit'
+              disabled={pending || (!companyWide && !branchActive)}
+            >
               {pending
                 ? t('operations:common.saving')
                 : t('operations:assets.close.submit')}

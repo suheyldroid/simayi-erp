@@ -337,6 +337,8 @@ export const FinanceModel = {
     balance,
     onHold: balance,
     availableBalance: balance,
+    supplierPayable: balance,
+    salesReceivable: balance,
     movementCount: t.Integer({ minimum: 0 }),
     pendingPricingCount: t.Integer({ minimum: 0 }),
   }),
